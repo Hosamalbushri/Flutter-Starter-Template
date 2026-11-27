@@ -91,7 +91,7 @@ class _HomeBodyState extends State<HomeBody> {
           IconButton(
             key: const ValueKey('home-top-bar-notifications'),
             tooltip: context.l10n.notificationsAppBarTitle,
-            onPressed: () => context.go('/notifications'),
+            onPressed: () => context.push('/notifications'),
             icon: const FaIcon(
               FontAwesomeIcons.bell,
               size: AppIconSize.sm,

@@ -38,16 +38,6 @@ part 'router.g.dart';
       ],
     ),
     // fst:feature:bookmarks:end
-    // fst:feature:notifications:start
-    TypedStatefulShellBranch<NotificationsBranchData>(
-      routes: <TypedRoute<RouteData>>[
-        TypedGoRoute<NotificationsRoute>(
-          path: '/notifications',
-          name: 'notifications',
-        ),
-      ],
-    ),
-    // fst:feature:notifications:end
     TypedStatefulShellBranch<ProfileBranchData>(
       routes: <TypedRoute<RouteData>>[
         TypedGoRoute<ProfileRoute>(
@@ -91,12 +81,6 @@ class BookmarksBranchData extends StatefulShellBranchData {
 }
 // fst:feature:bookmarks:end
 
-// fst:feature:notifications:start
-class NotificationsBranchData extends StatefulShellBranchData {
-  const NotificationsBranchData();
-}
-// fst:feature:notifications:end
-
 class ProfileBranchData extends StatefulShellBranchData {
   const ProfileBranchData();
 }
@@ -122,6 +106,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
 }
 
 // fst:feature:notifications:start
+@TypedGoRoute<NotificationsRoute>(path: '/notifications', name: 'notifications')
 class NotificationsRoute extends GoRouteData with $NotificationsRoute {
   const NotificationsRoute();
 

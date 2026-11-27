@@ -100,7 +100,6 @@ final class _NotificationsModule extends FeatureModule {
   FeatureNavigationRegistration get navigation =>
       const FeatureNavigationRegistration(
         routePath: NotificationsRoutes.feed,
-        isShellBranch: true,
       );
 
   @override

@@ -12,21 +12,12 @@ import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:notifications:end
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-// fst:feature:notifications:start
-import 'package:flutter_bloc/flutter_bloc.dart';
-// fst:feature:notifications:end
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 
 // fst:feature:notifications:start
 import '../di/injection.dart';
-
-/// Index of the notifications destination in the [AppShell] destinations list.
-///
-/// Named so that reordering the list produces a compile-visible update point
-/// rather than a silent behavioural break.
-const int _kNotificationsTabIndex = 2;
 // fst:feature:notifications:end
 
 /// Hosts the persistent adaptive navigation around the authenticated branches.
@@ -64,11 +55,6 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // fst:feature:notifications:start
-    final hasUnreadNotifications = context.select<NotificationsBloc, bool>(
-      (bloc) => bloc.state.unreadCount > 0,
-    );
-    // fst:feature:notifications:end
 
     final destinations = [
       AppDestination(
@@ -83,14 +69,6 @@ class _AppShellState extends State<AppShell> {
         label: l10n.navBookmarks,
       ),
       // fst:feature:bookmarks:end
-      // fst:feature:notifications:start
-      AppDestination(
-        icon: FontAwesomeIcons.bell,
-        selectedIcon: FontAwesomeIcons.solidBell,
-        label: l10n.navNotifications,
-        hasBadge: hasUnreadNotifications,
-      ),
-      // fst:feature:notifications:end
       AppDestination(
         icon: FontAwesomeIcons.user,
         selectedIcon: FontAwesomeIcons.solidUser,
@@ -109,12 +87,6 @@ class _AppShellState extends State<AppShell> {
         destinations: destinations,
         selectedIndex: widget.navigationShell.currentIndex,
         onDestinationSelected: (index) {
-          // fst:feature:notifications:start
-          if (index == _kNotificationsTabIndex) {
-            // Refresh when tapping the tab to ensure it's up to date.
-            getIt<NotificationsBloc>().add(const NotificationsLoadRequested());
-          }
-          // fst:feature:notifications:end
           widget.navigationShell.goBranch(
             index,
             initialLocation: index == widget.navigationShell.currentIndex,

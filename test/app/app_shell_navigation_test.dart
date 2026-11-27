@@ -80,16 +80,6 @@ void main() {
                 ],
               ),
               // fst:feature:bookmarks:end
-              // fst:feature:notifications:start
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: '/notifications',
-                    builder: (context, state) => _screen('notifications-root'),
-                  ),
-                ],
-              ),
-              // fst:feature:notifications:end
               StatefulShellBranch(
                 routes: [
                   GoRoute(
