@@ -23,6 +23,7 @@ dependencies:
   # fst:auth:end
   theme: ^0.1.0
   localization: ^0.1.0
+  storage: ^0.1.0
   # fst:auth:start
   # Capability: profile surfaces auth's delete-account flow (single consumer).
   feature_auth: ^0.1.0

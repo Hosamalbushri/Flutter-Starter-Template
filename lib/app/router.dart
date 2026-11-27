@@ -55,6 +55,10 @@ part 'router.g.dart';
               path: 'system-settings',
               name: 'system-settings',
             ),
+            TypedGoRoute<AppLockSettingsRoute>(
+              path: 'app-lock',
+              name: 'app-lock',
+            ),
           ],
         ),
       ],
@@ -147,6 +151,14 @@ class SystemSettingsRoute extends GoRouteData with $SystemSettingsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const SystemSettingsScreen();
+}
+
+class AppLockSettingsRoute extends GoRouteData with $AppLockSettingsRoute {
+  const AppLockSettingsRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const AppLockSettingsScreen();
 }
 
 // fst:feature:bookmarks:start

@@ -1347,4 +1347,70 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountsRemoveAction => 'تسجيل الخروج من هذا الحساب';
+
+  @override
+  String get appLockTitle => 'قفل التطبيق';
+
+  @override
+  String get appLockSubtitle => 'طلب رمز مرور من 4 أرقام لفتح التطبيق';
+
+  @override
+  String get appLockEnterPasscode => 'أدخل رمز المرور';
+
+  @override
+  String get appLockSetPasscode => 'تعيين رمز مرور من 4 أرقام';
+
+  @override
+  String get appLockConfirmPasscode => 'تأكيد رمز المرور';
+
+  @override
+  String get appLockCurrentPasscode => 'أدخل رمز المرور الحالي';
+
+  @override
+  String get appLockMismatch => 'رمزا المرور غير متطابقين، حاول مجدداً.';
+
+  @override
+  String get appLockWrongPasscode => 'رمز المرور غير صحيح، حاول مجدداً.';
+
+  @override
+  String appLockLockedOut(int seconds) {
+    return 'محاولات كثيرة خاطئة. حاول بعد $seconds ثانية.';
+  }
+
+  @override
+  String get appLockChangePasscode => 'تغيير رمز المرور';
+
+  @override
+  String get appLockAutoLockTitle => 'القفل التلقائي';
+
+  @override
+  String get appLockTimeoutImmediate => 'فوراً';
+
+  @override
+  String get appLockTimeout1Min => 'بعد دقيقة واحدة';
+
+  @override
+  String get appLockTimeout5Min => 'بعد 5 دقائق';
+
+  @override
+  String get appLockTimeout15Min => 'بعد 15 دقيقة';
+
+  @override
+  String get appLockLockNow => 'قفل الآن';
+
+  @override
+  String get appLockBiometricsTitle => 'الفتح بالبصمة / الوجه';
+
+  @override
+  String get appLockBiometricsSubtitle =>
+      'استخدم البصمة الحيوية لفتح التطبيق بسرعة';
+
+  @override
+  String get appLockBiometricsReason => 'تحقق من هويتك لفتح التطبيق';
+
+  @override
+  String get appLockEnabledBadge => 'مفعّل';
+
+  @override
+  String get appLockDisabledBadge => 'معطّل';
 }

@@ -1307,4 +1307,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountsRemoveAction => 'Sign out of this account';
+
+  @override
+  String get appLockTitle => 'App Lock';
+
+  @override
+  String get appLockSubtitle => 'Require a 4-digit passcode to open the app';
+
+  @override
+  String get appLockEnterPasscode => 'Enter your passcode';
+
+  @override
+  String get appLockSetPasscode => 'Set a 4-digit passcode';
+
+  @override
+  String get appLockConfirmPasscode => 'Confirm your passcode';
+
+  @override
+  String get appLockCurrentPasscode => 'Enter current passcode';
+
+  @override
+  String get appLockMismatch => 'Passcodes do not match. Try again.';
+
+  @override
+  String get appLockWrongPasscode => 'Incorrect passcode. Try again.';
+
+  @override
+  String appLockLockedOut(int seconds) {
+    return 'Too many attempts. Try again in ${seconds}s.';
+  }
+
+  @override
+  String get appLockChangePasscode => 'Change passcode';
+
+  @override
+  String get appLockAutoLockTitle => 'Auto-lock';
+
+  @override
+  String get appLockTimeoutImmediate => 'Immediately';
+
+  @override
+  String get appLockTimeout1Min => 'After 1 minute';
+
+  @override
+  String get appLockTimeout5Min => 'After 5 minutes';
+
+  @override
+  String get appLockTimeout15Min => 'After 15 minutes';
+
+  @override
+  String get appLockLockNow => 'Lock now';
+
+  @override
+  String get appLockBiometricsTitle => 'Unlock with fingerprint / Face ID';
+
+  @override
+  String get appLockBiometricsSubtitle =>
+      'Use device biometrics for faster unlock';
+
+  @override
+  String get appLockBiometricsReason => 'Authenticate to unlock the app';
+
+  @override
+  String get appLockEnabledBadge => 'On';
+
+  @override
+  String get appLockDisabledBadge => 'Off';
 }

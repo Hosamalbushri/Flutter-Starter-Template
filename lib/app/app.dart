@@ -21,6 +21,7 @@ import 'package:shared_contracts/shared_contracts.dart';
 // fst:auth:start
 import 'package:shared_ui/shared_ui.dart';
 // fst:auth:end
+import 'package:storage/storage.dart';
 import 'package:theme/theme.dart';
 
 import '../core/extensions/build_context_extensions.dart';
@@ -40,6 +41,7 @@ class App extends StatefulWidget {
     this.features,
     this.navigatorObservers,
     this.videoPlayerService,
+    this.appLockStore,
   });
 
   // fst:auth:start
@@ -53,6 +55,7 @@ class App extends StatefulWidget {
   final List<FeatureModule>? features;
   final List<NavigatorObserver>? navigatorObservers;
   final VideoPlayerService? videoPlayerService;
+  final AppLockStore? appLockStore;
 
   @override
   State<App> createState() => _AppState();
@@ -74,6 +77,7 @@ class _AppState extends State<App> {
   final ValueNotifier<int> _routerRefresh = ValueNotifier<int>(0);
   late List<FeatureSyncController> _syncControllers;
   late final VideoPlayerService _videoPlayerService;
+  late final AppLockStore? _appLockStore;
   late List<FeatureModule> _features;
   String? _activeUserId;
   Set<String> _knownAccountIds = const {};
@@ -104,6 +108,9 @@ class _AppState extends State<App> {
     };
     _videoPlayerService =
         widget.videoPlayerService ?? getIt<VideoPlayerService>();
+    _appLockStore =
+        widget.appLockStore ??
+        (getIt.isRegistered<AppLockStore>() ? getIt<AppLockStore>() : null);
     final session = _session;
     if (session != null) {
       session.addListener(_onSessionChanged);
@@ -285,12 +292,41 @@ class _AppState extends State<App> {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) {
+              var content = child ?? const SizedBox.shrink();
+              final appLock = _appLockStore;
+              if (appLock != null) {
+                final l10n = context.l10n;
+                content = AppLockGate(
+                  listenable: appLock,
+                  isLocked: () => appLock.isLocked,
+                  lockoutUntil: () => appLock.lockoutUntil,
+                  onUnlock: appLock.unlock,
+                  onBackgrounded: appLock.onAppBackgrounded,
+                  onResumed: appLock.onAppResumed,
+                  isBiometricEnabled: () => appLock.isBiometricEnabled,
+                  onBiometricUnlock: () => appLock.authenticateWithBiometrics(
+                    localizedReason: l10n.appLockBiometricsReason,
+                  ),
+                  strings: AppLockStrings(
+                    title: l10n.appLockTitle,
+                    enterPasscode: l10n.appLockEnterPasscode,
+                    setPasscode: l10n.appLockSetPasscode,
+                    confirmPasscode: l10n.appLockConfirmPasscode,
+                    currentPasscode: l10n.appLockCurrentPasscode,
+                    mismatchError: l10n.appLockMismatch,
+                    wrongPasscodeError: l10n.appLockWrongPasscode,
+                    lockedOutMessage: l10n.appLockLockedOut,
+                    cancelLabel: l10n.commonCancel,
+                  ),
+                  child: content,
+                );
+              }
               final scale = themeState.textScale.scale;
-              if (scale == null) return child ?? const SizedBox.shrink();
+              if (scale == null) return content;
               final mediaQuery = MediaQuery.of(context);
               return MediaQuery(
                 data: mediaQuery.copyWith(textScaler: TextScaler.linear(scale)),
-                child: child ?? const SizedBox.shrink(),
+                child: content,
               );
             },
             routerConfig: _router,

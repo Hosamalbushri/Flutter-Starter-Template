@@ -12,6 +12,8 @@ class _AccountCard extends StatelessWidget {
         children: [
           _SwitchAccountTile(),
           _SettingsDivider(),
+          _AppLockTile(),
+          _SettingsDivider(),
           _ChangePasswordTile(),
           _SettingsDivider(),
           _DeleteAccountTile(),
@@ -52,6 +54,40 @@ class _SwitchAccountTile extends StatelessWidget {
         cancelLabel: context.l10n.commonCancel,
         onAddAccount: () => context.push<void>('/login?mode=add'),
       ),
+    );
+  }
+}
+
+class _AppLockTile extends StatelessWidget {
+  const _AppLockTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final l10n = context.l10n;
+    final hasStore = GetIt.instance.isRegistered<AppLockStore>();
+
+    Widget buildTile({required bool enabled}) => ProfileSettingsTile(
+      key: const ValueKey('profileAppLockTile'),
+      icon: FontAwesomeIcons.lock,
+      title: l10n.appLockTitle,
+      subtitle: hasStore
+          ? (enabled ? l10n.appLockEnabledBadge : l10n.appLockDisabledBadge)
+          : l10n.appLockSubtitle,
+      trailing: FaIcon(
+        isRtl ? FontAwesomeIcons.chevronLeft : FontAwesomeIcons.chevronRight,
+        size: 14,
+        color: context.semanticColors.mutedForeground,
+      ),
+      onTap: () => context.push<void>('/profile/app-lock'),
+    );
+
+    if (!hasStore) return buildTile(enabled: false);
+
+    final store = GetIt.instance<AppLockStore>();
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => buildTile(enabled: store.isEnabled),
     );
   }
 }

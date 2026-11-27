@@ -696,5 +696,33 @@
   "accountsSwitchSubtitle": "Switch between signed-in accounts",
   "accountsAddAction": "Add another account",
   "accountsActiveBadge": "Active",
-  "accountsRemoveAction": "Sign out of this account"
+  "accountsRemoveAction": "Sign out of this account",
+  "appLockTitle": "App Lock",
+  "appLockSubtitle": "Require a 4-digit passcode to open the app",
+  "appLockEnterPasscode": "Enter your passcode",
+  "appLockSetPasscode": "Set a 4-digit passcode",
+  "appLockConfirmPasscode": "Confirm your passcode",
+  "appLockCurrentPasscode": "Enter current passcode",
+  "appLockMismatch": "Passcodes do not match. Try again.",
+  "appLockWrongPasscode": "Incorrect passcode. Try again.",
+  "appLockLockedOut": "Too many attempts. Try again in {seconds}s.",
+  "@appLockLockedOut": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "appLockChangePasscode": "Change passcode",
+  "appLockAutoLockTitle": "Auto-lock",
+  "appLockTimeoutImmediate": "Immediately",
+  "appLockTimeout1Min": "After 1 minute",
+  "appLockTimeout5Min": "After 5 minutes",
+  "appLockTimeout15Min": "After 15 minutes",
+  "appLockLockNow": "Lock now",
+  "appLockBiometricsTitle": "Unlock with fingerprint / Face ID",
+  "appLockBiometricsSubtitle": "Use device biometrics for faster unlock",
+  "appLockBiometricsReason": "Authenticate to unlock the app",
+  "appLockEnabledBadge": "On",
+  "appLockDisabledBadge": "Off"
 }

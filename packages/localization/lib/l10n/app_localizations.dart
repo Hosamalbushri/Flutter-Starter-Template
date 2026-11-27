@@ -2359,6 +2359,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out of this account'**
   String get accountsRemoveAction;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a 4-digit passcode to open the app'**
+  String get appLockSubtitle;
+
+  /// No description provided for @appLockEnterPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your passcode'**
+  String get appLockEnterPasscode;
+
+  /// No description provided for @appLockSetPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a 4-digit passcode'**
+  String get appLockSetPasscode;
+
+  /// No description provided for @appLockConfirmPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your passcode'**
+  String get appLockConfirmPasscode;
+
+  /// No description provided for @appLockCurrentPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current passcode'**
+  String get appLockCurrentPasscode;
+
+  /// No description provided for @appLockMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcodes do not match. Try again.'**
+  String get appLockMismatch;
+
+  /// No description provided for @appLockWrongPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect passcode. Try again.'**
+  String get appLockWrongPasscode;
+
+  /// No description provided for @appLockLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds}s.'**
+  String appLockLockedOut(int seconds);
+
+  /// No description provided for @appLockChangePasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Change passcode'**
+  String get appLockChangePasscode;
+
+  /// No description provided for @appLockAutoLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-lock'**
+  String get appLockAutoLockTitle;
+
+  /// No description provided for @appLockTimeoutImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediately'**
+  String get appLockTimeoutImmediate;
+
+  /// No description provided for @appLockTimeout1Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 1 minute'**
+  String get appLockTimeout1Min;
+
+  /// No description provided for @appLockTimeout5Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 5 minutes'**
+  String get appLockTimeout5Min;
+
+  /// No description provided for @appLockTimeout15Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 15 minutes'**
+  String get appLockTimeout15Min;
+
+  /// No description provided for @appLockLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get appLockLockNow;
+
+  /// No description provided for @appLockBiometricsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with fingerprint / Face ID'**
+  String get appLockBiometricsTitle;
+
+  /// No description provided for @appLockBiometricsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use device biometrics for faster unlock'**
+  String get appLockBiometricsSubtitle;
+
+  /// No description provided for @appLockBiometricsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate to unlock the app'**
+  String get appLockBiometricsReason;
+
+  /// No description provided for @appLockEnabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get appLockEnabledBadge;
+
+  /// No description provided for @appLockDisabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get appLockDisabledBadge;
 }
 
 class _AppLocalizationsDelegate
