@@ -5,20 +5,17 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _SwitchAccountTile(),
-          _SettingsDivider(),
-          _AppLockTile(),
-          _SettingsDivider(),
-          _ChangePasswordTile(),
-          _SettingsDivider(),
-          _DeleteAccountTile(),
-        ],
-      ),
+    return const Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SwitchAccountTile(),
+        _SettingsDivider(),
+        _AppLockTile(),
+        _SettingsDivider(),
+        _ChangePasswordTile(),
+        _SettingsDivider(),
+        _DeleteAccountTile(),
+      ],
     );
   }
 }
@@ -70,6 +67,7 @@ class _AppLockTile extends StatelessWidget {
     Widget buildTile({required bool enabled}) => ProfileSettingsTile(
       key: const ValueKey('profileAppLockTile'),
       icon: FontAwesomeIcons.lock,
+      badgeColor: Colors.orange.shade600,
       title: l10n.appLockTitle,
       subtitle: hasStore
           ? (enabled ? l10n.appLockEnabledBadge : l10n.appLockDisabledBadge)
@@ -100,6 +98,7 @@ class _ChangePasswordTile extends StatelessWidget {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return ProfileSettingsTile(
       icon: FontAwesomeIcons.key,
+      badgeColor: Colors.indigo.shade500,
       title: context.l10n.profileChangePassword,
       subtitle: context.l10n.profileChangePasswordSubtitle,
       trailing: FaIcon(

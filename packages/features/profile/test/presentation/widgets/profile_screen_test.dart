@@ -121,32 +121,20 @@ void main() {
   testWidgets('appearance section links to system settings', (tester) async {
     await pumpProfile(tester);
 
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-
     expect(find.byKey(const ValueKey('openSystemSettings')), findsOneWidget);
     expect(find.text('Open system settings'), findsOneWidget);
   });
 
-  testWidgets('accordion keeps only one profile section expanded', (
+  testWidgets('all Telegram-style settings groups are visible simultaneously', (
     tester,
   ) async {
     await pumpProfile(tester);
 
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
     expect(find.text('Change Password'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('openSystemSettings')),
-      findsNothing,
-    );
-
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Change Password'), findsNothing);
-    expect(
-      find.byKey(const ValueKey('openSystemSettings')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('openSystemSettings')), findsOneWidget);
   });
 
   // fst:auth:start

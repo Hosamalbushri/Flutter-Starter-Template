@@ -37,8 +37,6 @@ class ProfileBody extends StatefulWidget {
 }
 
 class _ProfileBodyState extends State<ProfileBody> {
-  int? _expandedSection = 0;
-
   /// Extra bottom padding so content clears the floating bottom bar.
   static const double _bottomInset = 96;
 
@@ -62,12 +60,6 @@ class _ProfileBodyState extends State<ProfileBody> {
   }
   // fst:auth:end
 
-  void _toggleSection(int index) {
-    setState(() {
-      _expandedSection = _expandedSection == index ? null : index;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     Widget body = AppScaffold(
@@ -86,43 +78,29 @@ class _ProfileBodyState extends State<ProfileBody> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // fst:auth:start
                   const _ProfileHeader().animateSlideDown(),
-                  const SizedBox(height: AppSpacing.lg),
-                  _ProfileAccordionSection(
-                    index: 0,
+                  const SizedBox(height: AppSpacing.xl),
+                  _TelegramSettingsGroup(
                     title: context.l10n.profileSectionAccount,
-                    subtitle: context.l10n.profileAccountSectionSubtitle,
-                    icon: FontAwesomeIcons.shieldHalved,
-                    expanded: _expandedSection == 0,
-                    onTap: () => _toggleSection(0),
                     child: const _AccountCard(),
-                  ).animateSlideUp(delay: 120.ms),
-                  const SizedBox(height: AppSpacing.md),
+                  ).animateSlideUp(delay: 80.ms),
+                  const SizedBox(height: AppSpacing.lg),
                   // fst:auth:end
-                  _ProfileAccordionSection(
-                    index: 1,
+                  _TelegramSettingsGroup(
                     title: context.l10n.profileSectionAppearance,
-                    subtitle: context.l10n.profileAppearanceSectionSubtitle,
-                    icon: FontAwesomeIcons.wandMagicSparkles,
-                    expanded: _expandedSection == 1,
-                    onTap: () => _toggleSection(1),
                     child: const _AppearanceCard(),
-                  ).animateSlideUp(delay: 200.ms),
-                  const SizedBox(height: AppSpacing.md),
-                  _ProfileAccordionSection(
-                    index: 2,
+                  ).animateSlideUp(delay: 140.ms),
+                  const SizedBox(height: AppSpacing.lg),
+                  _TelegramSettingsGroup(
                     title: context.l10n.profileSectionAbout,
-                    subtitle: context.l10n.profileAboutSectionSubtitle,
-                    icon: FontAwesomeIcons.circleInfo,
-                    expanded: _expandedSection == 2,
-                    onTap: () => _toggleSection(2),
                     child: const _AboutCard(),
-                  ).animateSlideUp(delay: 280.ms),
+                  ).animateSlideUp(delay: 200.ms),
                   // fst:auth:start
                   const SizedBox(height: AppSpacing.xxl),
-                  const _SignOutButton().animateFadeIn(delay: 360.ms),
+                  const _SignOutButton().animateFadeIn(delay: 260.ms),
                   // fst:auth:end
                 ],
               ),
@@ -141,153 +119,56 @@ class _ProfileBodyState extends State<ProfileBody> {
   }
 }
 
-class _ProfileAccordionSection extends StatelessWidget {
-  const _ProfileAccordionSection({
-    required this.index,
+/// Telegram-style grouped settings section with a small header label and a
+/// rounded card housing one or more [ProfileSettingsTile] rows.
+class _TelegramSettingsGroup extends StatelessWidget {
+  const _TelegramSettingsGroup({
     required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.expanded,
-    required this.onTap,
     required this.child,
   });
 
-  final int index;
   final String title;
-  final String subtitle;
-  final FaIconData icon;
-  final bool expanded;
-  final VoidCallback onTap;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion ? Duration.zero : AppDurations.medium;
     final scheme = context.colorScheme;
-    return Semantics(
-      container: true,
-      expanded: expanded,
-      child: AnimatedContainer(
-        key: ValueKey('profileAccordion-$index'),
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(
-              alpha: expanded ? 0.82 : 0.52,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.md,
+            bottom: AppSpacing.xs,
+          ),
+          child: Text(
+            title,
+            style: context.textTheme.labelLarge?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
             ),
-            width: AppBorderWidth.hairline,
           ),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: ValueKey('profileAccordionTrigger-$index'),
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Row(
-                      children: [
-                        AnimatedContainer(
-                          duration: duration,
-                          width: 42,
-                          height: 42,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          child: FaIcon(
-                            icon,
-                            size: AppIconSize.sm,
-                            color: expanded
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                title,
-                                style: context.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.bodySmall?.copyWith(
-                                  color: context.semanticColors.mutedForeground,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        AnimatedRotation(
-                          turns: expanded ? 0.5 : 0,
-                          duration: duration,
-                          curve: Curves.easeOutCubic,
-                          child: FaIcon(
-                            FontAwesomeIcons.chevronDown,
-                            size: 14,
-                            color: context.semanticColors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              AnimatedSize(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: expanded
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg,
-                            ),
-                            child: Divider(
-                              height: 1,
-                              color: scheme.outlineVariant.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                          ),
-                          child,
-                        ],
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-            ],
+        Material(
+          color: scheme.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+              width: AppBorderWidth.hairline,
+            ),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
         ),
-      ),
+      ],
     );
   }
 }
 
 // fst:auth:start
-/// Hairline separator between rows within an expanded section.
+/// Telegram-style indented hairline separator between rows within a group.
 class _SettingsDivider extends StatelessWidget {
   const _SettingsDivider();
 
@@ -296,9 +177,9 @@ class _SettingsDivider extends StatelessWidget {
     return Divider(
       height: 1,
       thickness: 1,
-      indent: AppSpacing.lg,
+      indent: 66,
       endIndent: AppSpacing.lg,
-      color: context.colorScheme.outlineVariant.withValues(alpha: 0.4),
+      color: context.colorScheme.outlineVariant.withValues(alpha: 0.35),
     );
   }
 }
@@ -313,6 +194,7 @@ class ProfileSettingsTile extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.isDestructive = false,
+    this.badgeColor,
   });
 
   final FaIconData icon;
@@ -321,33 +203,32 @@ class ProfileSettingsTile extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool isDestructive;
+  final Color? badgeColor;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = isDestructive
-        ? context.colorScheme.error
-        : context.colorScheme.onSurface;
-    final accent = isDestructive
-        ? context.colorScheme.error
-        : context.colorScheme.primary;
+    final scheme = context.colorScheme;
+    final foreground = isDestructive ? scheme.error : scheme.onSurface;
+    final effectiveBadgeColor =
+        badgeColor ?? (isDestructive ? scheme.error : scheme.primary);
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          vertical: 12,
         ),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 34,
+              height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                color: effectiveBadgeColor,
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: FaIcon(icon, size: AppIconSize.sm, color: accent),
+              child: FaIcon(icon, size: 15, color: Colors.white),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

@@ -12,48 +12,22 @@ class _AppearanceCard extends StatelessWidget {
             : state.locale?.languageCode == 'en'
             ? 'English'
             : context.l10n.profileThemeSystemDefault;
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: const ValueKey('openSystemSettings'),
-            onTap: () => context.push('/profile/system-settings'),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.l10n.systemSettingsOpen,
-                          style: context.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '${_themeLabel(context, state.mode)} · $locale · '
-                          '${_fontLabel(context, state.fontFamily)}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: context.semanticColors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  FaIcon(
-                    Directionality.of(context) == TextDirection.rtl
-                        ? FontAwesomeIcons.chevronLeft
-                        : FontAwesomeIcons.chevronRight,
-                    size: 14,
-                    color: context.semanticColors.mutedForeground,
-                  ),
-                ],
-              ),
-            ),
+        return ProfileSettingsTile(
+          key: const ValueKey('openSystemSettings'),
+          icon: FontAwesomeIcons.wandMagicSparkles,
+          badgeColor: Colors.purple.shade500,
+          title: context.l10n.systemSettingsOpen,
+          subtitle:
+              '${_themeLabel(context, state.mode)} · $locale · '
+              '${_fontLabel(context, state.fontFamily)}',
+          trailing: FaIcon(
+            Directionality.of(context) == TextDirection.rtl
+                ? FontAwesomeIcons.chevronLeft
+                : FontAwesomeIcons.chevronRight,
+            size: 14,
+            color: context.semanticColors.mutedForeground,
           ),
+          onTap: () => context.push('/profile/system-settings'),
         );
       },
     );
