@@ -333,6 +333,46 @@ void main() {
       expect(find.text('تفاصيل'), findsOneWidget);
       final faIcon = tester.widget<FaIcon>(find.byType(FaIcon));
       expect(faIcon.icon?.codePoint, FontAwesomeIcons.chevronRight.codePoint);
+      expect(
+        find.byKey(const ValueKey('appTopBarActionPill')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('wraps long title cleanly and clamps extreme text scaling', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      const longTitle = 'إعدادات الأمان والخصوصية والقفل بالبصمة الحيوية';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2.4)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                appBar: AppTopBar(
+                  title: longTitle,
+                  leading: IconButton(
+                    onPressed: () {},
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                ),
+                body: const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final titleText = tester.widget<Text>(find.text(longTitle));
+      expect(titleText.maxLines, 2);
     });
   });
 
