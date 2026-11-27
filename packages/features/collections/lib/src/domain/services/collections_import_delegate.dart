@@ -7,20 +7,23 @@ import 'package:shared_contracts/shared_contracts.dart';
 import '../entities/collection.dart';
 import '../repositories/collections_repository.dart';
 import 'collections_import_definition.dart';
+import 'collections_streaming_persistence_adapter.dart';
 
 /// Importer delegate that converts validated [DocumentRow]s into Collections and
 /// commits them via [CollectionsRepository], preserving sync and domain rules.
 @lazySingleton
-class CollectionsImportDelegate implements DocumentImportDelegate {
+class CollectionsImportDelegate implements StreamingDocumentImportDelegate {
   CollectionsImportDelegate(
     this._repository,
     this._bookmarkSummaries,
-    this._atomic,
-  );
+    this._atomic, [
+    this._store,
+  ]);
 
   final CollectionsRepository _repository;
   final BookmarkSummariesReader _bookmarkSummaries;
   final AtomicWriteCoordinator _atomic;
+  final Store? _store;
 
   @override
   String get datasetId => 'collections';
@@ -30,6 +33,30 @@ class CollectionsImportDelegate implements DocumentImportDelegate {
 
   @override
   ImportDefinition get importDefinition => createCollectionsImportDefinition();
+
+  @override
+  bool supportsStreamingFormat(String format) {
+    final clean = format.toLowerCase().replaceAll('.', '').trim();
+    return clean == 'csv' ||
+        clean == 'tsv' ||
+        clean == 'json' ||
+        clean == 'xlsx';
+  }
+
+  @override
+  ImportPersistenceAdapter createStreamingPersistenceAdapter({
+    required DuplicatePolicy duplicatePolicy,
+    Map<String, String> columnMappings = const {},
+    String? jobId,
+  }) => CollectionsStreamingPersistenceAdapter(
+    repository: _repository,
+    bookmarkSummaries: _bookmarkSummaries,
+    atomic: _atomic,
+    duplicatePolicy: duplicatePolicy,
+    columnMappings: columnMappings,
+    store: _store,
+    jobId: jobId,
+  );
 
   @override
   Future<ImportResultReport> executeImport({
@@ -82,6 +109,9 @@ class CollectionsImportDelegate implements DocumentImportDelegate {
         var importedCount = 0;
         var failedCount = 0;
         for (var i = 0; i < validRows.length; i++) {
+          if (i > 0 && i % 100 == 0) {
+            await Future<void>.delayed(Duration.zero);
+          }
           cancellationToken?.throwIfCancelled();
           final row = validRows[i];
 

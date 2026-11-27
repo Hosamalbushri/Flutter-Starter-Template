@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:architecture/architecture.dart';
 import 'package:feature_home/feature_home.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +72,27 @@ void main() {
       expect(bloc.state.isLoading, false);
       expect(bloc.state.failure, failure);
 
+      await bloc.close();
+    });
+
+    test('starts independent dashboard reads concurrently', () async {
+      final statsCompleter = Completer<Result<BookmarkStats>>();
+      final collectionsCompleter = Completer<Result<List<CollectionSummary>>>();
+      final stats = MockBookmarkStatsReader();
+      final collections = MockCollectionsReader();
+      when(stats.call).thenAnswer((_) => statsCompleter.future);
+      when(collections.call).thenAnswer((_) => collectionsCompleter.future);
+      final bloc = HomeBloc(stats, collections);
+
+      bloc.add(const HomeLoadRequested());
+      await Future<void>.delayed(Duration.zero);
+
+      verify(stats.call).called(1);
+      verify(collections.call).called(1);
+
+      statsCompleter.complete(const Ok(BookmarkStats()));
+      collectionsCompleter.complete(const Ok([]));
+      await bloc.stream.firstWhere((state) => !state.isLoading);
       await bloc.close();
     });
   });

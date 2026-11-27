@@ -99,12 +99,87 @@ class XlsxImportAdapter implements ImportAdapter {
       return plan;
     }
 
+    if (bytes.length >= isolateThresholdBytes) {
+      final rawRowMaps = await Isolate.run(
+        () => _extractRawRowMapsSync(
+          bytes,
+          skipHeaderRows: definition.skipHeaderRows,
+          maxRows: definition.maxRows,
+        ),
+      );
+      cancellationToken?.throwIfCancelled();
+
+      if (rawRowMaps.isEmpty) {
+        return const ImportPlan(
+          totalInspected: 0,
+          validRows: [],
+          invalidRows: [],
+          warnings: [],
+          canCommit: false,
+        );
+      }
+
+      return processor.processRows(
+        rawRows: rawRowMaps,
+        definition: definition,
+        cancellationToken: cancellationToken,
+        onProgress: onProgress,
+      );
+    }
+
     return _preparePlanSync(
       bytes,
       definition,
       cancellationToken: cancellationToken,
       onProgress: onProgress,
     );
+  }
+
+  List<Map<String, Object?>> _extractRawRowMapsSync(
+    List<int> bytes, {
+    required int skipHeaderRows,
+    required int? maxRows,
+  }) {
+    final excel = _decodeWorkbook(bytes);
+    final sheet = _resolveSheet(excel);
+    final rows = sheet.rows;
+
+    if (rows.isEmpty) return const [];
+
+    final headerRow = rows.first;
+    final headers = <String>[];
+    for (final cell in headerRow) {
+      final raw = _extractCellValue(cell?.value);
+      headers.add(raw?.toString().trim() ?? '');
+    }
+    _validateHeaders(headers);
+
+    final skip = skipHeaderRows > 0 ? skipHeaderRows : 1;
+    final dataRows = rows.length > skip ? rows.sublist(skip) : <List<Data?>>[];
+    _validateRowCount(dataRows.length, maxRows);
+
+    final rawRowMaps = <Map<String, Object?>>[];
+    for (var i = 0; i < dataRows.length; i++) {
+      final row = dataRows[i];
+      final map = <String, Object?>{};
+      var hasAnyValue = false;
+
+      for (var colIdx = 0; colIdx < headers.length; colIdx++) {
+        final header = headers[colIdx];
+        if (colIdx < row.length) {
+          final cellValue = _extractCellValue(row[colIdx]?.value);
+          if (cellValue != null) hasAnyValue = true;
+          map[header] = cellValue;
+        } else {
+          map[header] = null;
+        }
+      }
+
+      if (!options.skipEmptyRows || hasAnyValue) {
+        rawRowMaps.add(map);
+      }
+    }
+    return rawRowMaps;
   }
 
   ImportPlan _preparePlanSync(

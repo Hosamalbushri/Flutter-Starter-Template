@@ -53,7 +53,8 @@ void main() {
 
     test('published/cli pubspec.lock exists when submodule is present', () {
       final cliDir = Directory('published/cli');
-      if (!cliDir.existsSync()) return;
+      final cliPubspec = File('published/cli/pubspec.yaml');
+      if (!cliDir.existsSync() || !cliPubspec.existsSync()) return;
 
       final cliLockfile = File('published/cli/pubspec.lock');
       expect(

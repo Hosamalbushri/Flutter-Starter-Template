@@ -11,8 +11,9 @@ class NotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
-      value: getIt<NotificationsBloc>()
-        ..add(const NotificationsLoadRequested()),
+      // AppShell owns the initial load and tab-refresh policy. Reusing the
+      // singleton here must not enqueue a second request during route build.
+      value: getIt<NotificationsBloc>(),
       child: const NotificationsView(),
     );
   }

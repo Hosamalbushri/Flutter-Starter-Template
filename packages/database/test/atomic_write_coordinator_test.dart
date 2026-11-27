@@ -83,6 +83,45 @@ void main() {
     expect(box.count(), 1);
   });
 
+  test('ObjectBox import staging exposes rows only in the final transaction', () async {
+    final staging = ObjectBoxImportStaging(
+      store: store,
+      atomic: atomic,
+      jobId: 'atomic-import-test',
+    );
+    final targetBox = store.box<BookmarkEntity>();
+
+    await staging.saveJsonRows(['{"index":0,"cells":{"title":"New"}}']);
+    expect(targetBox.count(), 0);
+    expect(store.box<ImportStagedRowEntity>().count(), 1);
+
+    await staging.commit((_) => targetBox.put(bookmark('imported')));
+
+    expect(targetBox.count(), 1);
+    expect(store.box<ImportStagedRowEntity>().count(), 0);
+  });
+
+  test('ObjectBox import commit failure rolls back target and staging writes', () async {
+    final staging = ObjectBoxImportStaging(
+      store: store,
+      atomic: atomic,
+      jobId: 'atomic-import-failure-test',
+    );
+    final targetBox = store.box<BookmarkEntity>();
+    await staging.saveJsonRows(['first', 'second']);
+
+    await expectLater(
+      staging.commit((row) {
+        if (row == 'second') throw StateError('injected import failure');
+        targetBox.put(bookmark('must-rollback'));
+      }),
+      throwsStateError,
+    );
+
+    expect(targetBox.count(), 0);
+    expect(store.box<ImportStagedRowEntity>().count(), 2);
+  });
+
   test('an interruption before commit leaves no staged rows', () async {
     final box = store.box<BookmarkEntity>();
 

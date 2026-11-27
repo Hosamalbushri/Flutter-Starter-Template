@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:document_engine/document_engine.dart';
 import 'package:excel_plus/excel_plus.dart';
 import 'package:test/test.dart';
@@ -27,6 +29,47 @@ void main() {
   group('XlsxExportAdapter & XlsxImportAdapter Round-Trip', () {
     const exportAdapter = XlsxExportAdapter();
     const importAdapter = XlsxImportAdapter();
+    const streamingAdapter = XlsxStreamingImportAdapter();
+
+    test('streams worksheet rows from a chunked XLSX byte source', () async {
+      final dataset = DocumentDataset(
+        definition: schema,
+        rows: [
+          DocumentRow(
+            index: 0,
+            cells: {
+              'skuId': DocumentValue.from(21),
+              'title': DocumentValue.from('دفتر'),
+              'unitCost': DocumentValue.from(DecimalNumber.parse('4.25')),
+              'quantity': DocumentValue.from(3),
+              'restockDate': DocumentValue.from(DateTime.utc(2026, 2, 4)),
+              'inStock': DocumentValue.from(true),
+            },
+          ),
+        ],
+      );
+      final bytes = await exportAdapter.export(dataset, const ExportDefinition());
+      final source = _ChunkedXlsxSource(bytes, chunkSize: 31);
+      final definition = ImportDefinition(targetDefinition: schema);
+
+      expect(streamingAdapter.isFullyStreaming, isTrue);
+      expect(await streamingAdapter.inspectHeaders(source, definition), [
+        'SKU ID',
+        'Item Title',
+        'Unit Cost',
+        'Quantity Available',
+        'Restock Date',
+        'In Stock',
+      ]);
+      final rows = await streamingAdapter
+          .parseRows(source, definition)
+          .toList();
+      expect(rows, hasLength(1));
+      expect(rows.single.rowNumber, 2);
+      expect(rows.single.values['Item Title'], 'دفتر');
+      expect(rows.single.values['Restock Date'], DateTime.utc(2026, 2, 4));
+      expect(rows.single.values['In Stock'], isTrue);
+    });
 
     test(
       'exports and imports dataset preserving types, decimals, and Arabic text',
@@ -246,4 +289,24 @@ void main() {
       );
     });
   });
+}
+
+class _ChunkedXlsxSource implements StreamingImportSource {
+  const _ChunkedXlsxSource(this.bytes, {required this.chunkSize});
+
+  final List<int> bytes;
+  final int chunkSize;
+
+  @override
+  int get byteLength => bytes.length;
+
+  @override
+  String? get filePath => null;
+
+  @override
+  Stream<List<int>> openRead() async* {
+    for (var offset = 0; offset < bytes.length; offset += chunkSize) {
+      yield bytes.sublist(offset, min(offset + chunkSize, bytes.length));
+    }
+  }
 }

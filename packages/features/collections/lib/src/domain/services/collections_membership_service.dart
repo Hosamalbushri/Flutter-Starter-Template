@@ -190,3 +190,14 @@ class CollectionsMembershipService {
   Future<Result<void>> deleteForImport(String collectionId) =>
       _repository.delete(collectionId);
 }
+
+/// Optional synchronization hook for callers that write collection rows
+/// directly inside an encompassing database transaction.
+extension CollectionsMembershipImportDirty on CollectionsMembershipService {
+  void markImportDirty() {
+    final repository = _repository;
+    if (repository case CollectionsImportDirtyMarker marker) {
+      marker.markImportDirty();
+    }
+  }
+}

@@ -22,7 +22,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     Emitter<HomeState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, failure: null));
-    final result = await _bookmarkStats();
+    // Both dashboard reads are independent. Start them together while still
+    // publishing bookmark stats as soon as they are available.
+    final statsFuture = _bookmarkStats();
+    final collectionsFuture = _collections();
+    final result = await statsFuture;
     switch (result) {
       case Ok(value: final stats):
         emit(
@@ -37,11 +41,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         );
       case Err(:final failure):
         emit(state.copyWith(isLoading: false, failure: failure));
+        await collectionsFuture;
         return;
     }
     // Collections are a secondary concern: a failure here shouldn't block the
     // dashboard, so we only update the row when the read succeeds.
-    final collectionsResult = await _collections();
+    final collectionsResult = await collectionsFuture;
     if (collectionsResult case Ok(value: final collections)) {
       emit(state.copyWith(collections: collections));
     }

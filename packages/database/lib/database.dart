@@ -11,6 +11,8 @@ export 'src/atomic_write_coordinator.dart';
 export 'src/entities/activity_entity.dart';
 export 'src/entities/bookmark_entity.dart';
 export 'src/entities/collection_entity.dart';
+export 'src/entities/import_staged_row_entity.dart';
 export 'src/entities/notification_entity.dart';
 export 'src/entities/sync_cursor_entity.dart';
 export 'src/object_box.dart';
+export 'src/objectbox_import_staging.dart';

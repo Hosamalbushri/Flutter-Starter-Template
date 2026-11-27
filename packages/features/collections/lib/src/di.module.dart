@@ -130,6 +130,7 @@ class FeatureCollectionsPackageModule extends _i526.MicroPackageModule {
         gh<_i709.CollectionsRepository>(),
         gh<_i856.BookmarkSummariesReader>(),
         gh<_i252.AtomicWriteCoordinator>(),
+        gh<_i252.Store>(),
       ),
     );
     gh.factory<_i352.CollectionsListBloc>(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
 
 import '../../domain/services/collections_import_delegate.dart';
+import '../../domain/services/collections_streaming_persistence_adapter.dart';
 import '../../domain/usecases/import_collections.dart';
 import '../../locator.dart';
 
@@ -53,23 +54,29 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
   final DocumentFormatRegistry _registry = DocumentFormatRegistry.standard();
 
   String? _fileName;
+  String? _filePath;
   List<int>? _fileBytes;
   String? _detectedFormat;
   ImportPlan? _plan;
   ImportResultReport? _report;
   DuplicatePolicy _policy = DuplicatePolicy.skip;
   bool _isLoading = false;
+  bool _isExplicitlyCancelled = false;
+  bool _showGuide = false;
   String? _errorMessage;
   CancellationToken? _activeCancellationToken;
   DocumentProgress? _progress;
 
   @override
   void dispose() {
-    _activeCancellationToken?.cancel();
+    if (_isExplicitlyCancelled) {
+      _activeCancellationToken?.cancel();
+    }
     super.dispose();
   }
 
   void _cancelActiveOperation() {
+    _isExplicitlyCancelled = true;
     _activeCancellationToken?.cancel();
   }
 
@@ -98,6 +105,11 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
 
       if (result.isEmpty) return;
       final file = result.first;
+      final ext = file.name.split('.').last.toLowerCase();
+      if (file.path != null && (ext == 'csv' || ext == 'json')) {
+        _selectStreamingFile(file.name, file.path!);
+        return;
+      }
       final bytes = await file.readAsBytes();
       await _loadFile(file.name, bytes);
     } on Exception catch (e) {
@@ -107,13 +119,31 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
     }
   }
 
+  void _selectStreamingFile(String fileName, String path) {
+    _activeCancellationToken?.cancel();
+    _isExplicitlyCancelled = false;
+    setState(() {
+      _fileName = fileName;
+      _filePath = path;
+      _fileBytes = null;
+      _detectedFormat = fileName.split('.').last.toLowerCase();
+      _isLoading = false;
+      _errorMessage = null;
+      _report = null;
+      _plan = null;
+      _progress = null;
+    });
+  }
+
   Future<void> _loadFile(String fileName, List<int> bytes) async {
     final ext = fileName.split('.').last.toLowerCase();
     _activeCancellationToken?.cancel();
     final token = CancellationToken();
     _activeCancellationToken = token;
+    _isExplicitlyCancelled = false;
     setState(() {
       _fileName = fileName;
+      _filePath = null;
       _fileBytes = bytes;
       _detectedFormat = ext;
       _isLoading = true;
@@ -154,47 +184,103 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
 
   Future<void> _commitImport() async {
     if (_isLoading || _report != null) return;
-    final bytes = _fileBytes;
     final format = _detectedFormat;
-    if (bytes == null || format == null) return;
+    if (format == null) return;
+    if (_fileBytes == null && _filePath == null) return;
 
     _activeCancellationToken?.cancel();
     final token = CancellationToken();
     _activeCancellationToken = token;
+    _isExplicitlyCancelled = false;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
       _progress = null;
     });
 
-    final useCase = getIt<ImportCollectionsUseCase>();
-    final result = await useCase(
-      ImportCollectionsParams(
-        bytes: bytes,
-        format: format,
-        duplicatePolicy: _policy,
-        registry: _registry,
-        cancellationToken: token,
-        onProgress: (progress) => _updateProgress(token, progress),
-      ),
-    );
-
-    if (!mounted || !identical(_activeCancellationToken, token)) return;
-
-    switch (result) {
-      case Ok(value: final report):
+    try {
+      if (_filePath != null && (format == 'csv' || format == 'json')) {
+        final delegate = getIt<CollectionsImportDelegate>();
+        final persistence =
+            delegate.createStreamingPersistenceAdapter(
+                  duplicatePolicy: _policy,
+                )
+                as CollectionsStreamingPersistenceAdapter;
+        final streamResult = await const StreamingImportPipeline().execute(
+          source: FileStreamingImportSource(_filePath!),
+          adapter: _registry.getStreamingImportAdapter(format),
+          definition: delegate.importDefinition,
+          duplicateTracker: await FileStreamingDuplicateTracker.create(),
+          persistence: persistence,
+          cancellationToken: token,
+          onProgress: (progress) => _updateProgress(token, progress),
+        );
+        if (!mounted || !identical(_activeCancellationToken, token)) return;
+        final report = ImportResultReport(
+          totalRead: streamResult.totalRows,
+          validCount: streamResult.validCount,
+          invalidCount: streamResult.invalidCount,
+          duplicateCount: streamResult.duplicateCount,
+          importedCount: streamResult.persistedCount,
+          failedCount: streamResult.invalidCount,
+          createdIds: persistence.createdIds,
+          updatedIds: persistence.updatedIds,
+          skippedIds: persistence.skippedIds,
+          errors: streamResult.issues.map((i) => i.message).toList(),
+        );
         setState(() {
           _isLoading = false;
           _report = report;
+          _fileBytes = null;
+          _filePath = null;
+          _plan = null;
           _activeCancellationToken = null;
         });
         widget.onImportCompleted?.call();
-      case Err(failure: final f):
-        setState(() {
-          _isLoading = false;
-          _errorMessage = f.message;
-          _activeCancellationToken = null;
-        });
+        return;
+      }
+
+      final bytes = _fileBytes;
+      if (bytes == null) return;
+      final useCase = getIt<ImportCollectionsUseCase>();
+      final result = await useCase(
+        ImportCollectionsParams(
+          bytes: bytes,
+          format: format,
+          duplicatePolicy: _policy,
+          registry: _registry,
+          cancellationToken: token,
+          onProgress: (progress) => _updateProgress(token, progress),
+        ),
+      );
+
+      if (!mounted || !identical(_activeCancellationToken, token)) return;
+
+      switch (result) {
+        case Ok(value: final report):
+          setState(() {
+            _isLoading = false;
+            _report = report;
+            _fileBytes = null;
+            _filePath = null;
+            _plan = null;
+            _activeCancellationToken = null;
+          });
+          widget.onImportCompleted?.call();
+        case Err(failure: final f):
+          setState(() {
+            _isLoading = false;
+            _errorMessage = f.message;
+            _activeCancellationToken = null;
+          });
+      }
+    } on Exception catch (e) {
+      if (!mounted || !identical(_activeCancellationToken, token)) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.toString();
+        _activeCancellationToken = null;
+      });
     }
   }
 
@@ -251,6 +337,157 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
                 color: context.colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: AppSpacing.sm),
+
+            // Expandable Import Guide & Field Reference
+            InkWell(
+              onTap: () => setState(() => _showGuide = !_showGuide),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.4,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.help_outline,
+                      size: 18,
+                      color: context.colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        l10n.documentImportGuideTitle,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: context.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      _showGuide ? Icons.expand_less : Icons.expand_more,
+                      size: 18,
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            if (_showGuide) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.2,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: context.colorScheme.outlineVariant.withValues(
+                      alpha: 0.3,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.documentImportStep1Title,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      l10n.documentImportStep1Desc,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.documentImportStep2Title,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      l10n.documentImportStep2Desc,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.documentImportSupportedFields,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: context.colorScheme.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    ...getIt<CollectionsImportDelegate>()
+                        .importDefinition
+                        .targetDefinition
+                        .columns
+                        .where((c) => c.isImportable && !c.isHidden)
+                        .map(
+                          (c) => Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Row(
+                              children: [
+                                Text(
+                                  c.label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  c.isRequired
+                                      ? '(${l10n.documentImportRequiredBadge})'
+                                      : '(${l10n.documentImportOptionalBadge})',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: c.isRequired
+                                        ? context.colorScheme.error
+                                        : context.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (c.description != null) ...[
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      '- ${c.description}',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: context
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+
             const SizedBox(height: AppSpacing.md),
 
             // File selection row
@@ -301,6 +538,12 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.xs),
+              AppButton(
+                label: l10n.documentImportContinueBackground,
+                onPressed: () => Navigator.of(context).pop(),
+                variant: AppButtonVariant.tonal,
+              ),
               const SizedBox(height: AppSpacing.sm),
             ],
 
@@ -323,7 +566,51 @@ class _CollectionsImportSheetState extends State<CollectionsImportSheet> {
             ],
 
             // Validation preview
-            if (_plan != null && _report == null) ...[
+            if (_filePath != null && _report == null) ...[
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.documentImportSelectFileHint,
+                      style: context.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        ChoiceChip(
+                          label: Text(l10n.documentImportPolicySkip),
+                          selected: _policy == DuplicatePolicy.skip,
+                          onSelected: (_) =>
+                              setState(() => _policy = DuplicatePolicy.skip),
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.documentImportPolicyUpdate),
+                          selected: _policy == DuplicatePolicy.update,
+                          onSelected: (_) =>
+                              setState(() => _policy = DuplicatePolicy.update),
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.documentImportPolicyCreate),
+                          selected: _policy == DuplicatePolicy.create,
+                          onSelected: (_) =>
+                              setState(() => _policy = DuplicatePolicy.create),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton(
+                      label: l10n.documentImportCommitButton,
+                      isLoading: _isLoading,
+                      onPressed: _isLoading ? null : _commitImport,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (_plan != null && _filePath == null && _report == null) ...[
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

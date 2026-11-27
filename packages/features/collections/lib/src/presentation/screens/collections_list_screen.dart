@@ -11,8 +11,22 @@ import '../widgets/collections_import_sheet.dart';
 import '../widgets/collections_list_view.dart';
 
 /// Standalone collections browser (reachable at `/collections`).
-class CollectionsListScreen extends StatelessWidget {
+class CollectionsListScreen extends StatefulWidget {
   const CollectionsListScreen({super.key});
+
+  @override
+  State<CollectionsListScreen> createState() => _CollectionsListScreenState();
+}
+
+class _CollectionsListScreenState extends State<CollectionsListScreen> {
+  var _contentGeneration = 0;
+
+  Future<void> _createCollection() async {
+    final changed = await context.push<bool>(CollectionsRoutes.create);
+    if (changed == true && mounted) {
+      setState(() => _contentGeneration++);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +45,12 @@ class CollectionsListScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: 'collections-add-fab',
         tooltip: context.l10n.collectionsCreate,
-        onPressed: () => context.push<void>(CollectionsRoutes.create),
+        onPressed: _createCollection,
         child: const FaIcon(FontAwesomeIcons.plus),
       ),
-      body: const CollectionsListView(),
+      body: CollectionsListView(
+        key: ValueKey('collections-list-$_contentGeneration'),
+      ),
     );
   }
 }

@@ -137,10 +137,10 @@ class StandardDocumentEngineService implements DocumentEngineService {
     final rows = plan.validRows;
     if (rows.isEmpty) return 0;
 
-    await persistenceAdapter.beginTransaction();
     var committedCount = 0;
 
     try {
+      await persistenceAdapter.beginTransaction();
       for (var i = 0; i < rows.length; i += chunkSize) {
         cancellationToken?.throwIfCancelled();
         final end = (i + chunkSize < rows.length) ? i + chunkSize : rows.length;
@@ -180,8 +180,16 @@ class StandardDocumentEngineService implements DocumentEngineService {
       );
 
       return committedCount;
-    } catch (e) {
-      await persistenceAdapter.rollbackTransaction();
+    } on Object catch (e) {
+      try {
+        await persistenceAdapter.rollbackTransaction();
+      } on Object catch (rollbackError) {
+        throw DocumentPersistenceFailure(
+          'Import failed ($e) and rollback was incomplete ($rollbackError).',
+          rolledBack: false,
+          cause: rollbackError,
+        );
+      }
       rethrow;
     }
   }

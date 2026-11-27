@@ -6,6 +6,9 @@ import 'package:localization/localization.dart';
 
 import '../bloc/document_center_cubit.dart';
 import '../bloc/document_center_state.dart';
+import '../widgets/guided_import_wizard.dart';
+import '../widgets/import_operations_center.dart';
+import '../widgets/import_schema_reference_card.dart';
 
 /// Tab view for importing CSV, XLSX, and JSON files with validation and preview.
 class ImportCenterView extends StatelessWidget {
@@ -18,11 +21,28 @@ class ImportCenterView extends StatelessWidget {
 
     return BlocBuilder<DocumentCenterCubit, DocumentCenterState>(
       builder: (context, state) {
+        final selectedDelegate = cubit.registry.getImportDelegate(
+          state.selectedImportDataset,
+        );
+        final streamingDelegate =
+            selectedDelegate is StreamingDocumentImportDelegate
+            ? selectedDelegate
+            : null;
         return SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Real-time Background Operations Center
+              const ImportOperationsCenter(),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Dynamic Schema & Field Reference Card
+              ImportSchemaReferenceCard(
+                definition: cubit.activeImportDefinition,
+              ),
+              const SizedBox(height: AppSpacing.md),
+
               // Header Card
               AppCard(
                 child: Column(
@@ -74,7 +94,6 @@ class ImportCenterView extends StatelessWidget {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: AppSpacing.md),
 
                     // Duplicate Policy Selection
@@ -122,8 +141,15 @@ class ImportCenterView extends StatelessWidget {
                       runSpacing: AppSpacing.sm,
                       children: [
                         AppButton(
-                          label: l10n.documentImportSelectFile,
-                          onPressed: cubit.pickFile,
+                          label: streamingDelegate == null
+                              ? l10n.documentImportSelectFile
+                              : l10n.documentImportGuidedWizardButton,
+                          onPressed: streamingDelegate == null
+                              ? cubit.pickFile
+                              : () => _showGuidedImportWizard(
+                                  context,
+                                  streamingDelegate,
+                                ),
                           variant: AppButtonVariant.primary,
                         ),
                         if (state.selectedFileName != null)
@@ -355,6 +381,24 @@ class ImportCenterView extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (state.importPlan!.unmappedColumns.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          l10n.documentImportUnmappedColumns,
+                          style: TextStyle(
+                            color: context.colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: state.importPlan!.unmappedColumns
+                              .map((header) => Chip(label: Text(header)))
+                              .toList(growable: false),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       AppButton(
                         label: l10n.documentImportCommitButton,
@@ -373,6 +417,34 @@ class ImportCenterView extends StatelessWidget {
       },
     );
   }
+}
+
+void _showGuidedImportWizard(
+  BuildContext context,
+  StreamingDocumentImportDelegate delegate,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (context, controller) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: SingleChildScrollView(
+          controller: controller,
+          child: GuidedImportWizard(
+            delegate: delegate,
+            onContinueInBackground: () => Navigator.of(sheetContext).pop(),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 String _localizedProgress(

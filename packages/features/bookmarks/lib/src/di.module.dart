@@ -136,6 +136,7 @@ class FeatureBookmarksPackageModule extends _i526.MicroPackageModule {
         gh<_i263.BookmarksRepository>(),
         gh<_i252.AtomicWriteCoordinator>(),
         gh<_i544.CollectionsMembershipService>(),
+        gh<_i252.Store>(),
       ),
     );
     gh.factory<_i0.ImportBookmarksUseCase>(

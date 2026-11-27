@@ -5,6 +5,7 @@ import 'package:feature_collections/src/presentation/screens/collection_detail_s
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../../support.dart';
 
@@ -19,6 +20,7 @@ void main() {
     update = MockUpdateCollection();
     delete = MockDeleteCollection();
     summaries = MockBookmarkSummariesReader();
+    getIt.registerLazySingleton<ActivityNotifier>(ActivityNotifier.new);
     getIt.registerFactory<CollectionDetailCubit>(
       () => CollectionDetailCubit(get, update, delete, summaries),
     );

@@ -21,3 +21,9 @@ abstract interface class CollectionsImportBatchRepository {
   void beginImportBatch();
   void endImportBatch({required bool successful});
 }
+
+/// Optional signal for import paths that write target entities in one native
+/// transaction instead of calling repository CRUD methods.
+abstract interface class CollectionsImportDirtyMarker {
+  void markImportDirty();
+}

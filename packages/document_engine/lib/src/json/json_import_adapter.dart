@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import '../failure/document_failure.dart';
 import '../import/import_adapter.dart';
@@ -15,6 +16,8 @@ class JsonImportAdapter implements ImportAdapter {
     this.options = const JsonImportOptions(),
     this.processor = const TableImportProcessor(),
   });
+
+  static const int isolateThresholdBytes = 64 * 1024;
 
   /// Options controlling key discovery and extraction.
   final JsonImportOptions options;
@@ -36,6 +39,15 @@ class JsonImportAdapter implements ImportAdapter {
     cancellationToken?.throwIfCancelled();
     _validateDefaultFileSize(bytes.length);
 
+    if (bytes.length >= isolateThresholdBytes) {
+      final headers = await Isolate.run(() => _inspectHeadersSync(bytes));
+      cancellationToken?.throwIfCancelled();
+      return headers;
+    }
+    return _inspectHeadersSync(bytes);
+  }
+
+  List<String> _inspectHeadersSync(List<int> bytes) {
     final text = _decodeUtf8(bytes);
     final decoded = _parseJson(text);
     final records = _extractRecords(decoded);
@@ -77,14 +89,15 @@ class JsonImportAdapter implements ImportAdapter {
       ),
     );
 
-    final text = _decodeUtf8(bytes);
-    cancellationToken?.throwIfCancelled();
+    List<Map<String, Object?>> rawRowMaps;
+    if (bytes.length >= isolateThresholdBytes) {
+      rawRowMaps = await Isolate.run(() => _extractRawRowMapsSync(bytes));
+      cancellationToken?.throwIfCancelled();
+    } else {
+      rawRowMaps = _extractRawRowMapsSync(bytes);
+    }
 
-    final decoded = _parseJson(text);
-    cancellationToken?.throwIfCancelled();
-
-    final records = _extractRecords(decoded);
-    if (records.isEmpty) {
+    if (rawRowMaps.isEmpty) {
       return const ImportPlan(
         totalInspected: 0,
         validRows: [],
@@ -93,6 +106,19 @@ class JsonImportAdapter implements ImportAdapter {
         canCommit: false,
       );
     }
+
+    return processor.processRows(
+      rawRows: rawRowMaps,
+      definition: definition,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+  }
+
+  List<Map<String, Object?>> _extractRawRowMapsSync(List<int> bytes) {
+    final text = _decodeUtf8(bytes);
+    final decoded = _parseJson(text);
+    final records = _extractRecords(decoded);
 
     final rawRowMaps = <Map<String, Object?>>[];
     for (final rec in records) {
@@ -104,13 +130,7 @@ class JsonImportAdapter implements ImportAdapter {
         rawRowMaps.add(rowMap);
       }
     }
-
-    return processor.processRows(
-      rawRows: rawRowMaps,
-      definition: definition,
-      cancellationToken: cancellationToken,
-      onProgress: onProgress,
-    );
+    return rawRowMaps;
   }
 
   void _validateDefaultFileSize(int byteLength) {

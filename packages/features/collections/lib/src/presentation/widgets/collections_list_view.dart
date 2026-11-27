@@ -40,6 +40,10 @@ class _CollectionsListBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CollectionsListBloc, CollectionsListState>(
+      buildWhen: (previous, current) =>
+          previous.isLoading != current.isLoading ||
+          previous.items != current.items ||
+          previous.failure != current.failure,
       builder: (context, state) {
         if (state.isLoading && state.items.isEmpty) {
           return const Center(child: AppLoading());
@@ -99,8 +103,7 @@ class _CollectionsListBody extends StatelessWidget {
             return CollectionCard(
               collection: summary,
               width: double.infinity,
-              onTap: () =>
-                  context.push<void>(CollectionsRoutes.detail(collection.id)),
+              onTap: () => _openDetail(context, collection.id),
             ).animateStaggerItem(index);
           },
         );
@@ -108,6 +111,21 @@ class _CollectionsListBody extends StatelessWidget {
     );
   }
 
-  Future<void> _createCollection(BuildContext context) =>
-      context.push<void>(CollectionsRoutes.create);
+  Future<void> _createCollection(BuildContext context) async {
+    final changed = await context.push<bool>(CollectionsRoutes.create);
+    if (changed == true && context.mounted) {
+      context.read<CollectionsListBloc>().add(
+        const CollectionsListLoadRequested(),
+      );
+    }
+  }
+
+  Future<void> _openDetail(BuildContext context, String id) async {
+    final changed = await context.push<bool>(CollectionsRoutes.detail(id));
+    if (changed == true && context.mounted) {
+      context.read<CollectionsListBloc>().add(
+        const CollectionsListLoadRequested(),
+      );
+    }
+  }
 }

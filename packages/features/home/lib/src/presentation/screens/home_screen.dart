@@ -1,17 +1,46 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../../locator.dart';
 import '../bloc/home_bloc.dart';
 import '../widgets/home_widgets.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final HomeBloc _bloc;
+  late final StreamSubscription<void> _activitySubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _bloc = getIt<HomeBloc>()..add(const HomeLoadRequested());
+    _activitySubscription = getIt<ActivityNotifier>().onActivityOccurred.listen(
+      (_) {
+        if (!_bloc.isClosed) _bloc.add(const HomeLoadRequested());
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_activitySubscription.cancel());
+    unawaited(_bloc.close());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<HomeBloc>()..add(const HomeLoadRequested()),
+    return BlocProvider.value(
+      value: _bloc,
       child: const HomeBody(),
     );
   }

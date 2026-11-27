@@ -215,6 +215,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
             committedCount: report.importedCount,
             importResultReport: report,
             clearImportProgress: true,
+            clearImportPayload: true,
           ),
         );
         _activeImportToken = null;
@@ -232,6 +233,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
           isImporting: false,
           committedCount: count,
           clearImportProgress: true,
+          clearImportPayload: true,
         ),
       );
       _activeImportToken = null;
