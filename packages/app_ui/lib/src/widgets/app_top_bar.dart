@@ -155,17 +155,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     ];
 
     if (variant == AppTopBarVariant.dashboard) {
-      final semantic = context.semanticColors;
-      final dashboardStart =
+      final isDark = context.isDark;
+      final dashboardSurface =
           backgroundColor ??
-          (context.isDark
+          (isDark
               ? colorScheme.surfaceContainerHigh
-              : colorScheme.surface);
-      final dashboardEnd =
-          backgroundColor ??
-          (context.isDark
-              ? colorScheme.surface
-              : colorScheme.surfaceContainerLow);
+              : colorScheme.surfaceContainerLowest);
 
       return AppBar(
         key: key,
@@ -178,79 +173,41 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
             preferredSize.height - (bottom?.preferredSize.height ?? 0),
         titleSpacing: 12,
         flexibleSpace: ColoredBox(
-          color: context.isDark
-              ? colorScheme.surfaceContainerLowest
-              : colorScheme.surfaceContainerLow.withValues(alpha: 0.55),
+          color: colorScheme.surface,
         ),
         title: Container(
           key: const ValueKey('dashboardTopBarBackground'),
           height: 58,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: [dashboardStart, dashboardEnd],
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            color: dashboardSurface,
+            borderRadius: BorderRadius.circular(AppRadius.full),
             border: Border.all(
-              color: semantic.divider.withValues(
-                alpha: context.isDark ? 0.38 : 0.52,
+              color: colorScheme.outlineVariant.withValues(
+                alpha: isDark ? 0.34 : 0.48,
               ),
               width: AppBorderWidth.hairline,
             ),
             boxShadow: [
               BoxShadow(
                 color: colorScheme.shadow.withValues(
-                  alpha: context.isDark ? 0.20 : 0.07,
+                  alpha: isDark ? 0.24 : 0.06,
                 ),
                 blurRadius: 18,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              PositionedDirectional(
-                start: -18,
-                top: -30,
-                child: Container(
-                  width: 82,
-                  height: 82,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colorScheme.onSurface.withValues(alpha: 0.035),
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                end: 112,
-                bottom: -42,
-                child: Transform.rotate(
-                  angle: -0.45,
-                  child: Container(
-                    width: 92,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      color: colorScheme.onSurface.withValues(alpha: 0.025),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                ),
-                child: _DashboardTopBarContent(
-                  title: title,
-                  subtitle: subtitle,
-                  avatar: profileAvatar,
-                  actions: effectiveActions,
-                ),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+            ),
+            child: _DashboardTopBarContent(
+              title: title,
+              subtitle: subtitle,
+              avatar: profileAvatar,
+              actions: effectiveActions,
+            ),
           ),
         ),
         bottom: bottom,
@@ -363,44 +320,26 @@ class _TopBarBackground extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final semantic = context.semanticColors;
     final isDark = context.isDark;
-    final startColor =
-        backgroundColor ??
-        (isDark ? colorScheme.surfaceContainerLow : colorScheme.surface);
-    final endColor =
+    final baseColor =
         backgroundColor ??
         (isDark
-            ? Color.lerp(colorScheme.surface, colorScheme.primary, 0.045)!
-            : Color.lerp(
-                colorScheme.surfaceContainerLowest,
-                colorScheme.primary,
-                0.03,
-              )!);
+            ? colorScheme.surfaceContainerLow
+            : colorScheme.surfaceContainerLowest);
 
     return DecoratedBox(
       key: const ValueKey('dashboardTopBarBackground'),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [startColor, endColor],
-        ),
+        color: baseColor,
         border: showDivider
             ? Border(
                 bottom: BorderSide(
                   color: semantic.divider.withValues(
-                    alpha: isDark ? 0.36 : 0.25,
+                    alpha: isDark ? 0.28 : 0.18,
                   ),
                   width: AppBorderWidth.hairline,
                 ),
               )
             : null,
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: isDark ? 0.18 : 0.045),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
     );
   }
@@ -561,25 +500,10 @@ class _ActionSlot extends StatelessWidget {
           DecoratedBox(
             key: const ValueKey('appTopBarActionPill'),
             decoration: BoxDecoration(
-              color: isDark
-                  ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.72)
-                  : colorScheme.surfaceContainerLowest,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(
-                  alpha: isDark ? 0.30 : 0.45,
-                ),
-                width: AppBorderWidth.hairline,
+              color: colorScheme.onSurface.withValues(
+                alpha: isDark ? 0.09 : 0.05,
               ),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: colorScheme.shadow.withValues(alpha: 0.05),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+              shape: BoxShape.circle,
             ),
             child: const SizedBox.square(dimension: 38),
           ),

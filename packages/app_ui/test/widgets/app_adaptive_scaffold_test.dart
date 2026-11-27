@@ -169,7 +169,7 @@ void main() {
 
       final decoration = tester.widget<DecoratedBox>(center).decoration;
       expect((decoration as BoxDecoration).shape, BoxShape.rectangle);
-      expect(decoration.borderRadius, BorderRadius.circular(15));
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.full));
 
       final firstDestination = tester.getRect(
         find.byKey(const ValueKey('bottomNavigationDestination-0')),
@@ -1820,7 +1820,10 @@ void main() {
                   as BoxDecoration;
           expect(centerDecoration.gradient, isNotNull);
           expect(centerDecoration.shape, BoxShape.rectangle);
-          expect(centerDecoration.borderRadius, BorderRadius.circular(15));
+          expect(
+            centerDecoration.borderRadius,
+            BorderRadius.circular(AppRadius.full),
+          );
           final centerMaterial = tester.widget<Material>(
             find.descendant(
               of: find.byKey(const ValueKey('bottomNavigationCenterAction')),

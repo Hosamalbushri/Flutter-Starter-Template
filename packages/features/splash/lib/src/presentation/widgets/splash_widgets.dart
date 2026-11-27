@@ -20,47 +20,74 @@ class SplashContent extends StatelessWidget {
           ),
           child: Column(
             children: [
-              const Spacer(),
-              Container(
-                width: 112,
-                height: 112,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colorScheme.primary.withValues(
-                    alpha: isDark ? 0.16 : 0.08,
-                  ),
-                ),
-                child: Container(
-                  width: 84,
-                  height: 84,
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark
-                        ? colorScheme.surfaceContainerHigh
-                        : colorScheme.surfaceContainerLowest,
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(alpha: 0.22),
-                      width: AppBorderWidth.emphasized,
-                    ),
-                    boxShadow: [
-                      if (!isDark)
-                        BoxShadow(
-                          color: colorScheme.primary.withValues(alpha: 0.14),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
+              const Spacer(flex: 3),
+              Center(
+                child: SizedBox(
+                  width: 156,
+                  height: 156,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 156,
+                        height: 156,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? 0.07 : 0.04,
+                          ),
                         ),
+                      ),
+                      Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? 0.14 : 0.08,
+                          ),
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(
+                              alpha: isDark ? 0.22 : 0.14,
+                            ),
+                            width: AppBorderWidth.hairline,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 88,
+                        height: 88,
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark
+                              ? colorScheme.surfaceContainerHigh
+                              : colorScheme.surfaceContainerLowest,
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(alpha: 0.28),
+                            width: AppBorderWidth.emphasized,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colorScheme.primary.withValues(
+                                alpha: isDark ? 0.22 : 0.16,
+                              ),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/icons/logo.png',
+                            package: 'feature_splash',
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/icons/logo.png',
-                      package: 'feature_splash',
-                      width: 68,
-                      height: 68,
-                      fit: BoxFit.cover,
-                    ),
                   ),
                 ),
               ).animateScale(),
@@ -70,13 +97,39 @@ class SplashContent extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: context.textTheme.headlineSmall?.copyWith(
                   color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
                 ),
               ).animateSlideUp(delay: AppDurations.medium),
-              const Spacer(),
-              const _LoadingDots().animateFadeIn(delay: AppDurations.slow),
-              const SizedBox(height: AppSpacing.lg),
+              const Spacer(flex: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? colorScheme.surfaceContainerLow
+                      : colorScheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(
+                      alpha: isDark ? 0.32 : 0.5,
+                    ),
+                    width: AppBorderWidth.hairline,
+                  ),
+                  boxShadow: [
+                    if (!isDark)
+                      BoxShadow(
+                        color: colorScheme.shadow.withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                  ],
+                ),
+                child: const _LoadingDots(),
+              ).animateFadeIn(delay: AppDurations.slow),
+              const SizedBox(height: AppSpacing.md),
             ],
           ),
         ),
@@ -118,8 +171,8 @@ class _Dot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-          width: 9,
-          height: 9,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         )
         .animate(onPlay: (controller) => controller.repeat(reverse: true))

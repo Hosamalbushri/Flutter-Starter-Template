@@ -426,7 +426,6 @@ class _FloatingBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
     final isDark = context.isDark;
     final hasCenter = centerAction != null;
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -455,34 +454,34 @@ class _FloatingBottomBar extends StatelessWidget {
                 child: DecoratedBox(
                   key: const ValueKey('bottomNavigationFloatingSurface'),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                     boxShadow: [
                       BoxShadow(
                         color: context.colorScheme.shadow.withValues(
-                          alpha: isDark ? 0.22 : 0.07,
+                          alpha: isDark ? 0.26 : 0.08,
                         ),
-                        blurRadius: 18,
-                        offset: const Offset(0, 5),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                     child: _OptionalBackdropBlur(
                       enabled: enableBackdropBlur,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color:
                               (isDark
-                                      ? semantic.surfaceElevated
-                                      : context.colorScheme.surface)
+                                      ? context.colorScheme.surfaceContainerHigh
+                                      : context.colorScheme.surfaceContainerLowest)
                                   .withValues(
-                                    alpha: enableBackdropBlur ? 0.92 : 0.99,
+                                    alpha: enableBackdropBlur ? 0.88 : 0.98,
                                   ),
-                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
                           border: Border.all(
-                            color: semantic.divider.withValues(
-                              alpha: isDark ? 0.38 : 0.55,
+                            color: context.colorScheme.outlineVariant.withValues(
+                              alpha: isDark ? 0.34 : 0.48,
                             ),
                             width: AppBorderWidth.hairline,
                           ),
@@ -716,90 +715,84 @@ class _CenterActionButtonState extends State<_CenterActionButton>
         excludeSemantics: true,
         child: Tooltip(
           message: action.tooltip ?? action.label ?? '',
-          child: Transform.rotate(
-            angle: math.pi / 4,
-            child: DecoratedBox(
-              key: const ValueKey('bottomNavigationCenterAction'),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
+          child: DecoratedBox(
+            key: const ValueKey('bottomNavigationCenterAction'),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  context.colorScheme.primary,
+                  Color.lerp(
                     context.colorScheme.primary,
-                    Color.lerp(
-                      context.colorScheme.primary,
-                      context.colorScheme.tertiary,
-                      0.45,
-                    )!,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: context.colorScheme.surface,
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.colorScheme.primary.withValues(
-                      alpha: context.isDark ? 0.36 : 0.24,
-                    ),
-                    blurRadius: _pressed ? 6 : 14,
-                    offset: Offset(2, _pressed ? 1 : 4),
-                  ),
+                    context.colorScheme.primaryContainer,
+                    0.18,
+                  )!,
                 ],
               ),
-              child: AnimatedScale(
-                scale: _pressed ? 0.91 : 1,
-                duration: reduceMotion ? Duration.zero : AppDurations.xfast,
-                curve: Curves.easeOutCubic,
-                child: Material(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              border: Border.all(
+                color: context.colorScheme.surface,
+                width: 3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: context.colorScheme.primary.withValues(
+                    alpha: context.isDark ? 0.34 : 0.22,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  color: context.colorScheme.surface.withValues(
-                    alpha: 0,
-                    red: 0,
-                    green: 0,
-                    blue: 0,
+                  blurRadius: _pressed ? 6 : 14,
+                  offset: Offset(0, _pressed ? 2 : 5),
+                ),
+              ],
+            ),
+            child: AnimatedScale(
+              scale: _pressed ? 0.91 : 1,
+              duration: reduceMotion ? Duration.zero : AppDurations.xfast,
+              curve: Curves.easeOutCubic,
+              child: Material(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                clipBehavior: Clip.antiAlias,
+                color: context.colorScheme.surface.withValues(
+                  alpha: 0,
+                  red: 0,
+                  green: 0,
+                  blue: 0,
+                ),
+                child: InkWell(
+                  onHighlightChanged: _setPressed,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _toggleMenu();
+                  },
+                  focusColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.25,
                   ),
-                  child: InkWell(
-                    onHighlightChanged: _setPressed,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      _toggleMenu();
-                    },
-                    focusColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.25,
-                    ),
-                    hoverColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.15,
-                    ),
-                    splashColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.20,
-                    ),
-                    highlightColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.10,
-                    ),
-                    child: SizedBox.square(
-                      dimension: widget.extent,
-                      child: Center(
-                        child: Transform.rotate(
-                          angle: -math.pi / 4,
-                          child: AnimatedRotation(
-                            turns: _menuOpen ? 0.125 : 0,
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : AppDurations.fast,
-                            curve: Curves.easeOutBack,
-                            child: FaIcon(
-                              action.icon,
-                              color: context.colorScheme.onPrimary,
-                              size: widget.extent < _centerActionExtent
-                                  ? AppIconSize.md
-                                  : AppIconSize.lg,
-                            ),
-                          ),
+                  hoverColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.15,
+                  ),
+                  splashColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.20,
+                  ),
+                  highlightColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.10,
+                  ),
+                  child: SizedBox.square(
+                    dimension: widget.extent,
+                    child: Center(
+                      child: AnimatedRotation(
+                        turns: _menuOpen ? 0.125 : 0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : AppDurations.fast,
+                        curve: Curves.easeOutBack,
+                        child: FaIcon(
+                          action.icon,
+                          color: context.colorScheme.onPrimary,
+                          size: widget.extent < _centerActionExtent
+                              ? AppIconSize.md
+                              : AppIconSize.lg,
                         ),
                       ),
                     ),
@@ -1052,8 +1045,9 @@ class _BottomBarItemState extends State<_BottomBarItem> {
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final isDark = context.isDark;
     final foreground = widget.selected
-        ? context.colorScheme.onPrimary
+        ? context.colorScheme.primary
         : semantic.navigationUnselected;
 
     final effectiveBadgeCount = widget.destination.badgeCount;
@@ -1132,30 +1126,19 @@ class _BottomBarItemState extends State<_BottomBarItem> {
                   decoration: BoxDecoration(
                     gradient: widget.selected
                         ? LinearGradient(
-                            begin: AlignmentDirectional.topStart,
-                            end: AlignmentDirectional.bottomEnd,
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
                             colors: [
-                              context.colorScheme.primary,
-                              Color.lerp(
-                                context.colorScheme.primary,
-                                context.colorScheme.tertiary,
-                                0.42,
-                              )!,
+                              context.colorScheme.primary.withValues(
+                                alpha: isDark ? 0.24 : 0.14,
+                              ),
+                              context.colorScheme.primary.withValues(
+                                alpha: isDark ? 0.16 : 0.08,
+                              ),
                             ],
                           )
                         : null,
                     borderRadius: BorderRadius.circular(AppRadius.full),
-                    boxShadow: widget.selected
-                        ? [
-                            BoxShadow(
-                              color: context.colorScheme.primary.withValues(
-                                alpha: context.isDark ? 0.26 : 0.18,
-                              ),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ]
-                        : null,
                   ),
                   child: AnimatedSwitcher(
                     duration: reduceMotion ? Duration.zero : AppDurations.fast,
