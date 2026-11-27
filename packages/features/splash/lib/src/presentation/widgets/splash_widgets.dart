@@ -8,44 +8,77 @@ class SplashContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.shadow.withValues(alpha: 0.15),
-                    blurRadius: 30,
-                    offset: const Offset(0, 12),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.xxl,
+          ),
+          child: Column(
+            children: [
+              const Spacer(),
+              Container(
+                width: 112,
+                height: 112,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colorScheme.primary.withValues(
+                    alpha: isDark ? 0.16 : 0.08,
                   ),
-                ],
-              ),
-              child: Image.asset(
-                'assets/icons/logo.png',
-                package: 'feature_splash',
-                width: 72,
-                height: 72,
-                fit: BoxFit.cover,
-              ),
-            ).animateScale(),
-            const SizedBox(height: AppSpacing.xxl),
-            Text(
-              context.l10n.appTitle,
-              style: context.textTheme.headlineSmall?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-            ).animateSlideUp(delay: AppDurations.medium),
-            const SizedBox(height: AppSpacing.xxxl),
-            const _LoadingDots().animateFadeIn(delay: AppDurations.slow),
-          ],
+                ),
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark
+                        ? colorScheme.surfaceContainerHigh
+                        : colorScheme.surfaceContainerLowest,
+                    border: Border.all(
+                      color: colorScheme.primary.withValues(alpha: 0.22),
+                      width: AppBorderWidth.emphasized,
+                    ),
+                    boxShadow: [
+                      if (!isDark)
+                        BoxShadow(
+                          color: colorScheme.primary.withValues(alpha: 0.14),
+                          blurRadius: 24,
+                          offset: const Offset(0, 8),
+                        ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/icons/logo.png',
+                      package: 'feature_splash',
+                      width: 68,
+                      height: 68,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ).animateScale(),
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                context.l10n.appTitle,
+                textAlign: TextAlign.center,
+                style: context.textTheme.headlineSmall?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
+              ).animateSlideUp(delay: AppDurations.medium),
+              const Spacer(),
+              const _LoadingDots().animateFadeIn(delay: AppDurations.slow),
+              const SizedBox(height: AppSpacing.lg),
+            ],
+          ),
         ),
       ),
     );
@@ -85,8 +118,8 @@ class _Dot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-          width: 10,
-          height: 10,
+          width: 9,
+          height: 9,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         )
         .animate(onPlay: (controller) => controller.repeat(reverse: true))
