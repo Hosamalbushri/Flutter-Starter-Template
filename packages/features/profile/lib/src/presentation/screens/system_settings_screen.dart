@@ -42,8 +42,11 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
           builder: (context, state) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _LiveThemePreviewCard(state: state),
+              const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.sliders,
+                badgeColor: Colors.purple.shade500,
                 title: context.l10n.systemSettingsAppearance,
                 subtitle: context.l10n.systemSettingsAppearanceHint,
                 children: [
@@ -54,9 +57,10 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
                   _ColorControl(value: state.scheme),
                 ],
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.font,
+                badgeColor: Colors.indigo.shade500,
                 title: context.l10n.systemSettingsTypography,
                 subtitle: context.l10n.systemSettingsTypographyHint,
                 children: [
@@ -67,24 +71,20 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
                   _TextScaleControl(value: state.textScale),
                 ],
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.language,
+                badgeColor: Colors.teal.shade600,
                 title: context.l10n.profileAppearanceLanguageLabel,
                 subtitle: context.l10n.systemSettingsLanguageHint,
+                contentPadding: EdgeInsets.zero,
                 children: [_LanguageControl(value: state.locale)],
               ),
-              const SizedBox(height: AppSpacing.xl),
-              OutlinedButton.icon(
-                key: const ValueKey('resetSystemSettings'),
+              const SizedBox(height: AppSpacing.xxl),
+              _ResetSettingsButton(
                 onPressed: () => context.read<ThemeBloc>().add(
                   const ThemeSettingsReset(),
                 ),
-                icon: const FaIcon(
-                  FontAwesomeIcons.arrowRotateLeft,
-                  size: AppIconSize.sm,
-                ),
-                label: Text(context.l10n.systemSettingsReset),
               ),
             ],
           ),
@@ -94,87 +94,247 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
   }
 }
 
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.children,
-  });
+class _LiveThemePreviewCard extends StatelessWidget {
+  const _LiveThemePreviewCard({required this.state});
 
-  final FaIconData icon;
-  final String title;
-  final String subtitle;
-  final List<Widget> children;
+  final ThemeState state;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.colorScheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: context.colorScheme.outlineVariant.withValues(alpha: 0.75),
-            width: AppBorderWidth.hairline,
+    final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+    final modeLabel = switch (state.mode) {
+      ThemeMode.system => context.l10n.profileThemeSystemDefault,
+      ThemeMode.light => context.l10n.profileThemeLight,
+      ThemeMode.dark => context.l10n.profileThemeDark,
+    };
+    final fontLabel = state.fontFamily == 'system'
+        ? context.l10n.systemSettingsFontSystem
+        : state.fontFamily;
+    final localeLabel = switch (state.locale?.languageCode) {
+      'ar' => 'العربية',
+      'en' => 'English',
+      _ => context.l10n.profileThemeSystemDefault,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: isDark
+            ? colorScheme.surfaceContainerLow
+            : colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.36 : 0.65,
           ),
+          width: AppBorderWidth.hairline,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              color: context.colorScheme.surfaceContainerLow,
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: context.colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: FaIcon(
-                      icon,
-                      size: AppIconSize.sm,
-                      color: context.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: context.textTheme.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: context.semanticColors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+        boxShadow: [
+          if (!isDark)
+            BoxShadow(
+              color: colorScheme.shadow.withValues(alpha: 0.04),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
-            Divider(
-              height: 1,
-              color: context.colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colorScheme.primary,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
+            child: FaIcon(
+              isDark ? FontAwesomeIcons.moon : FontAwesomeIcons.sun,
+              size: AppIconSize.md,
+              color: colorScheme.onPrimary,
             ),
-          ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _PreviewChip(
+                      icon: FontAwesomeIcons.palette,
+                      label: modeLabel,
+                    ),
+                    _PreviewChip(
+                      icon: FontAwesomeIcons.font,
+                      label: fontLabel,
+                    ),
+                    _PreviewChip(
+                      icon: FontAwesomeIcons.globe,
+                      label: localeLabel,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewChip extends StatelessWidget {
+  const _PreviewChip({required this.icon, required this.label});
+
+  final FaIconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.surface.withValues(
+          alpha: context.isDark ? 0.65 : 0.85,
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          width: AppBorderWidth.hairline,
         ),
       ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FaIcon(icon, size: 11, color: colorScheme.primary),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({
+    required this.icon,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.children,
+    this.contentPadding = const EdgeInsets.all(AppSpacing.lg),
+  });
+
+  final FaIconData icon;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  final EdgeInsetsGeometry contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: FaIcon(
+                  icon,
+                  size: 13,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.semanticColors.mutedForeground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: isDark
+                ? colorScheme.surfaceContainerLow
+                : colorScheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(
+                alpha: isDark ? 0.36 : 0.65,
+              ),
+              width: AppBorderWidth.hairline,
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: colorScheme.shadow.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+          ),
+          child: Padding(
+            padding: contentPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -192,6 +352,7 @@ class _SettingLabel extends StatelessWidget {
         text,
         style: context.textTheme.labelLarge?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -292,8 +453,12 @@ class _OptionGrid<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final effectiveColumns = constraints.maxWidth < 300 && columns > 2
+            ? 2
+            : columns;
         final width =
-            (constraints.maxWidth - (AppSpacing.sm * (columns - 1))) / columns;
+            (constraints.maxWidth - (AppSpacing.sm * (effectiveColumns - 1))) /
+            effectiveColumns;
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -332,17 +497,22 @@ class _OptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
     return Material(
       color: selected
-          ? context.colorScheme.primaryContainer
-          : context.colorScheme.surfaceContainerLow,
+          ? colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.1)
+          : (isDark
+                ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.45)
+                : colorScheme.surfaceContainerLow),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: AnimatedContainer(
           duration: AppDurations.xfast,
-          constraints: const BoxConstraints(minHeight: 72),
+          constraints: const BoxConstraints(minHeight: 74),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sm,
             vertical: AppSpacing.md,
@@ -351,19 +521,31 @@ class _OptionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: selected
-                  ? context.colorScheme.primary
-                  : context.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                  ? colorScheme.primary
+                  : colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: selected ? 1.5 : AppBorderWidth.hairline,
             ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              FaIcon(
-                icon,
-                size: AppIconSize.sm,
-                color: selected
-                    ? context.colorScheme.primary
-                    : context.colorScheme.onSurfaceVariant,
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? colorScheme.primary
+                      : colorScheme.onSurface.withValues(alpha: 0.06),
+                ),
+                child: FaIcon(
+                  icon,
+                  size: 13,
+                  color: selected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -372,9 +554,8 @@ class _OptionButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: context.textTheme.labelMedium?.copyWith(
-                  color: selected
-                      ? context.colorScheme.onPrimaryContainer
-                      : context.colorScheme.onSurface,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? colorScheme.primary : colorScheme.onSurface,
                 ),
               ),
             ],
@@ -409,15 +590,28 @@ class _FontControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
     return Material(
-      color: context.colorScheme.surfaceContainerLow,
+      color: isDark
+          ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.45)
+          : colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         key: const ValueKey('openFontLibrary'),
         onTap: () => _openPicker(context),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: AppBorderWidth.hairline,
+            ),
+          ),
           child: Row(
             children: [
               Container(
@@ -425,13 +619,15 @@ class _FontControl extends StatelessWidget {
                 height: 42,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: context.colorScheme.primary.withValues(alpha: 0.1),
+                  color: colorScheme.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: FaIcon(
-                  FontAwesomeIcons.textHeight,
-                  size: AppIconSize.sm,
-                  color: context.colorScheme.primary,
+                child: Text(
+                  'Aa',
+                  style: context.textTheme.titleMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -445,11 +641,15 @@ class _FontControl extends StatelessWidget {
                           : value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleSmall,
+                      style: context.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       context.l10n.systemSettingsBrowseFonts,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodySmall?.copyWith(
                         color: context.semanticColors.mutedForeground,
                       ),
@@ -459,7 +659,9 @@ class _FontControl extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               FaIcon(
-                FontAwesomeIcons.chevronDown,
+                isRtl
+                    ? FontAwesomeIcons.chevronLeft
+                    : FontAwesomeIcons.chevronRight,
                 size: 13,
                 color: context.semanticColors.mutedForeground,
               ),
@@ -478,21 +680,28 @@ class _LanguageControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final options = <(Locale?, String, String)>[
+    final options = <(Locale?, String, String, String)>[
       (
         null,
         context.l10n.profileThemeSystemDefault,
         context.l10n.systemSettingsLanguageSystemHint,
+        'SYS',
       ),
-      (const Locale('ar'), 'العربية', 'العربية'),
-      (const Locale('en'), 'English', 'English'),
+      (const Locale('ar'), 'العربية', 'العربية', 'AR'),
+      (const Locale('en'), 'English', 'English', 'EN'),
     ];
     return Column(
       children: [
         for (final (index, option) in options.indexed) ...[
-          if (index > 0) const Divider(height: 1),
+          if (index > 0)
+            Divider(
+              height: 1,
+              indent: 66,
+              color: context.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
           _SelectionTile(
             key: ValueKey('language-${option.$1?.languageCode ?? 'system'}'),
+            badgeText: option.$4,
             title: option.$2,
             subtitle: option.$3,
             selected: value?.languageCode == option.$1?.languageCode,
@@ -509,12 +718,14 @@ class _LanguageControl extends StatelessWidget {
 class _SelectionTile extends StatelessWidget {
   const _SelectionTile({
     super.key,
+    required this.badgeText,
     required this.title,
     required this.subtitle,
     required this.selected,
     required this.onTap,
   });
 
+  final String badgeText;
   final String title;
   final String subtitle;
   final bool selected;
@@ -522,17 +733,48 @@ class _SelectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected
+                    ? colorScheme.primary.withValues(alpha: 0.14)
+                    : colorScheme.onSurface.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Text(
+                badgeText,
+                style: context.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: selected
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: context.textTheme.bodyLarge),
+                  Text(
+                    title,
+                    style: context.textTheme.bodyLarge?.copyWith(
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
@@ -546,24 +788,22 @@ class _SelectionTile extends StatelessWidget {
             const SizedBox(width: AppSpacing.md),
             AnimatedContainer(
               duration: AppDurations.xfast,
-              width: 22,
-              height: 22,
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected
-                    ? context.colorScheme.primary
-                    : Colors.transparent,
+                color: selected ? colorScheme.primary : Colors.transparent,
                 border: Border.all(
-                  color: selected
-                      ? context.colorScheme.primary
-                      : context.colorScheme.outline,
+                  color: selected ? colorScheme.primary : colorScheme.outline,
+                  width: selected ? 1.5 : 1.2,
                 ),
               ),
               child: selected
                   ? FaIcon(
                       FontAwesomeIcons.check,
                       size: 11,
-                      color: context.colorScheme.onPrimary,
+                      color: colorScheme.onPrimary,
                     )
                   : null,
             ),
@@ -605,24 +845,45 @@ class _ColorControl extends StatelessWidget {
               onTap: () => context.read<ThemeBloc>().add(
                 ThemeSchemeChanged(scheme),
               ),
-              child: Container(
-                width: 42,
-                height: 42,
-                padding: const EdgeInsets.all(5),
+              child: AnimatedContainer(
+                duration: AppDurations.xfast,
+                width: 46,
+                height: 46,
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: value == scheme
-                        ? context.colorScheme.onSurface
-                        : context.colorScheme.outlineVariant,
-                    width: value == scheme ? 2 : 1,
+                        ? _color(scheme)
+                        : context.colorScheme.outlineVariant.withValues(
+                            alpha: 0.7,
+                          ),
+                    width: value == scheme ? 2.2 : 1,
                   ),
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: _color(scheme),
+                    boxShadow: value == scheme
+                        ? [
+                            BoxShadow(
+                              color: _color(scheme).withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
                   ),
+                  child: value == scheme
+                      ? const Center(
+                          child: FaIcon(
+                            FontAwesomeIcons.check,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -639,4 +900,42 @@ class _ColorControl extends StatelessWidget {
     FlexScheme.mango => const Color(0xFFEF6C00),
     _ => const Color(0xFF6750A4),
   };
+}
+
+class _ResetSettingsButton extends StatelessWidget {
+  const _ResetSettingsButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
+    return OutlinedButton.icon(
+      key: const ValueKey('resetSystemSettings'),
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        foregroundColor: colorScheme.error,
+        backgroundColor: colorScheme.error.withValues(
+          alpha: isDark ? 0.10 : 0.05,
+        ),
+        side: BorderSide(
+          color: colorScheme.error.withValues(alpha: 0.35),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+      ),
+      icon: const FaIcon(
+        FontAwesomeIcons.arrowRotateLeft,
+        size: AppIconSize.sm,
+      ),
+      label: Text(
+        context.l10n.systemSettingsReset,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
 }
