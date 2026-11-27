@@ -10,10 +10,47 @@ class _AccountCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          _SwitchAccountTile(),
+          _SettingsDivider(),
           _ChangePasswordTile(),
           _SettingsDivider(),
           _DeleteAccountTile(),
         ],
+      ),
+    );
+  }
+}
+
+class _SwitchAccountTile extends StatelessWidget {
+  const _SwitchAccountTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final session = SessionScope.maybeOf(context);
+    final count = session?.accounts.length ?? 0;
+    return ProfileSettingsTile(
+      icon: FontAwesomeIcons.users,
+      title: context.l10n.accountsSwitchAction,
+      subtitle: count > 1
+          ? '${context.l10n.accountsSwitchSubtitle} ($count)'
+          : context.l10n.accountsSwitchSubtitle,
+      trailing: FaIcon(
+        isRtl ? FontAwesomeIcons.chevronLeft : FontAwesomeIcons.chevronRight,
+        size: 14,
+        color: context.semanticColors.mutedForeground,
+      ),
+      onTap: () => showAccountSwitcherSheet(
+        context,
+        title: context.l10n.accountsSwitchTitle,
+        activeLabel: context.l10n.accountsActiveBadge,
+        addAccountLabel: context.l10n.accountsAddAction,
+        removeTooltip: context.l10n.accountsRemoveAction,
+        confirmSignOutTitle: context.l10n.commonSignOut,
+        confirmSignOutMessage: context.l10n.profileSignOutConfirmMessage,
+        confirmSignOutLabel: context.l10n.commonSignOut,
+        cancelLabel: context.l10n.commonCancel,
+        onAddAccount: () => context.push<void>('/login?mode=add'),
       ),
     );
   }

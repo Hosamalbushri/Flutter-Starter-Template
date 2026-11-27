@@ -21,9 +21,13 @@ class MockBookmarkSummariesReader extends Mock
 class FakeSession extends ChangeNotifier implements Session {
   FakeSession({
     this.currentUser,
+    List<AuthUser>? accounts,
     this.isSigningOut = false,
     SessionStatus? status,
-  }) : status =
+  }) : accounts =
+           accounts ??
+           (currentUser != null ? [currentUser] : const <AuthUser>[]),
+       status =
            status ??
            (currentUser != null
                ? SessionStatus.authenticated
@@ -31,6 +35,9 @@ class FakeSession extends ChangeNotifier implements Session {
 
   @override
   AuthUser? currentUser;
+
+  @override
+  List<AuthUser> accounts;
 
   @override
   bool isSigningOut;
@@ -42,8 +49,30 @@ class FakeSession extends ChangeNotifier implements Session {
   Future<void> restore() async {}
 
   @override
+  Future<void> switchAccount(String userId) async {
+    final target = accounts.where((a) => a.id == userId).firstOrNull;
+    if (target == null) return;
+    currentUser = target;
+    status = SessionStatus.authenticated;
+    notifyListeners();
+  }
+
+  @override
+  void signOutAccount(String userId) {
+    accounts = accounts.where((a) => a.id != userId).toList();
+    if (currentUser?.id == userId) {
+      currentUser = accounts.firstOrNull;
+      status = currentUser != null
+          ? SessionStatus.authenticated
+          : SessionStatus.unauthenticated;
+    }
+    notifyListeners();
+  }
+
+  @override
   void signOut() {
     currentUser = null;
+    accounts = const <AuthUser>[];
     isSigningOut = false;
     status = SessionStatus.unauthenticated;
     notifyListeners();
@@ -52,6 +81,7 @@ class FakeSession extends ChangeNotifier implements Session {
   @override
   void clearSession() {
     currentUser = null;
+    accounts = const <AuthUser>[];
     isSigningOut = false;
     status = SessionStatus.unauthenticated;
     notifyListeners();

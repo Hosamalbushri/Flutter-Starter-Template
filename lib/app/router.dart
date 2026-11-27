@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 
+import 'di/injection.dart';
 import 'widgets/app_shell.dart';
 
 part 'router.g.dart';
@@ -68,7 +69,13 @@ class AppShellRouteData extends StatefulShellRouteData {
     BuildContext context,
     GoRouterState state,
     StatefulNavigationShell navigationShell,
-  ) => AppShell(navigationShell: navigationShell);
+  ) {
+    final accountId = AccountScope.maybeOf(context) ?? activeStoreAccountId;
+    return AppShell(
+      key: ValueKey('shell-${accountId ?? 'guest'}'),
+      navigationShell: navigationShell,
+    );
+  }
 }
 
 class HomeBranchData extends StatefulShellBranchData {
@@ -179,6 +186,28 @@ class DeepLinkScope extends InheritedWidget {
       deepLink != oldWidget.deepLink;
 }
 
+/// Exposes the currently active ObjectBox account ID after DI scope switching
+/// has completed, so `AppShell` rebuilds only once the new store is ready.
+class AccountScope extends InheritedWidget {
+  const AccountScope({
+    super.key,
+    required this.accountId,
+    required super.child,
+  });
+
+  final String? accountId;
+
+  static String? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<AccountScope>()
+        ?.accountId;
+  }
+
+  @override
+  bool updateShouldNotify(AccountScope oldWidget) =>
+      accountId != oldWidget.accountId;
+}
+
 /// Development-only path for the interactive UI component showcase.
 const String debugUiShowcasePath = '/dev/ui-showcase';
 
@@ -195,17 +224,21 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
 /// never registered.
 ({GoRouter router, DeepLinkState deepLink}) buildRouterWithDeepLink(
   Session? session, {
+  Listenable? refreshListenable,
+  DeepLinkState? deepLink,
+  String? initialLocation,
   required List<RouteBase> featureRoutes,
   String? loginLocation,
   String? registerLocation,
   List<NavigatorObserver>? observers,
   bool includeDebugRoutes = kDebugMode,
 }) {
-  final deepLink = DeepLinkState();
+  final effectiveDeepLink = deepLink ?? DeepLinkState();
   final homeLocation = const HomeRoute().location;
   final splashLocation = const SplashRoute().location;
 
   final router = GoRouter(
+    initialLocation: initialLocation,
     // No initialLocation — GoRouter resolves the platform deep-link URI on
     // cold start and the redirect below captures it before sending the user
     // through splash / auth.
@@ -220,7 +253,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
         ),
     ],
     observers: observers,
-    refreshListenable: session,
+    refreshListenable: refreshListenable ?? session,
     errorBuilder: (context, state) => _UnknownRouteScreen(
       requestedLocation: state.uri.toString(),
       homeLocation: homeLocation,
@@ -229,7 +262,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
       status: session?.status,
       location: state.matchedLocation,
       requestedUri: state.uri.toString(),
-      deepLink: deepLink,
+      deepLink: effectiveDeepLink,
       splashLocation: splashLocation,
       loginLocation: loginLocation,
       registerLocation: registerLocation,
@@ -237,7 +270,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
     ),
   );
 
-  return (router: router, deepLink: deepLink);
+  return (router: router, deepLink: effectiveDeepLink);
 }
 
 class _UnknownRouteScreen extends StatelessWidget {
@@ -333,10 +366,13 @@ String? resolveSplashRedirect({
       deepLink.pendingRedirect = null;
       if (target != requestedUri) return target;
     }
-    // No pending deep link; bounce off splash/login/register to home.
+    // No pending deep link; bounce off splash/login/register to home,
+    // unless the user is explicitly adding another account (`?mode=add`).
+    final isAddAccount =
+        Uri.tryParse(requestedUri)?.queryParameters['mode'] == 'add';
     if (location == splashLocation ||
-        location == loginLocation ||
-        location == registerLocation) {
+        (!isAddAccount &&
+            (location == loginLocation || location == registerLocation))) {
       return homeLocation;
     }
     // Already on a valid, protected route — allow it.

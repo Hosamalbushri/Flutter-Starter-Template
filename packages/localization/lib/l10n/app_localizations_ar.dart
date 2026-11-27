@@ -933,6 +933,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentImportValidateButton => 'التحقق من البيانات';
 
   @override
+  String get documentImportGuidedWizardButton => 'استيراد متدفق موجّه';
+
+  @override
+  String get documentImportStreamingWorkerLabel => 'معالج الاستيراد المتدفق';
+
+  @override
+  String get documentImportLegacyWorkerLabel => 'استيراد في الذاكرة';
+
+  @override
   String get documentImportCommitButton => 'تأكيد الاستيراد';
 
   @override
@@ -1172,4 +1181,170 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentSaveFailure => 'تعذر حفظ الملف المُصدّر.';
+
+  @override
+  String get documentImportWizardTitle => 'معالج الاستيراد الإرشادي';
+
+  @override
+  String get documentImportGuideTitle => 'دليل الاستيراد وشرح الحقول';
+
+  @override
+  String get documentImportHowItWorks => 'كيفية عمل الاستيراد';
+
+  @override
+  String get documentImportStep1Title => '١. تجهيز الملف';
+
+  @override
+  String get documentImportStep1Desc =>
+      'استخدم ملفات CSV أو XLSX أو JSON بترميز UTF-8. الحد الأقصى لحجم الملف هو 10 ميجابايت (حتى 100,000 سجل).';
+
+  @override
+  String get documentImportStep2Title => '٢. مطابقة الأعمدة تلقائياً';
+
+  @override
+  String get documentImportStep2Desc =>
+      'يتعرف النظام تلقائياً على رؤوس الأعمدة المكتوبة بالعربية أو الإنجليزية ويطابقها مع حقول النظام.';
+
+  @override
+  String get documentImportStep3Title => '٣. المعاينة وسياسة التكرار';
+
+  @override
+  String get documentImportStep3Desc =>
+      'عاين عينة من السجلات وتحقق من الحقول الإلزامية وحدد سياسة التعامل مع التكرار (تخطي، تحديث، أو إنشاء جديد).';
+
+  @override
+  String get documentImportStep4Title => '٤. استيراد في الخلفية دون تعطيل';
+
+  @override
+  String get documentImportStep4Desc =>
+      'يتم الاستيراد بسلاسة في الخلفية، ويمكنك مغادرة هذا المعالج أو التنقل بين الصفحات بحرية دون توقف.';
+
+  @override
+  String get documentImportSupportedFields => 'الحقول المدعومة ومخطط البيانات';
+
+  @override
+  String get documentImportRequiredBadge => 'إلزامي';
+
+  @override
+  String get documentImportOptionalBadge => 'اختياري';
+
+  @override
+  String get documentImportUniqueBadge => 'فريد';
+
+  @override
+  String documentImportFieldType(String type) {
+    return 'النوع: $type';
+  }
+
+  @override
+  String documentImportAliases(String aliases) {
+    return 'الرؤوس المقبولة: $aliases';
+  }
+
+  @override
+  String documentImportExample(String example) {
+    return 'مثال: $example';
+  }
+
+  @override
+  String get documentImportSampleCsvButton => 'نسخ / استعراض نموذج CSV';
+
+  @override
+  String get documentImportSampleCsvCopied =>
+      'تم نسخ نموذج ملف CSV إلى الحافظة';
+
+  @override
+  String get documentImportContinueBackground => 'متابعة في الخلفية';
+
+  @override
+  String get documentImportOperationsCenterTitle => 'مركز عمليات الاستيراد';
+
+  @override
+  String get documentImportActiveJobs => 'العمليات الجارية';
+
+  @override
+  String get documentImportJobHistory => 'سجل العمليات السابقة';
+
+  @override
+  String get documentImportNoActiveJobs =>
+      'لا توجد عمليات استيراد جارية حالياً.';
+
+  @override
+  String get documentImportNoJobHistory => 'لم يتم تسجيل أي عمليات سابقة بعد.';
+
+  @override
+  String get documentImportClearHistory => 'مسح السجل';
+
+  @override
+  String get documentImportRetryButton => 'إعادة المحاولة';
+
+  @override
+  String get documentImportCancelButton => 'إلغاء العملية';
+
+  @override
+  String get documentImportStatusPending => 'قيد الانتظار';
+
+  @override
+  String get documentImportStatusValidating => 'جاري الفحص';
+
+  @override
+  String get documentImportStatusRunning => 'جاري المعالجة';
+
+  @override
+  String get documentImportStatusCompleted => 'مكتملة';
+
+  @override
+  String get documentImportStatusFailed => 'فشلت';
+
+  @override
+  String get documentImportStatusCancelled => 'ملغاة';
+
+  @override
+  String get documentImportColumnMappingTitle => 'مطابقة الأعمدة';
+
+  @override
+  String get documentImportSourceColumn => 'عمود الملف';
+
+  @override
+  String get documentImportTargetColumn => 'حقل النظام';
+
+  @override
+  String get documentImportIgnoreColumn => 'تجاهل (عدم الاستيراد)';
+
+  @override
+  String documentImportRequiredMissingWarning(String field) {
+    return 'تنبيه: الحقل الإلزامي \"$field\" لم تتم مطابقته مع أي عمود.';
+  }
+
+  @override
+  String documentImportDuplicateTargetWarning(String field) {
+    return 'لا يمكن مطابقة الحقل \"$field\" مع أكثر من عمود في الملف.';
+  }
+
+  @override
+  String documentImportBackgroundNotification(int current, int total) {
+    return 'جاري الاستيراد في الخلفية ($current/$total)...';
+  }
+
+  @override
+  String get documentImportUnmappedColumns =>
+      'أعمدة الملف التالية غير مطابقة وسيتم تجاهلها:';
+
+  @override
+  String get accountsSwitchTitle => 'الحسابات';
+
+  @override
+  String get accountsSwitchAction => 'تبديل الحساب';
+
+  @override
+  String get accountsSwitchSubtitle => 'التنقل بين الحسابات المسجلة';
+
+  @override
+  String get accountsAddAction => 'إضافة حساب آخر';
+
+  @override
+  String get accountsActiveBadge => 'نشط';
+
+  @override
+  String get accountsRemoveAction => 'تسجيل الخروج من هذا الحساب';
 }

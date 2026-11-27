@@ -1,6 +1,7 @@
 import 'package:analytics/analytics.dart';
 import 'package:app_platform/app_platform.dart';
 import 'package:config/config.dart';
+import 'package:database/database.dart';
 // fst:document:engine:start
 import 'package:document_engine/document_engine.dart';
 // fst:document:engine:end
@@ -26,6 +27,7 @@ import 'package:injectable/injectable.dart';
 // fst:network:start
 import 'package:network/network.dart';
 // fst:network:end
+import 'package:rev_sync/rev_sync.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 import 'package:storage/storage.dart';
 // fst:backend:start
@@ -33,11 +35,17 @@ import 'package:sync_connectivity_plus/sync_connectivity_plus.dart';
 // fst:backend:end
 import 'package:theme/theme.dart';
 
+import '../../core/data/sync/objectbox_sync_cursor_store.dart';
 import '../firebase.dart';
 import 'injection.config.dart';
 import 'reader_fallbacks.dart';
 
 final GetIt getIt = GetIt.instance;
+const String _accountScopeName = 'account';
+String? _activeStoreAccountId;
+
+/// Returns the account ID whose ObjectBox store is currently active in [getIt].
+String? get activeStoreAccountId => _activeStoreAccountId;
 
 /// Async because core database modules use `@preResolve` to open native
 /// resources before any consumer is constructed. Must be awaited from `main`.
@@ -84,6 +92,9 @@ final GetIt getIt = GetIt.instance;
 )
 Future<void> configureDependencies() async {
   await getIt.init();
+  _activeStoreAccountId = getIt.isRegistered<AuthTokenStore>()
+      ? getIt<AuthTokenStore>().activeAccountId
+      : null;
   configureFirebaseRuntimeBindings(getIt);
   // Fill in Null-Object readers for any feature dropped at scaffold time, so
   // `home` keeps working when bookmarks/collections were excluded.
@@ -91,6 +102,51 @@ Future<void> configureDependencies() async {
   // fst:document:engine:start
   _configureDocumentEngine(getIt);
   // fst:document:engine:end
+}
+
+/// Switches the active account-scoped dependencies (ObjectBox store, sync
+/// cursors, local data sources, repositories, and feature BLoCs) to
+/// [accountId] without touching app-wide singletons (auth, network, theme).
+Future<void> switchAccountScope(String? accountId) async {
+  if (_activeStoreAccountId == accountId) return;
+
+  if (getIt.currentScopeName == _accountScopeName) {
+    await getIt.popScope();
+  }
+
+  getIt.pushNewScope(scopeName: _accountScopeName);
+  final gh = GetItHelper(getIt);
+  final objectBox = await ObjectBox.open(accountId: accountId);
+  getIt
+    ..registerSingleton<ObjectBox>(objectBox)
+    ..registerSingleton<Store>(objectBox.store)
+    ..registerLazySingleton<SyncCursorStore>(
+      () => ObjectBoxSyncCursorStore(getIt<Store>()),
+    )
+    ..registerSingleton<AtomicWriteCoordinator>(
+      ObjectBoxAtomicWriteCoordinator(getIt<Store>()),
+    );
+
+  // fst:feature:notifications:start
+  await FeatureNotificationsPackageModule().init(gh);
+  // fst:feature:notifications:end
+  // fst:feature:collections:start
+  await FeatureCollectionsPackageModule().init(gh);
+  // fst:feature:collections:end
+  // fst:feature:bookmarks:start
+  await FeatureBookmarksPackageModule().init(gh);
+  // fst:feature:bookmarks:end
+  await FeatureHomePackageModule().init(gh);
+  await FeatureProfilePackageModule().init(gh);
+  // fst:document:center:start
+  await FeatureDocumentCenterPackageModule().init(gh);
+  // fst:document:center:end
+
+  registerReaderFallbacks(getIt);
+  // fst:document:engine:start
+  _configureDocumentEngine(getIt, forceRegister: true);
+  // fst:document:engine:end
+  _activeStoreAccountId = accountId;
 }
 
 /// Replaces Firebase-backed tracking adapters with inert implementations when
@@ -119,7 +175,7 @@ void configureFirebaseRuntimeBindings(GetIt sl) {
 }
 
 // fst:document:engine:start
-void _configureDocumentEngine(GetIt sl) {
+void _configureDocumentEngine(GetIt sl, {bool forceRegister = false}) {
   final registry = DocumentFormatRegistry.standard();
   // fst:feature:collections:start
   if (sl.isRegistered<CollectionsImportDelegate>()) {
@@ -131,7 +187,7 @@ void _configureDocumentEngine(GetIt sl) {
     registry.registerImportDelegate(sl<BookmarksImportDelegate>());
   }
   // fst:feature:bookmarks:end
-  if (!sl.isRegistered<DocumentFormatRegistry>()) {
+  if (forceRegister || !sl.isRegistered<DocumentFormatRegistry>()) {
     sl.registerSingleton<DocumentFormatRegistry>(registry);
   }
 }

@@ -32,5 +32,13 @@ abstract interface class AuthRepository {
   /// Returns `Ok(user)` if a valid session can be restored, otherwise `Err`.
   Future<Result<AuthUser>> restoreSession();
 
+  /// Switches the active account to [userId] and validates/refreshes its token.
+  Future<Result<AuthUser>> switchAccount(String userId);
+
+  /// Signs out of [userId] only, preserving other saved accounts. Returns the
+  /// next active account (if any).
+  Future<Result<AuthUser?>> signOutAccount(String userId);
+
   AuthUser? get currentUser;
+  List<AuthUser> get accounts;
 }

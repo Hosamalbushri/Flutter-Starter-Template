@@ -125,4 +125,37 @@ void main() {
       });
     },
   );
+
+  test('isolates tokens per account and switches active account cleanly', () async {
+    await store.saveAccountTokens(
+      accountId: 'u1',
+      accessToken: 'a1',
+      refreshToken: 'r1',
+    );
+    await store.saveAccountTokens(
+      accountId: 'u2',
+      accessToken: 'a2',
+      refreshToken: 'r2',
+    );
+
+    await store.setActiveAccount('u1');
+    expect(store.activeAccountId, 'u1');
+    expect(store.accessToken, 'a1');
+    expect(store.refreshToken, 'r1');
+
+    await store.setActiveAccount('u2');
+    expect(store.activeAccountId, 'u2');
+    expect(store.accessToken, 'a2');
+    expect(store.refreshToken, 'r2');
+
+    // Updating tokens while u2 is active must not affect u1.
+    await store.updateTokens(accessToken: 'a2_new', refreshToken: 'r2_new');
+    expect(store.accessTokenFor('u1'), 'a1');
+    expect(store.accessTokenFor('u2'), 'a2_new');
+
+    // Clearing u1 must not affect u2.
+    await store.clearAccountTokens('u1');
+    expect(store.accessTokenFor('u1'), isNull);
+    expect(store.accessToken, 'a2_new');
+  });
 }

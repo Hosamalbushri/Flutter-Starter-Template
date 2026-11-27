@@ -62,18 +62,32 @@ class _HomeBodyState extends State<HomeBody> {
         title: context.l10n.loginHeadline,
         subtitle: identityName,
         variant: AppTopBarVariant.dashboard,
-        profileAvatar: DecoratedBox(
+        profileAvatar: GestureDetector(
           key: const ValueKey('home-dashboard-identity'),
-          decoration: BoxDecoration(
-            color: context.colorScheme.primary,
-            borderRadius: BorderRadius.circular(AppRadius.button),
+          onTap: () => showAccountSwitcherSheet(
+            context,
+            title: context.l10n.accountsSwitchTitle,
+            activeLabel: context.l10n.accountsActiveBadge,
+            addAccountLabel: context.l10n.accountsAddAction,
+            removeTooltip: context.l10n.accountsRemoveAction,
+            confirmSignOutTitle: context.l10n.commonSignOut,
+            confirmSignOutMessage: context.l10n.profileSignOutConfirmMessage,
+            confirmSignOutLabel: context.l10n.commonSignOut,
+            cancelLabel: context.l10n.commonCancel,
+            onAddAccount: () => context.push('/login?mode=add'),
           ),
-          child: Center(
-            child: Text(
-              identityInitial,
-              style: context.textTheme.titleLarge?.copyWith(
-                color: context.colorScheme.onPrimary,
-                fontWeight: FontWeight.w800,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colorScheme.primary,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: Center(
+              child: Text(
+                identityInitial,
+                style: context.textTheme.titleLarge?.copyWith(
+                  color: context.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),

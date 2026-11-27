@@ -29,6 +29,9 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthUser? get currentUser => _local.currentUser;
 
   @override
+  List<AuthUser> get accounts => _local.accounts;
+
+  @override
   Future<Result<AuthUser>> signIn({
     required String username,
     required String password,
@@ -121,15 +124,55 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<void>> deleteAccount() async {
+    final deletedId = _local.currentUser?.id;
     try {
       await _remote.deleteAccount();
       // Only drop the local session once the server confirms deletion, so a
       // failed request leaves the user signed in to retry.
-      await _local.clearSession();
+      if (deletedId != null) {
+        await _local.removeAccount(deletedId);
+      } else {
+        await _local.clearSession();
+      }
       return const Ok(null);
     } on DioException catch (e) {
       return Err(_mapDioError(e));
     }
+  }
+
+  @override
+  Future<Result<AuthUser>> switchAccount(String userId) async {
+    await _local.load();
+    final target = _local.accounts.where((a) => a.id == userId).firstOrNull;
+    if (target == null) {
+      return const Err(NoSessionFailure());
+    }
+    await _local.switchAccount(userId);
+    _sessionTermination.reset();
+    return Ok(target);
+  }
+
+  @override
+  Future<Result<AuthUser?>> signOutAccount(String userId) async {
+    await _local.load();
+    final wasActive = _local.currentUser?.id == userId;
+    if (wasActive) {
+      final refreshToken = _local.refreshToken;
+      if (refreshToken != null) {
+        try {
+          await _remote.signOut(
+            RefreshTokenRequest(refreshToken: refreshToken),
+          );
+        } on DioException {
+          // Best-effort remote sign-out.
+        }
+      }
+    }
+    final nextUser = await _local.removeAccount(userId);
+    if (nextUser != null) {
+      _sessionTermination.reset();
+    }
+    return Ok(nextUser);
   }
 
   @override

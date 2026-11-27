@@ -92,6 +92,7 @@ class FeatureAuthPackageModule extends _i526.MicroPackageModule {
         restoreSession: gh<_i63.RestoreSessionUseCase>(),
         expireSession: gh<_i493.ExpireSessionUseCase>(),
         analytics: gh<_i548.AnalyticsService>(),
+        repository: gh<_i1063.AuthRepository>(),
       ),
     );
   }

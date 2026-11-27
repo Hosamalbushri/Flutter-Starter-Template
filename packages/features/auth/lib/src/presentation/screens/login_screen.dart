@@ -11,7 +11,9 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_state.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.isAddAccount = false});
+
+  final bool isAddAccount;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -62,8 +64,18 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return Scaffold(
+    Widget screen = Scaffold(
       backgroundColor: colorScheme.surface,
+      appBar: widget.isAddAccount
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const BackButtonIcon(),
+                onPressed: () => context.pop(),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -239,6 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(height: AppSpacing.xxxl),
                                   _RegisterPrompt(
                                     isSubmitting: isSubmitting,
+                                    isAddAccount: widget.isAddAccount,
                                   ).animateSlideUp(delay: 500.ms),
                                 ],
                               ),
@@ -254,6 +267,15 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         ),
       ),
+    );
+    if (!widget.isAddAccount) return screen;
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (prev, curr) =>
+          prev is AuthSubmitting && curr is AuthAuthenticated,
+      listener: (context, _) {
+        context.go('/');
+      },
+      child: screen,
     );
   }
 }
@@ -523,9 +545,13 @@ class _SocialButton extends StatelessWidget {
 }
 
 class _RegisterPrompt extends StatelessWidget {
-  const _RegisterPrompt({required this.isSubmitting});
+  const _RegisterPrompt({
+    required this.isSubmitting,
+    this.isAddAccount = false,
+  });
 
   final bool isSubmitting;
+  final bool isAddAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -542,7 +568,11 @@ class _RegisterPrompt extends StatelessWidget {
         TextButton(
           onPressed: isSubmitting
               ? null
-              : () => context.push(AuthRoutes.register),
+              : () => context.push(
+                  isAddAccount
+                      ? AuthRoutes.addAccountRegister
+                      : AuthRoutes.register,
+                ),
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             minimumSize: Size.zero,

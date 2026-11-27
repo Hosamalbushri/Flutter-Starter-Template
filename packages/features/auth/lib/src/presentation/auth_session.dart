@@ -44,6 +44,9 @@ class AuthSession extends ChangeNotifier implements Session {
   };
 
   @override
+  List<AuthUser> get accounts => _bloc.accounts;
+
+  @override
   bool get isSigningOut => _bloc.state is AuthSigningOut;
 
   @override
@@ -61,6 +64,21 @@ class AuthSession extends ChangeNotifier implements Session {
     _bloc.add(const AuthSessionRestoreRequested());
     await settled;
   }
+
+  @override
+  Future<void> switchAccount(String userId) async {
+    if (currentUser?.id == userId) return;
+    final settled = _bloc.stream.firstWhere(
+      (state) => state is AuthAuthenticated || state is AuthFailure,
+      orElse: () => _bloc.state,
+    );
+    _bloc.add(AuthSwitchAccountRequested(userId));
+    await settled;
+  }
+
+  @override
+  void signOutAccount(String userId) =>
+      _bloc.add(AuthSignOutAccountRequested(userId));
 
   @override
   void signOut() => _bloc.add(const AuthSignOutRequested());

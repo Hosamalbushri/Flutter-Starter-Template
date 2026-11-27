@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:analytics/analytics.dart';
 import 'package:app_platform/app_platform.dart';
 import 'package:app_ui/app_ui.dart';
+import 'package:database/database.dart';
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
@@ -68,10 +69,16 @@ class _AppState extends State<App> {
   // widget.session is owned by the caller and must outlive this widget.
   bool _ownsSession = false;
   // fst:auth:end
-  late final GoRouter _router;
+  late GoRouter _router;
   late final DeepLinkState _deepLink;
-  late final List<FeatureSyncController> _syncControllers;
+  final ValueNotifier<int> _routerRefresh = ValueNotifier<int>(0);
+  late List<FeatureSyncController> _syncControllers;
   late final VideoPlayerService _videoPlayerService;
+  late List<FeatureModule> _features;
+  String? _activeUserId;
+  Set<String> _knownAccountIds = const {};
+  bool _syncActive = false;
+  Future<void> _accountTransition = Future<void>.value();
 
   @override
   void initState() {
@@ -86,28 +93,15 @@ class _AppState extends State<App> {
         AuthSession(_authBloc, getIt<SessionTerminationNotifier>());
     _ownsSession = widget.session == null;
     // fst:auth:end
-    final features = widget.features ?? enabledFeatures;
-    validateFeatureModules(features);
-    final result = buildRouterWithDeepLink(
-      _session,
-      featureRoutes: [
-        // fst:auth:start
-        ...authRoutes,
-        // fst:auth:end
-        for (final f in features) ...f.routes,
-      ],
-      // fst:auth:start
-      loginLocation: AuthRoutes.login,
-      registerLocation: AuthRoutes.register,
-      // fst:auth:end
-      observers: widget.navigatorObservers ?? [getIt<AnalyticsRouteObserver>()],
-    );
-    _router = result.router;
-    _deepLink = result.deepLink;
-    _syncControllers = features
-        .map((f) => f.syncController)
-        .whereType<FeatureSyncController>()
-        .toList(growable: false);
+    _features = widget.features ?? enabledFeatures;
+    validateFeatureModules(_features);
+    _deepLink = DeepLinkState();
+    _router = _createRouter();
+    _syncControllers = _resolveSyncControllers(_features);
+    _activeUserId = _session?.currentUser?.id;
+    _knownAccountIds = {
+      for (final a in _session?.accounts ?? const <AuthUser>[]) a.id,
+    };
     _videoPlayerService =
         widget.videoPlayerService ?? getIt<VideoPlayerService>();
     final session = _session;
@@ -119,19 +113,105 @@ class _AppState extends State<App> {
     }
   }
 
+  GoRouter _createRouter({String? initialLocation}) => buildRouterWithDeepLink(
+    _session,
+    refreshListenable: _routerRefresh,
+    deepLink: _deepLink,
+    initialLocation: initialLocation,
+    featureRoutes: [
+      // fst:auth:start
+      ...authRoutes,
+      // fst:auth:end
+      for (final f in _features) ...f.routes,
+    ],
+    // fst:auth:start
+    loginLocation: AuthRoutes.login,
+    registerLocation: AuthRoutes.register,
+    // fst:auth:end
+    observers: widget.navigatorObservers ?? [getIt<AnalyticsRouteObserver>()],
+  ).router;
+
+  List<FeatureSyncController> _resolveSyncControllers(
+    List<FeatureModule> features,
+  ) => features
+      .map((f) => f.syncController)
+      .whereType<FeatureSyncController>()
+      .toList(growable: false);
+
   void _onSessionChanged() {
-    // Sync runs only for a settled, signed-in user — not while signing out or
-    // still restoring (both leave no active user). Without the auth pillar,
-    // nothing gates sync, so it remains active for the app lifetime.
+    _accountTransition = _accountTransition.then((_) => _handleSessionChange());
+  }
+
+  Future<void> _handleSessionChange() async {
     final session = _session;
-    _setSyncActive(
-      active:
-          session == null ||
-          (session.currentUser != null && !session.isSigningOut),
-    );
+    final nextUserId = session?.currentUser?.id;
+    final nextAccountIds = {
+      for (final a in session?.accounts ?? const <AuthUser>[]) a.id,
+    };
+    final removedAccountIds = _knownAccountIds.difference(nextAccountIds);
+    final shouldBeActive =
+        session == null ||
+        (session.currentUser != null && !session.isSigningOut);
+
+    if (nextUserId != _activeUserId) {
+      // 1. Stop all running syncs for the previous account.
+      await _stopAllSync();
+
+      // 2. Switch the account-scoped DI + ObjectBox store when ObjectBox is
+      //    registered (skipped in lightweight widget tests without DI).
+      if (getIt.isRegistered<ObjectBox>()) {
+        await switchAccountScope(nextUserId);
+        _syncControllers = _resolveSyncControllers(_features);
+      }
+
+      // 3. Delete ObjectBox directories for any accounts that were removed.
+      for (final removedId in removedAccountIds) {
+        if (getIt.isRegistered<ObjectBox>()) {
+          await ObjectBox.deleteAccountStore(removedId).catchError((_) {});
+        }
+      }
+
+      final wasSignedInSwitch = _activeUserId != null && nextUserId != null;
+      _activeUserId = nextUserId;
+      _knownAccountIds = nextAccountIds;
+      if (wasSignedInSwitch) {
+        final oldRouter = _router;
+        _router = _createRouter(initialLocation: '/');
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => oldRouter.dispose(),
+        );
+      }
+      if (mounted) {
+        setState(() {});
+      }
+    } else {
+      _knownAccountIds = nextAccountIds;
+    }
+
+    _setSyncActive(active: shouldBeActive);
+    // Notify GoRouter ONLY after the new ObjectBox store and DI scope are
+    // ready so newly mounted routes never touch a closing/closed store.
+    _routerRefresh.value++;
+  }
+
+  Future<void> _stopAllSync() async {
+    _syncActive = false;
+    await Future.wait([
+      for (final c in _syncControllers)
+        c.stop().catchError((Object error, StackTrace stackTrace) {
+          developer.log(
+            'Feature sync stop failed during account switch',
+            name: 'App',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }),
+    ]);
   }
 
   void _setSyncActive({required bool active}) {
+    if (active == _syncActive) return;
+    _syncActive = active;
     for (final c in _syncControllers) {
       unawaited(
         (active ? c.start() : c.stop()).catchError(
@@ -168,6 +248,7 @@ class _AppState extends State<App> {
       _session?.dispose();
     }
     // fst:auth:end
+    _routerRefresh.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -222,6 +303,9 @@ class _AppState extends State<App> {
       app = SessionScope(session: _session!, child: app);
     }
     // fst:auth:end
-    return DeepLinkScope(deepLink: _deepLink, child: app);
+    return AccountScope(
+      accountId: _activeUserId,
+      child: DeepLinkScope(deepLink: _deepLink, child: app),
+    );
   }
 }

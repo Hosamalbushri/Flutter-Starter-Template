@@ -13,7 +13,9 @@ import '../bloc/auth_state.dart';
 final _emailPattern = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.isAddAccount = false});
+
+  final bool isAddAccount;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -60,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: colorScheme.surface,
       body: SafeArea(
         child: Column(
@@ -134,6 +136,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
       ),
+    );
+    if (!widget.isAddAccount) return screen;
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (prev, curr) =>
+          prev is AuthSubmitting && curr is AuthAuthenticated,
+      listener: (context, _) {
+        context.go('/');
+      },
+      child: screen,
     );
   }
 }

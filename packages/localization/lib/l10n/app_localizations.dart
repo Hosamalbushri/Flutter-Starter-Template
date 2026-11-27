@@ -1718,6 +1718,24 @@ abstract class AppLocalizations {
   /// **'Validate Dataset'**
   String get documentImportValidateButton;
 
+  /// No description provided for @documentImportGuidedWizardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided streaming import'**
+  String get documentImportGuidedWizardButton;
+
+  /// No description provided for @documentImportStreamingWorkerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming worker'**
+  String get documentImportStreamingWorkerLabel;
+
+  /// No description provided for @documentImportLegacyWorkerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In-memory import'**
+  String get documentImportLegacyWorkerLabel;
+
   /// No description provided for @documentImportCommitButton.
   ///
   /// In en, this message translates to:
@@ -2047,6 +2065,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The exported file could not be saved.'**
   String get documentSaveFailure;
+
+  /// No description provided for @documentImportWizardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided Import Wizard'**
+  String get documentImportWizardTitle;
+
+  /// No description provided for @documentImportGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Guide & Field Reference'**
+  String get documentImportGuideTitle;
+
+  /// No description provided for @documentImportHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How Import Works'**
+  String get documentImportHowItWorks;
+
+  /// No description provided for @documentImportStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. File Preparation'**
+  String get documentImportStep1Title;
+
+  /// No description provided for @documentImportStep1Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Use CSV, XLSX, or JSON files encoded in UTF-8. Maximum file size is 10 MB (up to 100,000 records).'**
+  String get documentImportStep1Desc;
+
+  /// No description provided for @documentImportStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Automatic Field Mapping'**
+  String get documentImportStep2Title;
+
+  /// No description provided for @documentImportStep2Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Column headers in Arabic or English are automatically recognized and matched with system fields.'**
+  String get documentImportStep2Desc;
+
+  /// No description provided for @documentImportStep3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Data Preview & Policy'**
+  String get documentImportStep3Title;
+
+  /// No description provided for @documentImportStep3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview sample rows, verify required fields, and select how to resolve duplicates (skip, update, or create).'**
+  String get documentImportStep3Desc;
+
+  /// No description provided for @documentImportStep4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Non-Blocking Background Execution'**
+  String get documentImportStep4Title;
+
+  /// No description provided for @documentImportStep4Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Import runs smoothly in the background. You can leave this wizard or navigate between screens without aborting.'**
+  String get documentImportStep4Desc;
+
+  /// No description provided for @documentImportSupportedFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported Fields & Schema'**
+  String get documentImportSupportedFields;
+
+  /// No description provided for @documentImportRequiredBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get documentImportRequiredBadge;
+
+  /// No description provided for @documentImportOptionalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get documentImportOptionalBadge;
+
+  /// No description provided for @documentImportUniqueBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique'**
+  String get documentImportUniqueBadge;
+
+  /// No description provided for @documentImportFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: {type}'**
+  String documentImportFieldType(String type);
+
+  /// No description provided for @documentImportAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted Headers: {aliases}'**
+  String documentImportAliases(String aliases);
+
+  /// No description provided for @documentImportExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {example}'**
+  String documentImportExample(String example);
+
+  /// No description provided for @documentImportSampleCsvButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download / Copy Sample CSV'**
+  String get documentImportSampleCsvButton;
+
+  /// No description provided for @documentImportSampleCsvCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample CSV template copied to clipboard'**
+  String get documentImportSampleCsvCopied;
+
+  /// No description provided for @documentImportContinueBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in Background'**
+  String get documentImportContinueBackground;
+
+  /// No description provided for @documentImportOperationsCenterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Operations Center'**
+  String get documentImportOperationsCenterTitle;
+
+  /// No description provided for @documentImportActiveJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Jobs'**
+  String get documentImportActiveJobs;
+
+  /// No description provided for @documentImportJobHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Job History'**
+  String get documentImportJobHistory;
+
+  /// No description provided for @documentImportNoActiveJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'No active background import jobs.'**
+  String get documentImportNoActiveJobs;
+
+  /// No description provided for @documentImportNoJobHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No import history recorded yet.'**
+  String get documentImportNoJobHistory;
+
+  /// No description provided for @documentImportClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear History'**
+  String get documentImportClearHistory;
+
+  /// No description provided for @documentImportRetryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Import'**
+  String get documentImportRetryButton;
+
+  /// No description provided for @documentImportCancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Job'**
+  String get documentImportCancelButton;
+
+  /// No description provided for @documentImportStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get documentImportStatusPending;
+
+  /// No description provided for @documentImportStatusValidating.
+  ///
+  /// In en, this message translates to:
+  /// **'Validating'**
+  String get documentImportStatusValidating;
+
+  /// No description provided for @documentImportStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get documentImportStatusRunning;
+
+  /// No description provided for @documentImportStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get documentImportStatusCompleted;
+
+  /// No description provided for @documentImportStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get documentImportStatusFailed;
+
+  /// No description provided for @documentImportStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get documentImportStatusCancelled;
+
+  /// No description provided for @documentImportColumnMappingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Column Mapping'**
+  String get documentImportColumnMappingTitle;
+
+  /// No description provided for @documentImportSourceColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Column'**
+  String get documentImportSourceColumn;
+
+  /// No description provided for @documentImportTargetColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Field'**
+  String get documentImportTargetColumn;
+
+  /// No description provided for @documentImportIgnoreColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore (Do not import)'**
+  String get documentImportIgnoreColumn;
+
+  /// No description provided for @documentImportRequiredMissingWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: Required field \"{field}\" is not mapped to any column.'**
+  String documentImportRequiredMissingWarning(String field);
+
+  /// No description provided for @documentImportDuplicateTargetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Target field \"{field}\" cannot be mapped to multiple columns.'**
+  String documentImportDuplicateTargetWarning(String field);
+
+  /// No description provided for @documentImportBackgroundNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Import is running in the background ({current}/{total})...'**
+  String documentImportBackgroundNotification(int current, int total);
+
+  /// No description provided for @documentImportUnmappedColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'These source columns are not mapped and will be ignored:'**
+  String get documentImportUnmappedColumns;
+
+  /// No description provided for @accountsSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get accountsSwitchTitle;
+
+  /// No description provided for @accountsSwitchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch account'**
+  String get accountsSwitchAction;
+
+  /// No description provided for @accountsSwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between signed-in accounts'**
+  String get accountsSwitchSubtitle;
+
+  /// No description provided for @accountsAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account'**
+  String get accountsAddAction;
+
+  /// No description provided for @accountsActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get accountsActiveBadge;
+
+  /// No description provided for @accountsRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this account'**
+  String get accountsRemoveAction;
 }
 
 class _AppLocalizationsDelegate
