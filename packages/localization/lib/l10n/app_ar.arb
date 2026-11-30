@@ -450,5 +450,7 @@
   "activationFeatureDocumentExport": "تصدير المستندات",
   "activationFeatureCloudSync": "المزامنة السحابية",
   "activationFeatureMultiAccount": "تعدد حسابات غير محدود",
-  "activationPasteButton": "لصق"
+  "activationPasteButton": "لصق",
+  "bookmarksPrintAction": "طباعة الإشارات المرجعية",
+  "bookmarksPrintEmpty": "لا توجد إشارات مرجعية للطباعة"
 }

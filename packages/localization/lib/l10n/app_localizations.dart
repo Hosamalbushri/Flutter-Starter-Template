@@ -2695,6 +2695,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste'**
   String get activationPasteButton;
+
+  /// No description provided for @bookmarksPrintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Print bookmarks'**
+  String get bookmarksPrintAction;
+
+  /// No description provided for @bookmarksPrintEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks to print'**
+  String get bookmarksPrintEmpty;
 }
 
 class _AppLocalizationsDelegate

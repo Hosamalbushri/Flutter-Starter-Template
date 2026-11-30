@@ -36,6 +36,7 @@ export 'src/numerics/decimal_number.dart';
 export 'src/pdf/pdf_options.dart';
 export 'src/pdf/pdf_report_renderer.dart';
 export 'src/print/print_adapter.dart';
+export 'src/print/unified_print_config.dart';
 export 'src/print/thermal/esc_pos_commands.dart';
 export 'src/print/thermal/thermal_models.dart';
 export 'src/print/thermal/thermal_receipt_builder.dart';

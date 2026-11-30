@@ -22,12 +22,23 @@ class ExportCenterView extends StatelessWidget {
       builder: (context, state) {
         return SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-          child: FeatureGate(
-            feature: PaidFeature.documentExport,
-            lockedTitle: l10n.activationPaidFeatures,
-            upgradeLabel: l10n.activationUpgradeButton,
-            onUpgradeTap: () => context.push<void>('/activation'),
-            child: Column(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              QuotaUsageBanner(
+                quotaKey: QuotaKey.documents,
+                label: l10n.activationDocumentsQuota,
+                unlimitedLabel: l10n.activationUnlimited,
+                upgradeLabel: l10n.activationUpgradeButton,
+                onUpgradeTap: () => context.push<void>('/activation'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FeatureGate(
+                feature: PaidFeature.documentExport,
+                lockedTitle: l10n.activationPaidFeatures,
+                upgradeLabel: l10n.activationUpgradeButton,
+                onUpgradeTap: () => context.push<void>('/activation'),
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppCard(
@@ -195,6 +206,8 @@ class ExportCenterView extends StatelessWidget {
                 ],
               ],
             ),
+            ),
+            ],
           ),
         );
       },

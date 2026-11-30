@@ -18,6 +18,9 @@ import '../bookmarks_routes.dart';
 import 'bookmarks_import_sheet.dart';
 // fst:document:engine:end
 import 'bookmarks_list_master.dart';
+// fst:document:engine:start
+import 'bookmarks_print_helper.dart';
+// fst:document:engine:end
 
 class BookmarksListView extends StatefulWidget {
   const BookmarksListView({super.key});
@@ -106,6 +109,15 @@ class _BookmarksListViewState extends State<BookmarksListView> {
             icon: const Icon(Icons.file_upload_outlined),
             tooltip: context.l10n.bookmarksImportAction,
             onPressed: gatedOnPressed,
+          ),
+        ),
+        IconButton(
+          key: const ValueKey('bookmarksPrintAction'),
+          icon: const Icon(Icons.print_outlined),
+          tooltip: context.l10n.bookmarksPrintAction,
+          onPressed: () => BookmarksPrintHelper.openPreview(
+            context,
+            bookmarks: context.read<BookmarksListBloc>().state.visibleItems,
           ),
         ),
         // fst:document:engine:end

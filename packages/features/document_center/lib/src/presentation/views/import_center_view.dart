@@ -37,13 +37,7 @@ class ImportCenterView extends StatelessWidget {
               const ImportOperationsCenter(),
               const SizedBox(height: AppSpacing.sm),
 
-              // Dynamic Schema & Field Reference Card
-              ImportSchemaReferenceCard(
-                definition: cubit.activeImportDefinition,
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              // Header Card
+              // Unified Dataset Selector Card
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,15 +49,6 @@ class ImportCenterView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.documentImportSelectFileHint,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Target Dataset Selection
                     Text(
                       l10n.documentImportDatasetLabel,
                       style: context.textTheme.labelMedium?.copyWith(
@@ -94,88 +79,109 @@ class ImportCenterView extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Duplicate Policy Selection
-                    Text(
-                      l10n.documentImportDuplicatePolicyLabel,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        ChoiceChip(
-                          label: Text(l10n.documentImportPolicySkip),
-                          selected:
-                              state.selectedDuplicatePolicy ==
-                              DuplicatePolicy.skip,
-                          onSelected: (_) =>
-                              cubit.setDuplicatePolicy(DuplicatePolicy.skip),
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.documentImportPolicyUpdate),
-                          selected:
-                              state.selectedDuplicatePolicy ==
-                              DuplicatePolicy.update,
-                          onSelected: (_) =>
-                              cubit.setDuplicatePolicy(DuplicatePolicy.update),
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.documentImportPolicyCreate),
-                          selected:
-                              state.selectedDuplicatePolicy ==
-                              DuplicatePolicy.create,
-                          onSelected: (_) =>
-                              cubit.setDuplicatePolicy(DuplicatePolicy.create),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        AppButton(
-                          label: streamingDelegate == null
-                              ? l10n.documentImportSelectFile
-                              : l10n.documentImportGuidedWizardButton,
-                          onPressed: streamingDelegate == null
-                              ? cubit.pickFile
-                              : () => _showGuidedImportWizard(
-                                  context,
-                                  streamingDelegate,
-                                ),
-                          variant: AppButtonVariant.primary,
-                        ),
-                        if (state.selectedFileName != null)
-                          Chip(
-                            avatar: const Icon(Icons.attach_file, size: 18),
-                            label: Text(state.selectedFileName!),
-                          ),
-                        if (state.detectedFormat != null)
-                          Chip(
-                            backgroundColor:
-                                context.colorScheme.secondaryContainer,
-                            label: Text(
-                              state.detectedFormat!.toUpperCase(),
-                              style: TextStyle(
-                                color: context.colorScheme.onSecondaryContainer,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
                   ],
                 ),
               ),
-
               const SizedBox(height: AppSpacing.md),
+
+              if (streamingDelegate != null)
+                GuidedImportWizard(
+                  key: ValueKey('inline-wizard-${streamingDelegate.datasetId}'),
+                  delegate: streamingDelegate,
+                )
+              else ...[
+                ImportSchemaReferenceCard(
+                  definition: cubit.activeImportDefinition,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.documentImportSelectFileHint,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Duplicate Policy Selection
+                      Text(
+                        l10n.documentImportDuplicatePolicyLabel,
+                        style: context.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          ChoiceChip(
+                            label: Text(l10n.documentImportPolicySkip),
+                            selected:
+                                state.selectedDuplicatePolicy ==
+                                DuplicatePolicy.skip,
+                            onSelected: (_) =>
+                                cubit.setDuplicatePolicy(DuplicatePolicy.skip),
+                          ),
+                          ChoiceChip(
+                            label: Text(l10n.documentImportPolicyUpdate),
+                            selected:
+                                state.selectedDuplicatePolicy ==
+                                DuplicatePolicy.update,
+                            onSelected: (_) => cubit.setDuplicatePolicy(
+                              DuplicatePolicy.update,
+                            ),
+                          ),
+                          ChoiceChip(
+                            label: Text(l10n.documentImportPolicyCreate),
+                            selected:
+                                state.selectedDuplicatePolicy ==
+                                DuplicatePolicy.create,
+                            onSelected: (_) => cubit.setDuplicatePolicy(
+                              DuplicatePolicy.create,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          AppButton(
+                            label: l10n.documentImportSelectFile,
+                            onPressed: cubit.pickFile,
+                            variant: AppButtonVariant.primary,
+                          ),
+                          if (state.selectedFileName != null)
+                            Chip(
+                              avatar: const Icon(Icons.attach_file, size: 18),
+                              label: Text(state.selectedFileName!),
+                            ),
+                          if (state.detectedFormat != null)
+                            Chip(
+                              backgroundColor:
+                                  context.colorScheme.secondaryContainer,
+                              label: Text(
+                                state.detectedFormat!.toUpperCase(),
+                                style: TextStyle(
+                                  color:
+                                      context.colorScheme.onSecondaryContainer,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.md),
 
               if (state.isImporting) ...[
                 LinearProgressIndicator(value: state.importProgress?.fraction),
@@ -411,40 +417,13 @@ class ImportCenterView extends StatelessWidget {
                   ),
                 ),
               ],
+              ],
             ],
           ),
         );
       },
     );
   }
-}
-
-void _showGuidedImportWizard(
-  BuildContext context,
-  StreamingDocumentImportDelegate delegate,
-) {
-  showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, controller) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: SingleChildScrollView(
-          controller: controller,
-          child: GuidedImportWizard(
-            delegate: delegate,
-            onContinueInBackground: () => Navigator.of(sheetContext).pop(),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 String _localizedProgress(

@@ -1527,4 +1527,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activationPasteButton => 'لصق';
+
+  @override
+  String get bookmarksPrintAction => 'طباعة الإشارات المرجعية';
+
+  @override
+  String get bookmarksPrintEmpty => 'لا توجد إشارات مرجعية للطباعة';
 }

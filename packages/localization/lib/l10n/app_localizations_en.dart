@@ -1486,4 +1486,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activationPasteButton => 'Paste';
+
+  @override
+  String get bookmarksPrintAction => 'Print bookmarks';
+
+  @override
+  String get bookmarksPrintEmpty => 'No bookmarks to print';
 }

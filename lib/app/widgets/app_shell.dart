@@ -30,10 +30,12 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.navigationShell,
     this.exitApplication,
+    this.hideBottomNavigation = false,
   });
 
   final StatefulNavigationShell navigationShell;
   final Future<void> Function()? exitApplication;
+  final bool hideBottomNavigation;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -86,6 +88,7 @@ class _AppShellState extends State<AppShell> {
       child: AppAdaptiveScaffold(
         destinations: destinations,
         selectedIndex: widget.navigationShell.currentIndex,
+        hideBottomNavigation: widget.hideBottomNavigation,
         onDestinationSelected: (index) {
           widget.navigationShell.goBranch(
             index,

@@ -780,5 +780,7 @@
   "activationFeatureDocumentExport": "Document export",
   "activationFeatureCloudSync": "Cloud sync",
   "activationFeatureMultiAccount": "Unlimited accounts",
-  "activationPasteButton": "Paste"
+  "activationPasteButton": "Paste",
+  "bookmarksPrintAction": "Print bookmarks",
+  "bookmarksPrintEmpty": "No bookmarks to print"
 }

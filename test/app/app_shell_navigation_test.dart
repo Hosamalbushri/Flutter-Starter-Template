@@ -167,6 +167,108 @@ void main() {
       expect(exitCalls, 1);
     },
   );
+
+  testWidgets(
+    'hides bottom navigation bar when hideBottomNavigation is true or subpage uses root navigator',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/profile',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, navigationShell) => AppShell(
+              navigationShell: navigationShell,
+              hideBottomNavigation: state.uri.path != '/' &&
+                  state.uri.path != '/bookmarks' &&
+                  state.uri.path != '/profile',
+            ),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (context, state) => _screen('home-root'),
+                  ),
+                ],
+              ),
+              // fst:feature:bookmarks:start
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/bookmarks',
+                    builder: (context, state) => _screen('bookmarks-root'),
+                  ),
+                ],
+              ),
+              // fst:feature:bookmarks:end
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/profile',
+                    builder: (context, state) => _screen(
+                      'profile-root',
+                      action: () => context.push('/profile/system-settings'),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'system-settings',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) =>
+                            _screen('system-settings'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      Widget app = MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      );
+      // fst:feature:notifications:start
+      app = BlocProvider<NotificationsBloc>.value(
+        value: notificationsBloc,
+        child: app,
+      );
+      // fst:feature:notifications:end
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      expect(find.text('profile-root'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('bottomNavigationDestination-0')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('open-details'));
+      await tester.pumpAndSettle();
+      expect(find.text('system-settings'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('bottomNavigationDestination-0')),
+        findsNothing,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('profile-root'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('bottomNavigationDestination-0')),
+        findsOneWidget,
+      );
+    },
+  );
 }
 
 Widget _screen(String label, {VoidCallback? action}) {

@@ -115,5 +115,71 @@ void main() {
         throwsA(isA<DocumentCancellationFailure>()),
       );
     });
+
+    test('renders compactTable and detailedCards with custom font sizes', () async {
+      final (definition, dataset) = ReferenceReportFixtures.createSalesReport();
+
+      for (final style in ReportLayoutStyle.values) {
+        final styledRenderer = PdfReportRenderer(
+          options: PdfReportOptions(
+            layoutStyle: style,
+            titleFontSize: 20,
+            headerFontSize: 11,
+            bodyFontSize: 10,
+            stripedRows: true,
+          ),
+        );
+        final bytes = await styledRenderer.render(definition, dataset);
+        expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+        expect(bytes.length, greaterThan(1000));
+      }
+    });
+
+    test('UnifiedPrintConfig resolves dataset directly or via builder', () async {
+      final (definition, dataset) = ReferenceReportFixtures.createSalesReport();
+      final direct = UnifiedPrintConfig(
+        title: 'Sales',
+        fileNamePrefix: 'sales',
+        reportDefinition: definition,
+        dataset: dataset,
+      );
+      expect(await direct.resolveDataset(), same(dataset));
+
+      final lazy = UnifiedPrintConfig(
+        title: 'Sales',
+        fileNamePrefix: 'sales',
+        reportDefinition: definition,
+        datasetBuilder: (_) async => dataset,
+      );
+      expect(await lazy.resolveDataset(), same(dataset));
+    });
+
+    test('renders large 2,000-row dataset (>20 pages) via isolate and chunking', () async {
+      final (baseDef, _) = ReferenceReportFixtures.createSalesReport();
+      final manyRows = List<DocumentRow>.generate(
+        2000,
+        (i) => DocumentRow(
+          index: i,
+          cells: {
+            'region': DocumentValue.from(i < 1000 ? 'North' : 'South'),
+            'rep': DocumentValue.from('Rep #$i'),
+            'ordersCount': DocumentValue.from(i + 1),
+            'revenue': DocumentValue.from(DecimalNumber.fromInt((i + 1) * 10)),
+            'commission': DocumentValue.from(DecimalNumber.fromInt(i + 1)),
+          },
+        ),
+      );
+
+      final schema = DocumentDefinition(
+        id: 'large_dataset_schema',
+        title: 'Large 2000-Row Report',
+        columns: baseDef.columns,
+      );
+      final dataset = DocumentDataset(definition: schema, rows: manyRows);
+
+      final bytes = await renderer.render(baseDef, dataset);
+      expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+      expect(bytes.length, greaterThan(10000));
+    });
   });
 }

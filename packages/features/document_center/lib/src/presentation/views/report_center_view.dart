@@ -1,13 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 import 'package:printing/printing.dart';
+import 'package:shared_contracts/shared_contracts.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../bloc/document_center_cubit.dart';
 import '../bloc/document_center_state.dart';
 
-/// Tab view for previewing business reports, generating PDFs, and thermal printing.
+/// Preview-first unified tab view: shows the rendered report preview prominently
+/// with a compact template selector on top and a persistent bottom action bar
+/// for printing (OS PDF & thermal), sharing, and exporting.
 class ReportCenterView extends StatelessWidget {
   const ReportCenterView({super.key});
 
@@ -15,118 +22,126 @@ class ReportCenterView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<DocumentCenterCubit>();
+    final colorScheme = context.colorScheme;
 
     return BlocBuilder<DocumentCenterCubit, DocumentCenterState>(
       builder: (context, state) {
         return Column(
           children: [
+            // Compact Top Header: Quota Banner + Template Selector
             Padding(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.documentCenterTabReports,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Template Selector
-                    Text(
-                      l10n.documentReportsSelectTemplate,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    DropdownButtonFormField<String>(
-                      initialValue: state.selectedReportKey,
-                      decoration: InputDecoration(
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.xs,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  QuotaUsageBanner(
+                    quotaKey: QuotaKey.documents,
+                    label: l10n.activationDocumentsQuota,
+                    unlimitedLabel: l10n.activationUnlimited,
+                    upgradeLabel: l10n.activationUpgradeButton,
+                    onUpgradeTap: () => context.push<void>('/activation'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        l10n.documentReportsSelectTemplate,
+                        style: context.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'sales',
-                          child: Text(l10n.documentReportsSales),
-                        ),
-                        DropdownMenuItem(
-                          value: 'inventory',
-                          child: Text(l10n.documentReportsInventory),
-                        ),
-                        DropdownMenuItem(
-                          value: 'statement',
-                          child: Text(l10n.documentReportsStatement),
-                        ),
-                        DropdownMenuItem(
-                          value: 'invoice',
-                          child: Text(l10n.documentReportsInvoice),
-                        ),
-                        DropdownMenuItem(
-                          value: 'general',
-                          child: Text(l10n.documentReportsGeneral),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) cubit.selectReport(val);
-                      },
-                    ),
-
-                    const SizedBox(height: AppSpacing.md),
-
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        AppButton(
-                          label: l10n.documentReportsGeneratePdf,
-                          isLoading: state.isGeneratingReport,
-                          onPressed: cubit.generatePdfReport,
-                          variant: AppButtonVariant.primary,
-                        ),
-                        AppButton(
-                          label: l10n.documentReportsPrintThermal,
-                          onPressed: cubit.printThermalReceipt,
-                          variant: AppButtonVariant.outlined,
-                        ),
-                      ],
-                    ),
-
-                    if (state.reportNotice != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        decoration: BoxDecoration(
-                          color: context.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        child: Text(
-                          _localizedNotice(context, state),
-                          style: TextStyle(
-                            color: context.colorScheme.onPrimaryContainer,
-                            fontSize: 13,
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: state.selectedReportKey,
+                          isDense: true,
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
                           ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'sales',
+                              child: Text(l10n.documentReportsSales),
+                            ),
+                            DropdownMenuItem(
+                              value: 'inventory',
+                              child: Text(l10n.documentReportsInventory),
+                            ),
+                            DropdownMenuItem(
+                              value: 'statement',
+                              child: Text(l10n.documentReportsStatement),
+                            ),
+                            DropdownMenuItem(
+                              value: 'invoice',
+                              child: Text(l10n.documentReportsInvoice),
+                            ),
+                            DropdownMenuItem(
+                              value: 'general',
+                              child: Text(l10n.documentReportsGeneral),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) cubit.selectReport(val);
+                          },
                         ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      IconButton(
+                        tooltip: l10n.documentReportsGeneratePdf,
+                        onPressed: state.isGeneratingReport
+                            ? null
+                            : cubit.generatePdfReport,
+                        icon: state.isGeneratingReport
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh),
                       ),
                     ],
+                  ),
+                  if (state.reportNotice != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Text(
+                        _localizedNotice(context, state),
+                        style: TextStyle(
+                          color: colorScheme.onPrimaryContainer,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
 
-            // Live PDF Preview Container
+            // Main Live PDF Preview Canvas (takes majority of viewport)
             Expanded(
               child: state.generatedPdfBytes != null
                   ? PdfPreview(
                       build: (format) => state.generatedPdfBytes!,
+                      dpi: 96,
+                      useActions: false,
                       canChangeOrientation: false,
                       canChangePageFormat: false,
                       canDebug: false,
@@ -135,6 +150,33 @@ class ReportCenterView extends StatelessWidget {
                       child: CircularProgressIndicator(),
                     ),
             ),
+
+            // Persistent Bottom Action Bar for Print, Share, Thermal, and Export
+            ReportPreviewActionBar(
+              hasPdf: state.generatedPdfBytes != null,
+              isExporting: state.isExporting,
+              onPrint: () {
+                final bytes = state.generatedPdfBytes;
+                if (bytes == null) return;
+                Printing.layoutPdf(
+                  name: '${state.selectedReportKey}_report',
+                  onLayout: (_) async => Uint8List.fromList(bytes),
+                );
+              },
+              onShare: () {
+                final bytes = state.generatedPdfBytes;
+                if (bytes == null) return;
+                Printing.sharePdf(
+                  bytes: Uint8List.fromList(bytes),
+                  filename: '${state.selectedReportKey}_report.pdf',
+                );
+              },
+              onThermalPrint: cubit.printThermalReceipt,
+              onExportFormat: (format) => cubit.exportAndSaveReport(
+                reportKey: state.selectedReportKey,
+                format: format,
+              ),
+            ),
           ],
         );
       },
@@ -142,13 +184,13 @@ class ReportCenterView extends StatelessWidget {
   }
 }
 
-String _localizedNotice(
-  BuildContext context,
-  DocumentCenterState state,
-) => switch (state.reportNotice) {
-  DocumentCenterNotice.pdfFailure => context.l10n.documentReportPdfFailure,
-  DocumentCenterNotice.thermalSuccess =>
-    context.l10n.documentThermalSuccessBytes(state.reportNoticeBytes ?? 0),
-  DocumentCenterNotice.thermalFailure => context.l10n.documentThermalFailure,
-  null => '',
-};
+String _localizedNotice(BuildContext context, DocumentCenterState state) {
+  final l10n = context.l10n;
+  return switch (state.reportNotice!) {
+    DocumentCenterNotice.pdfFailure => l10n.documentReportPdfFailure,
+    DocumentCenterNotice.thermalSuccess => l10n.documentThermalSuccessBytes(
+      state.reportNoticeBytes ?? 0,
+    ),
+    DocumentCenterNotice.thermalFailure => l10n.documentThermalFailure,
+  };
+}

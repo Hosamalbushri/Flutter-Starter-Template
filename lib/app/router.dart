@@ -22,6 +22,10 @@ import 'widgets/app_shell.dart';
 
 part 'router.g.dart';
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
+
 @TypedStatefulShellRoute<AppShellRouteData>(
   branches: <TypedStatefulShellBranch<StatefulShellBranchData>>[
     TypedStatefulShellBranch<HomeBranchData>(
@@ -75,9 +79,18 @@ class AppShellRouteData extends StatefulShellRouteData {
     StatefulNavigationShell navigationShell,
   ) {
     final accountId = AccountScope.maybeOf(context) ?? activeStoreAccountId;
+    final topLevelPaths = <String>{
+      const HomeRoute().location,
+      // fst:feature:bookmarks:start
+      const BookmarksListRoute().location,
+      // fst:feature:bookmarks:end
+      const ProfileRoute().location,
+    };
+    final hideBottomNavigation = !topLevelPaths.contains(state.uri.path);
     return AppShell(
       key: ValueKey('shell-${accountId ?? 'guest'}'),
       navigationShell: navigationShell,
+      hideBottomNavigation: hideBottomNavigation,
     );
   }
 }
@@ -139,6 +152,8 @@ class ProfileRoute extends GoRouteData with $ProfileRoute {
 class ChangePasswordRoute extends GoRouteData with $ChangePasswordRoute {
   const ChangePasswordRoute();
 
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ChangePasswordScreen();
@@ -148,6 +163,8 @@ class ChangePasswordRoute extends GoRouteData with $ChangePasswordRoute {
 class SystemSettingsRoute extends GoRouteData with $SystemSettingsRoute {
   const SystemSettingsRoute();
 
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const SystemSettingsScreen();
@@ -155,6 +172,8 @@ class SystemSettingsRoute extends GoRouteData with $SystemSettingsRoute {
 
 class AppLockSettingsRoute extends GoRouteData with $AppLockSettingsRoute {
   const AppLockSettingsRoute();
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
@@ -250,6 +269,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
   final splashLocation = const SplashRoute().location;
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     // No initialLocation — GoRouter resolves the platform deep-link URI on
     // cold start and the redirect below captures it before sending the user

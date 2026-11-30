@@ -9,3 +9,4 @@ export 'src/collection_visuals.dart';
 export 'src/entitlements_scope.dart';
 export 'src/feature_gate.dart';
 export 'src/session_scope.dart';
+export 'src/unified_report_preview_screen.dart';

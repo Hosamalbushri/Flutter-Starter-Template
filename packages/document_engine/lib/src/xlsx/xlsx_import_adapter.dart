@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:archive/archive.dart';
 import 'package:excel_plus/excel_plus.dart';
 
 import '../failure/document_failure.dart';
@@ -268,12 +269,38 @@ class XlsxImportAdapter implements ImportAdapter {
   }
 
   Excel _decodeWorkbook(List<int> bytes) {
+    _validateUncompressedSize(bytes);
     try {
       return Excel.decodeBytes(bytes);
     } on Exception catch (e) {
       throw DocumentParseFailure(
         'Failed to parse Excel workbook: $e',
       );
+    }
+  }
+
+  void _validateUncompressedSize(List<int> bytes) {
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    } on Object catch (e) {
+      throw DocumentParseFailure('Failed to read Excel archive: $e');
+    }
+    var uncompressedBytes = 0;
+    for (final entry in archive.files) {
+      if (!entry.isFile) continue;
+      if (entry.size < 0) {
+        throw const DocumentParseFailure(
+          'XLSX archive contains an invalid entry size.',
+        );
+      }
+      uncompressedBytes += entry.size;
+      if (uncompressedBytes > options.maxUncompressedBytes) {
+        throw DocumentValidationFailure(
+          'Expanded XLSX content exceeds the '
+          '${options.maxUncompressedBytes}-byte safety limit.',
+        );
+      }
     }
   }
 

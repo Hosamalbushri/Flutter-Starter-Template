@@ -36,7 +36,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
   /// Loads initial state and pre-generates the initial report preview.
   Future<void> load() async {
     emit(state.copyWith(isReady: true));
-    await generatePdfReport();
+    await generatePdfReport(consumeQuota: false);
   }
 
   /// Switches active tab in dashboard.
@@ -96,9 +96,14 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       if (files.isEmpty) return;
       final file = files.first;
       final bytes = await file.readAsBytes();
+      final maxBytes = activeImportDefinition.maxFileBytes;
+      if (maxBytes != null && bytes.length > maxBytes) {
+        emit(state.copyWith(importFailure: DocumentCenterFailure.fileRead));
+        return;
+      }
 
       selectFileManually(fileName: file.name, bytes: bytes);
-    } on Exception {
+    } on Object {
       emit(state.copyWith(importFailure: DocumentCenterFailure.fileRead));
     }
   }
@@ -172,6 +177,16 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       );
       _activeImportToken = null;
     } on DocumentFailure {
+      if (!identical(_activeImportToken, token)) return;
+      emit(
+        state.copyWith(
+          isImporting: false,
+          importFailure: DocumentCenterFailure.importValidation,
+          clearImportProgress: true,
+        ),
+      );
+      _activeImportToken = null;
+    } on Object {
       if (!identical(_activeImportToken, token)) return;
       emit(
         state.copyWith(
@@ -300,6 +315,19 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
 
   /// Executes data export into the selected format.
   Future<Uint8List?> executeExport() async {
+    final entitlements = _entitlements;
+    if (entitlements != null &&
+        (!entitlements.hasFeature(PaidFeature.documentExport) ||
+            !entitlements.canConsume(QuotaKey.documents))) {
+      emit(
+        state.copyWith(
+          isExporting: false,
+          exportFailure: DocumentCenterFailure.export,
+        ),
+      );
+      return null;
+    }
+
     emit(
       state.copyWith(
         isExporting: true,
@@ -325,6 +353,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
         bytes = await adapter.export(dataset, exportDef);
       }
 
+      entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
       emit(
         state.copyWith(
           isExporting: false,
@@ -333,7 +362,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
         ),
       );
       return Uint8List.fromList(bytes);
-    } on DocumentFailure {
+    } on Object {
       emit(
         state.copyWith(
           isExporting: false,
@@ -359,7 +388,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       );
       emit(state.copyWith(isExporting: false, savedExportUri: uri));
       return uri;
-    } on Exception {
+    } on Object {
       emit(
         state.copyWith(
           isExporting: false,
@@ -368,6 +397,18 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       );
       return null;
     }
+  }
+
+  /// Exports [reportKey] in [format] and opens the platform save dialog.
+  Future<Uri?> exportAndSaveReport({
+    required String reportKey,
+    required String format,
+  }) async {
+    setExportDataset(reportKey);
+    setExportFormat(format);
+    final bytes = await executeExport();
+    if (bytes == null) return null;
+    return saveLastExport();
   }
 
   // ===========================================================================
@@ -380,20 +421,36 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
   }
 
   /// Evaluates the active report and generates PDF bytes.
-  Future<void> generatePdfReport() async {
+  Future<void> generatePdfReport({bool consumeQuota = true}) async {
+    final entitlements = _entitlements;
+    if (consumeQuota &&
+        entitlements != null &&
+        !entitlements.canConsume(QuotaKey.documents)) {
+      emit(
+        state.copyWith(
+          isGeneratingReport: false,
+          reportNotice: DocumentCenterNotice.pdfFailure,
+        ),
+      );
+      return;
+    }
+
     emit(state.copyWith(isGeneratingReport: true));
     try {
       final (definition, dataset) = _resolveReport(state.selectedReportKey);
       const renderer = PdfReportRenderer();
       final bytes = await renderer.render(definition, dataset);
 
+      if (consumeQuota) {
+        entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
+      }
       emit(
         state.copyWith(
           isGeneratingReport: false,
           generatedPdfBytes: Uint8List.fromList(bytes),
         ),
       );
-    } on Exception {
+    } on Object {
       emit(
         state.copyWith(
           isGeneratingReport: false,
@@ -405,6 +462,16 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
 
   /// Compiles report into ESC/POS thermal receipt commands and sends to printer.
   Future<void> printThermalReceipt() async {
+    final entitlements = _entitlements;
+    if (entitlements != null && !entitlements.canConsume(QuotaKey.documents)) {
+      emit(
+        state.copyWith(
+          reportNotice: DocumentCenterNotice.thermalFailure,
+        ),
+      );
+      return;
+    }
+
     try {
       final (definition, dataset) = _resolveReport(state.selectedReportKey);
       const engine = ReportEngine();
@@ -418,13 +485,14 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       final bytes = adapter.renderReport(evaluated);
       await adapter.printDocument(bytes, jobName: definition.title);
 
+      entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
       emit(
         state.copyWith(
           reportNotice: DocumentCenterNotice.thermalSuccess,
           reportNoticeBytes: bytes.length,
         ),
       );
-    } on Exception {
+    } on Object {
       emit(
         state.copyWith(
           reportNotice: DocumentCenterNotice.thermalFailure,

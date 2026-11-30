@@ -94,6 +94,7 @@ class AppAdaptiveScaffold extends StatelessWidget {
     this.drawer,
     this.enableBackdropBlur = false,
     this.hideBottomNavigationOnKeyboard = false,
+    this.hideBottomNavigation = false,
   }) : assert(
          destinations.length >= 2 && destinations.length <= 5,
          'Provide between two and five destinations. Three to five is '
@@ -112,6 +113,7 @@ class AppAdaptiveScaffold extends StatelessWidget {
   final Widget? drawer;
   final bool enableBackdropBlur;
   final bool hideBottomNavigationOnKeyboard;
+  final bool hideBottomNavigation;
 
   /// Returns the total bottom clearance required to avoid occlusion by the
   /// compact navigation bar (including raised center action and bottom system padding).
@@ -131,7 +133,9 @@ class AppAdaptiveScaffold extends StatelessWidget {
         if (width < AppBreakpoints.medium ||
             shortestSide < AppBreakpoints.medium) {
           final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-          final isBarHidden = keyboardVisible && hideBottomNavigationOnKeyboard;
+          final isBarHidden =
+              hideBottomNavigation ||
+              (keyboardVisible && hideBottomNavigationOnKeyboard);
           final hasCenter = centerAction != null;
           final metrics = _BottomBarMetrics.of(
             context,
