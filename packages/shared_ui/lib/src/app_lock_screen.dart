@@ -100,16 +100,39 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         return Stack(
           children: [
             widget.child,
-            if (locked)
-              Positioned.fill(
-                child: _AppLockOverlay(
-                  strings: widget.strings,
-                  lockoutUntil: widget.lockoutUntil,
-                  onUnlock: widget.onUnlock,
-                  biometricEnabled: widget.isBiometricEnabled?.call() ?? false,
-                  onBiometricUnlock: widget.onBiometricUnlock,
+            Positioned.fill(
+              child: IgnorePointer(
+                ignoring: !locked,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 420),
+                  reverseDuration: const Duration(milliseconds: 420),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInOutCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.97, end: 1).animate(
+                        animation,
+                      ),
+                      child: child,
+                    ),
+                  ),
+                  child: locked
+                      ? _AppLockOverlay(
+                          key: const ValueKey('appLockOverlayActive'),
+                          strings: widget.strings,
+                          lockoutUntil: widget.lockoutUntil,
+                          onUnlock: widget.onUnlock,
+                          biometricEnabled:
+                              widget.isBiometricEnabled?.call() ?? false,
+                          onBiometricUnlock: widget.onBiometricUnlock,
+                        )
+                      : const SizedBox.shrink(
+                          key: ValueKey('appLockUnlockedPlaceholder'),
+                        ),
                 ),
               ),
+            ),
           ],
         );
       },
@@ -119,6 +142,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
 class _AppLockOverlay extends StatefulWidget {
   const _AppLockOverlay({
+    super.key,
     required this.strings,
     required this.lockoutUntil,
     required this.onUnlock,

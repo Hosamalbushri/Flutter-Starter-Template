@@ -320,8 +320,8 @@ class _AppState extends State<App> {
               if (appLock != null) {
                 final l10n = context.l10n;
                 content = AppLockGate(
-                  listenable: appLock,
-                  isLocked: () => appLock.isLocked,
+                  listenable: Listenable.merge([appLock, _deepLink]),
+                  isLocked: () => _deepLink.splashCompleted && appLock.isLocked,
                   lockoutUntil: () => appLock.lockoutUntil,
                   onUnlock: appLock.unlock,
                   onBackgrounded: appLock.onAppBackgrounded,

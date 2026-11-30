@@ -192,9 +192,16 @@ class BookmarksListRoute extends GoRouteData with $BookmarksListRoute {
 
 /// Tracks deep-link targets and splash-screen completion so the redirect can
 /// capture cold-start URIs and replay them after auth resolves.
-class DeepLinkState {
+class DeepLinkState extends ChangeNotifier {
   String? pendingRedirect;
-  bool splashCompleted = false;
+  bool _splashCompleted = false;
+
+  bool get splashCompleted => _splashCompleted;
+  set splashCompleted(bool value) {
+    if (_splashCompleted == value) return;
+    _splashCompleted = value;
+    notifyListeners();
+  }
 }
 
 class DeepLinkScope extends InheritedWidget {
