@@ -282,15 +282,21 @@ class ImportOperationsCenter extends StatelessWidget {
           ],
           if (job.unmappedColumns.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(
-              '${l10n.documentImportUnmappedColumns}: '
-              '${job.unmappedColumns.join(', ')}',
-              style: TextStyle(
-                fontSize: 11,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Builder(
+              builder: (context) {
+                final unmappedText =
+                    '${l10n.documentImportUnmappedColumns}: '
+                    '${job.unmappedColumns.join(', ')}';
+                return Text(
+                  unmappedText,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                );
+              },
             ),
           ],
         ],

@@ -182,7 +182,7 @@ class _RegisterIntro extends StatelessWidget {
           child: ClipOval(
             child: Image.asset(
               'assets/icons/logo.png',
-              package: 'feature_auth',
+              package: 'app_ui',
               width: 60,
               height: 60,
               fit: BoxFit.cover,

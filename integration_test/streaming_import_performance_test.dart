@@ -4,12 +4,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:architecture/architecture.dart';
 import 'package:database/database.dart';
 import 'package:document_engine/document_engine.dart';
-import 'package:feature_bookmarks/src/domain/entities/bookmark.dart';
-import 'package:feature_bookmarks/src/domain/repositories/bookmarks_repository.dart';
-import 'package:feature_bookmarks/src/domain/services/bookmarks_streaming_persistence_adapter.dart';
+import 'package:feature_bookmarks/feature_bookmarks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -660,15 +657,12 @@ class _RssSampler {
 class _ProductionBookmarksPersistence implements ImportPersistenceAdapter {
   _ProductionBookmarksPersistence(Store store, String jobId)
     : _stopwatch = Stopwatch(),
-      _delegate = BookmarksStreamingPersistenceAdapter(
-        repository: _EmptyBookmarksRepository(),
-        atomic: ObjectBoxAtomicWriteCoordinator(store),
-        duplicatePolicy: DuplicatePolicy.skip,
+      _delegate = BookmarksImportDelegate.createStorePersistenceAdapter(
         store: store,
         jobId: jobId,
       );
 
-  final BookmarksStreamingPersistenceAdapter _delegate;
+  final ImportPersistenceAdapter _delegate;
   final Stopwatch _stopwatch;
 
   Duration get elapsed => _stopwatch.elapsed;
@@ -700,30 +694,6 @@ class _ProductionBookmarksPersistence implements ImportPersistenceAdapter {
   }
 
   Future<void> dispose() async {}
-}
-
-class _EmptyBookmarksRepository implements BookmarksRepository {
-  @override
-  Future<Result<List<Bookmark>>> list() async => const Ok([]);
-
-  @override
-  Future<Result<List<Bookmark>>> listLocal() async => const Ok([]);
-
-  @override
-  Future<Result<Bookmark>> get(String id) async =>
-      const Err(ValidationFailure('Not used by the import benchmark.'));
-
-  @override
-  Future<Result<Bookmark>> create(BookmarkInput input) async =>
-      const Err(ValidationFailure('Not used by the import benchmark.'));
-
-  @override
-  Future<Result<Bookmark>> update(String id, BookmarkInput input) async =>
-      const Err(ValidationFailure('Not used by the import benchmark.'));
-
-  @override
-  Future<Result<void>> delete(String id) async =>
-      const Err(ValidationFailure('Not used by the import benchmark.'));
 }
 
 class _DirectObjectBoxPersistence implements ImportPersistenceAdapter {

@@ -80,7 +80,7 @@ class SplashContent extends StatelessWidget {
                         child: ClipOval(
                           child: Image.asset(
                             'assets/icons/logo.png',
-                            package: 'feature_splash',
+                            package: 'app_ui',
                             width: 72,
                             height: 72,
                             fit: BoxFit.cover,

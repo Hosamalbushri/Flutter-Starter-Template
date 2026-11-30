@@ -381,4 +381,45 @@ class BookmarksImportDelegate implements StreamingDocumentImportDelegate {
     final scheme = uri.scheme.toLowerCase();
     return scheme == 'http' || scheme == 'https';
   }
+
+  /// Creates a standalone [ImportPersistenceAdapter] backed directly by
+  /// [store] for integration performance benchmarks without exposing internal
+  /// repository types.
+  static ImportPersistenceAdapter createStorePersistenceAdapter({
+    required Store store,
+    String? jobId,
+    DuplicatePolicy duplicatePolicy = DuplicatePolicy.skip,
+  }) => BookmarksStreamingPersistenceAdapter(
+    repository: const _NoopBookmarksRepository(),
+    atomic: ObjectBoxAtomicWriteCoordinator(store),
+    duplicatePolicy: duplicatePolicy,
+    store: store,
+    jobId: jobId,
+  );
+}
+
+class _NoopBookmarksRepository implements BookmarksRepository {
+  const _NoopBookmarksRepository();
+
+  @override
+  Future<Result<List<Bookmark>>> list() async => const Ok([]);
+
+  @override
+  Future<Result<List<Bookmark>>> listLocal() async => const Ok([]);
+
+  @override
+  Future<Result<Bookmark>> get(String id) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<Bookmark>> create(BookmarkInput input) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<Bookmark>> update(String id, BookmarkInput input) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<void>> delete(String id) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
 }
