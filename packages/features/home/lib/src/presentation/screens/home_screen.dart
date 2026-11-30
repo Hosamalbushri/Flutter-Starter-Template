@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_contracts/shared_contracts.dart';
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final HomeBloc _bloc;
   late final StreamSubscription<void> _activitySubscription;
+  StreamSubscription<AppShellTab>? _tabSubscription;
 
   @override
   void initState() {
@@ -28,10 +30,16 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!_bloc.isClosed) _bloc.add(const HomeLoadRequested());
       },
     );
+    _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((tab) {
+      if (tab == AppShellTab.home && !_bloc.isClosed) {
+        _bloc.add(const HomeLoadRequested());
+      }
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_tabSubscription?.cancel());
     unawaited(_activitySubscription.cancel());
     unawaited(_bloc.close());
     super.dispose();

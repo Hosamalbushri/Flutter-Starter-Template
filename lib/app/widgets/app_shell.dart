@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_ui/app_ui.dart';
 // fst:feature:bookmarks:start
 import 'package:feature_bookmarks/feature_bookmarks.dart';
@@ -43,6 +45,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   bool _exitDialogVisible = false;
+  final _tabRefreshController = StreamController<AppShellTab>.broadcast();
 
   // fst:feature:notifications:start
   @override
@@ -55,13 +58,19 @@ class _AppShellState extends State<AppShell> {
   // fst:feature:notifications:end
 
   @override
+  void dispose() {
+    _tabRefreshController.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
     final destinations = [
       AppDestination(
         icon: FontAwesomeIcons.house,
-        selectedIcon: FontAwesomeIcons.house,
+        selectedIcon: FontAwesomeIcons.solidHouse,
         label: l10n.navHome,
       ),
       // fst:feature:bookmarks:start
@@ -78,13 +87,25 @@ class _AppShellState extends State<AppShell> {
       ),
     ];
 
-    final routerCanPop = GoRouter.of(context).canPop();
-    return PopScope<Object?>(
-      canPop: routerCanPop,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _handleRootBack();
-      },
+    final tabs = [
+      AppShellTab.home,
+      // fst:feature:bookmarks:start
+      AppShellTab.bookmarks,
+      // fst:feature:bookmarks:end
+      AppShellTab.profile,
+    ];
+
+    final router = GoRouter.of(context);
+    return ListenableBuilder(
+      listenable: router.routerDelegate,
+      builder: (context, child) => PopScope<Object?>(
+        canPop: router.canPop(),
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _handleRootBack();
+        },
+        child: child!,
+      ),
       child: AppAdaptiveScaffold(
         destinations: destinations,
         selectedIndex: widget.navigationShell.currentIndex,
@@ -94,6 +115,9 @@ class _AppShellState extends State<AppShell> {
             index,
             initialLocation: index == widget.navigationShell.currentIndex,
           );
+          if (index >= 0 && index < tabs.length) {
+            _tabRefreshController.add(tabs[index]);
+          }
         },
         // fst:feature:bookmarks:start
         centerAction: AppCenterAction(
@@ -116,21 +140,28 @@ class _AppShellState extends State<AppShell> {
             AppQuickAction(
               icon: FontAwesomeIcons.bookmark,
               label: l10n.homeQuickLibrary,
-              onPressed: () => widget.navigationShell.goBranch(1),
+              onPressed: () {
+                widget.navigationShell.goBranch(1);
+                _tabRefreshController.add(AppShellTab.bookmarks);
+              },
             ),
           ],
         ),
         // fst:feature:bookmarks:end
-        body: widget.navigationShell,
+        body: AppTabRefreshScope(
+          onTabSelected: _tabRefreshController.stream,
+          child: NotificationListener<NavigationNotification>(
+            // Keep child branch Navigators from overriding the root shell's
+            // PopScope(canPop: false) disposition on Android predictive back.
+            onNotification: (_) => true,
+            child: widget.navigationShell,
+          ),
+        ),
       ),
     );
   }
 
   Future<void> _handleRootBack() async {
-    if (widget.navigationShell.currentIndex != 0) {
-      widget.navigationShell.goBranch(0);
-      return;
-    }
     if (_exitDialogVisible || !mounted) return;
     _exitDialogVisible = true;
     final l10n = context.l10n;

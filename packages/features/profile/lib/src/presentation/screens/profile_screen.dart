@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_ui/app_ui.dart';
 // fst:auth:start
 // Deliberate cross-feature capability import: profile surfaces auth's
 // delete-account flow. Single consumer, so it stays in auth rather than being
@@ -11,16 +14,40 @@ import '../../locator.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_widgets.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final ProfileBloc _profileBloc;
+  StreamSubscription<AppShellTab>? _tabSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileBloc = getIt<ProfileBloc>()..add(const ProfileLoaded());
+    _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((tab) {
+      if (tab == AppShellTab.profile && !_profileBloc.isClosed) {
+        _profileBloc.add(const ProfileLoaded());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_tabSubscription?.cancel());
+    unawaited(_profileBloc.close());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<ProfileBloc>(
-          create: (_) => getIt<ProfileBloc>()..add(const ProfileLoaded()),
-        ),
+        BlocProvider<ProfileBloc>.value(value: _profileBloc),
         // fst:auth:start
         BlocProvider<DeleteAccountCubit>(
           create: (_) => getIt<DeleteAccountCubit>(),
