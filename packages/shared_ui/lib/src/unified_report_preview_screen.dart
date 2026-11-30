@@ -357,7 +357,9 @@ class _UnifiedReportPreviewScreenState
       actions: [
         if (showSettingsButton)
           IconButton(
-            tooltip: isRtl ? 'إعدادات الطباعة والتصميم' : 'Print & layout settings',
+            tooltip: isRtl
+                ? 'إعدادات الطباعة والتصميم'
+                : 'Print & layout settings',
             onPressed: _isGenerating ? null : _openSettingsSheet,
             icon: const Icon(Icons.tune_rounded),
           ),

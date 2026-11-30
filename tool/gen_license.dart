@@ -15,8 +15,12 @@ Future<void> main(List<String> args) async {
     final kp = await algo.newKeyPair();
     final priv = await kp.extractPrivateKeyBytes();
     final pub = await kp.extractPublicKey();
-    print('Private key (keep secret!): ${base64Url.encode(priv).replaceAll('=', '')}');
-    print('Public key (put in OfflineLicenseVerifier): ${base64Url.encode(pub.bytes).replaceAll('=', '')}');
+    print(
+      'Private key (keep secret!): ${base64Url.encode(priv).replaceAll('=', '')}',
+    );
+    print(
+      'Public key (put in OfflineLicenseVerifier): ${base64Url.encode(pub.bytes).replaceAll('=', '')}',
+    );
     return;
   }
 
@@ -36,12 +40,16 @@ Future<void> main(List<String> args) async {
   }
 
   if (plan != 'pro' && plan != 'enterprise' && plan != 'free') {
-    stderr.writeln('Invalid --plan "$plan". Expected: free, pro, or enterprise.');
+    stderr.writeln(
+      'Invalid --plan "$plan". Expected: free, pro, or enterprise.',
+    );
     exitCode = 64;
     return;
   }
 
-  final normalizedDid = deviceArg == null ? null : _normalizeDeviceId(deviceArg);
+  final normalizedDid = deviceArg == null
+      ? null
+      : _normalizeDeviceId(deviceArg);
   DateTime? expiresAt;
   if (daysStr != null) {
     final days = int.tryParse(daysStr);

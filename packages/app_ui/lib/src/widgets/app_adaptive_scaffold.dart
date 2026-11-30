@@ -478,15 +478,18 @@ class _FloatingBottomBar extends StatelessWidget {
                           color:
                               (isDark
                                       ? context.colorScheme.surfaceContainerHigh
-                                      : context.colorScheme.surfaceContainerLowest)
+                                      : context
+                                            .colorScheme
+                                            .surfaceContainerLowest)
                                   .withValues(
                                     alpha: enableBackdropBlur ? 0.88 : 0.98,
                                   ),
                           borderRadius: BorderRadius.circular(AppRadius.full),
                           border: Border.all(
-                            color: context.colorScheme.outlineVariant.withValues(
-                              alpha: isDark ? 0.34 : 0.48,
-                            ),
+                            color: context.colorScheme.outlineVariant
+                                .withValues(
+                                  alpha: isDark ? 0.34 : 0.48,
+                                ),
                             width: AppBorderWidth.hairline,
                           ),
                         ),

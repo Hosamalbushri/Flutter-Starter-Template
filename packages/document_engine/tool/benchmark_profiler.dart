@@ -28,7 +28,9 @@ void main() async {
       bytesCount += chunk.length;
     }
     sw.stop();
-    print('STEP 1: File.openRead() raw bytes: $bytesCount bytes in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 1: File.openRead() raw bytes: $bytesCount bytes in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 2: File openRead + UTF-8 decode
@@ -39,21 +41,26 @@ void main() async {
       charsCount += chunk.length;
     }
     sw.stop();
-    print('STEP 2: File.openRead() + UTF-8 decode: $charsCount chars in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 2: File.openRead() + UTF-8 decode: $charsCount chars in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 3: File openRead + UTF-8 decode + CSV chunk decoder
   {
     final sw = Stopwatch()..start();
     var rowsCount = 0;
-    final stream = csvFile.openRead()
+    final stream = csvFile
+        .openRead()
         .transform(utf8.decoder)
         .transform(Csv().decoder);
     await for (final _ in stream) {
       rowsCount++;
     }
     sw.stop();
-    print('STEP 3: File + UTF-8 + CSV decode: $rowsCount rows in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 3: File + UTF-8 + CSV decode: $rowsCount rows in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 4: CsvStreamingImportAdapter parseRows
@@ -67,7 +74,9 @@ void main() async {
       rowsCount++;
     }
     sw.stop();
-    print('STEP 4: CsvStreamingImportAdapter.parseRows: $rowsCount rows in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 4: CsvStreamingImportAdapter.parseRows: $rowsCount rows in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 5: BoundedAsyncQueue row-by-row with capacity 8 (Phase 08-C design)
@@ -88,7 +97,9 @@ void main() async {
     }
     await producer;
     sw.stop();
-    print('STEP 5: BoundedAsyncQueue<int>(8) ping-pong 100k items: $taken items in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 5: BoundedAsyncQueue<int>(8) ping-pong 100k items: $taken items in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 5b: BoundedAsyncQueue with batch size 250 (batch queueing)
@@ -115,7 +126,9 @@ void main() async {
     }
     await producer;
     sw.stop();
-    print('STEP 5b: BoundedAsyncQueue<List<int>>(8) batches of 250: $taken items in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 5b: BoundedAsyncQueue<List<int>>(8) batches of 250: $taken items in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 6: Schema validation alone without duplicate tracking
@@ -138,7 +151,9 @@ void main() async {
       validator.validate(rawRows[i]);
     }
     sw.stop();
-    print('STEP 6: StreamingRowValidator.validate alone (100k rows): in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 6: StreamingRowValidator.validate alone (100k rows): in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 7: FileStreamingDuplicateTracker alone (100k keys)
@@ -151,7 +166,9 @@ void main() async {
     }
     tracker.close();
     sw.stop();
-    print('STEP 7: FileStreamingDuplicateTracker (100k keys add/contains): in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 7: FileStreamingDuplicateTracker (100k keys add/contains): in ${sw.elapsedMicroseconds / 1000} ms',
+    );
   }
 
   // Step 8: NDJSON Disk Staging (like _DiskStagedObjectBoxPersistence.saveChunk)
@@ -161,7 +178,8 @@ void main() async {
     final sw = Stopwatch()..start();
     var pendingBytes = 0;
     for (var i = 0; i < 100000; i++) {
-      final line = '${jsonEncode({"id": i, "title": "Item $i", "url": "https://example.com/$i"})}\n';
+      final line =
+          '${jsonEncode({"id": i, "title": "Item $i", "url": "https://example.com/$i"})}\n';
       sink.write(line);
       pendingBytes += utf8.encode(line).length;
       if (pendingBytes >= 64 * 1024) {
@@ -172,7 +190,9 @@ void main() async {
     await sink.flush();
     await sink.close();
     sw.stop();
-    print('STEP 8: NDJSON Disk Staging serialization (100k rows): in ${sw.elapsedMicroseconds / 1000} ms');
+    print(
+      'STEP 8: NDJSON Disk Staging serialization (100k rows): in ${sw.elapsedMicroseconds / 1000} ms',
+    );
     if (stageFile.existsSync()) stageFile.deleteSync();
   }
 
@@ -181,7 +201,10 @@ void main() async {
     // Row by row
     {
       final receivePort = ReceivePort();
-      final isolate = await Isolate.spawn(_rowSenderIsolate, receivePort.sendPort);
+      final isolate = await Isolate.spawn(
+        _rowSenderIsolate,
+        receivePort.sendPort,
+      );
       final sw = Stopwatch()..start();
       var received = 0;
       await for (final msg in receivePort) {
@@ -191,13 +214,18 @@ void main() async {
       sw.stop();
       receivePort.close();
       isolate.kill();
-      print('STEP 9a: Isolate row-by-row message transfer ($received messages): in ${sw.elapsedMicroseconds / 1000} ms');
+      print(
+        'STEP 9a: Isolate row-by-row message transfer ($received messages): in ${sw.elapsedMicroseconds / 1000} ms',
+      );
     }
 
     // Batches of 500
     {
       final receivePort = ReceivePort();
-      final isolate = await Isolate.spawn(_batchSenderIsolate, receivePort.sendPort);
+      final isolate = await Isolate.spawn(
+        _batchSenderIsolate,
+        receivePort.sendPort,
+      );
       final sw = Stopwatch()..start();
       var received = 0;
       await for (final msg in receivePort) {
@@ -207,7 +235,9 @@ void main() async {
       sw.stop();
       receivePort.close();
       isolate.kill();
-      print('STEP 9b: Isolate batch transfer ($received rows in batches of 500): in ${sw.elapsedMicroseconds / 1000} ms');
+      print(
+        'STEP 9b: Isolate batch transfer ($received rows in batches of 500): in ${sw.elapsedMicroseconds / 1000} ms',
+      );
     }
   }
 
@@ -217,7 +247,11 @@ void main() async {
 
 void _rowSenderIsolate(SendPort sendPort) {
   for (var i = 0; i < 100000; i++) {
-    sendPort.send({'id': i, 'title': 'Item $i', 'url': 'https://example.com/$i'});
+    sendPort.send({
+      'id': i,
+      'title': 'Item $i',
+      'url': 'https://example.com/$i',
+    });
   }
   sendPort.send(null);
 }
@@ -249,9 +283,19 @@ ImportDefinition _createDefinition() => ImportDefinition(
     id: 'bookmarks',
     title: 'Bookmarks',
     columns: [
-      DocumentColumn.integer(id: 'id', label: 'ID', isRequired: true, isUnique: true),
+      DocumentColumn.integer(
+        id: 'id',
+        label: 'ID',
+        isRequired: true,
+        isUnique: true,
+      ),
       DocumentColumn.text(id: 'title', label: 'Title', isRequired: true),
-      DocumentColumn.text(id: 'url', label: 'URL', isRequired: true, isUnique: true),
+      DocumentColumn.text(
+        id: 'url',
+        label: 'URL',
+        isRequired: true,
+        isUnique: true,
+      ),
     ],
   ),
   maxRows: 100000,

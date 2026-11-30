@@ -118,7 +118,10 @@ class _BookmarksListViewState extends State<BookmarksListView> {
                 onImport: gatedImport,
                 onPrint: () => BookmarksPrintHelper.openPreview(
                   context,
-                  bookmarks: context.read<BookmarksListBloc>().state.visibleItems,
+                  bookmarks: context
+                      .read<BookmarksListBloc>()
+                      .state
+                      .visibleItems,
                 ),
               ),
             ),
@@ -126,66 +129,66 @@ class _BookmarksListViewState extends State<BookmarksListView> {
           ],
         ),
         padding: EdgeInsets.zero,
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.sizeOf(context).width < AppBreakpoints.medium
-              ? 32 + MediaQuery.paddingOf(context).bottom
-              : 0,
+        floatingActionButton: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.sizeOf(context).width < AppBreakpoints.medium
+                ? 32 + MediaQuery.paddingOf(context).bottom
+                : 0,
+          ),
+          child: QuotaActionGate(
+            quotaKey: QuotaKey.bookmarks,
+            limitReachedTitle: context.l10n.activationUsageLimits,
+            limitReachedMessage: context.l10n.activationQuotaExceeded(
+              EntitlementsScope.maybeOf(
+                    context,
+                  )?.quotaFor(QuotaKey.bookmarks).limit ??
+                  0,
+            ),
+            upgradeLabel: context.l10n.activationUpgradeButton,
+            cancelLabel: context.l10n.commonCancel,
+            onUpgradeTap: () => context.push<void>('/activation'),
+            onPressed: _openNew,
+            builder: (context, gatedOnPressed) => FloatingActionButton(
+              // This action has no shared-element counterpart on the form route.
+              // Keeping a fixed Hero tag makes retained shell subtrees collide
+              // when more than one bookmarks branch is briefly mounted.
+              heroTag: null,
+              onPressed: gatedOnPressed,
+              tooltip: context.l10n.bookmarksAddTooltip,
+              child: const FaIcon(FontAwesomeIcons.plus),
+            ).animateScale(delay: 300.ms),
+          ),
         ),
-        child: QuotaActionGate(
-          quotaKey: QuotaKey.bookmarks,
-          limitReachedTitle: context.l10n.activationUsageLimits,
-          limitReachedMessage: context.l10n.activationQuotaExceeded(
-            EntitlementsScope.maybeOf(
-                  context,
-                )?.quotaFor(QuotaKey.bookmarks).limit ??
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
                 0,
-          ),
-          upgradeLabel: context.l10n.activationUpgradeButton,
-          cancelLabel: context.l10n.commonCancel,
-          onUpgradeTap: () => context.push<void>('/activation'),
-          onPressed: _openNew,
-          builder: (context, gatedOnPressed) => FloatingActionButton(
-            // This action has no shared-element counterpart on the form route.
-            // Keeping a fixed Hero tag makes retained shell subtrees collide
-            // when more than one bookmarks branch is briefly mounted.
-            heroTag: null,
-            onPressed: gatedOnPressed,
-            tooltip: context.l10n.bookmarksAddTooltip,
-            child: const FaIcon(FontAwesomeIcons.plus),
-          ).animateScale(delay: 300.ms),
+              ),
+              child: QuotaUsageBanner(
+                quotaKey: QuotaKey.bookmarks,
+                label: context.l10n.activationBookmarksQuota,
+                unlimitedLabel: context.l10n.activationUnlimited,
+                upgradeLabel: context.l10n.activationUpgradeButton,
+                onUpgradeTap: () => context.push<void>('/activation'),
+              ),
+            ),
+            Expanded(
+              child: BookmarksListMaster(
+                searchController: _searchController,
+                activeTab: _activeTab,
+                onSearchChanged: _onSearchChanged,
+                onClearSearch: _clearSearch,
+                onTabChanged: (tab) => setState(() => _activeTab = tab),
+                onReload: _reload,
+                onItemTap: _openDetail,
+              ),
+            ),
+          ],
         ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              0,
-            ),
-            child: QuotaUsageBanner(
-              quotaKey: QuotaKey.bookmarks,
-              label: context.l10n.activationBookmarksQuota,
-              unlimitedLabel: context.l10n.activationUnlimited,
-              upgradeLabel: context.l10n.activationUpgradeButton,
-              onUpgradeTap: () => context.push<void>('/activation'),
-            ),
-          ),
-          Expanded(
-            child: BookmarksListMaster(
-              searchController: _searchController,
-              activeTab: _activeTab,
-              onSearchChanged: _onSearchChanged,
-              onClearSearch: _clearSearch,
-              onTabChanged: (tab) => setState(() => _activeTab = tab),
-              onReload: _reload,
-              onItemTap: _openDetail,
-            ),
-          ),
-        ],
-      ),
       ),
     );
   }
@@ -435,4 +438,5 @@ class _BookmarksMoreMenu extends StatelessWidget {
     );
   }
 }
+
 // fst:document:engine:end

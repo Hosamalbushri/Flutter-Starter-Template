@@ -22,9 +22,19 @@ void main() async {
       id: 'bookmarks',
       title: 'Bookmarks',
       columns: [
-        DocumentColumn.integer(id: 'id', label: 'ID', isRequired: true, isUnique: true),
+        DocumentColumn.integer(
+          id: 'id',
+          label: 'ID',
+          isRequired: true,
+          isUnique: true,
+        ),
         DocumentColumn.text(id: 'title', label: 'Title', isRequired: true),
-        DocumentColumn.text(id: 'url', label: 'URL', isRequired: true, isUnique: true),
+        DocumentColumn.text(
+          id: 'url',
+          label: 'URL',
+          isRequired: true,
+          isUnique: true,
+        ),
       ],
     ),
     maxRows: 100000,
@@ -44,12 +54,14 @@ void main() async {
       ),
     );
     sw.stop();
-    print('BATCH SIZE $batchSize: total=${result.totalRows}, persisted=${result.persistedCount}, '
-        'parseMs=${result.metrics.parseDuration.inMilliseconds}, '
-        'validationMs=${result.metrics.validationDuration.inMilliseconds}, '
-        'persistenceMs=${result.metrics.persistenceDuration.inMilliseconds}, '
-        'endToEndMs=${sw.elapsedMilliseconds} ms, '
-        'throughput=${(100000 * 1000 / sw.elapsedMilliseconds).round()} rows/s');
+    print(
+      'BATCH SIZE $batchSize: total=${result.totalRows}, persisted=${result.persistedCount}, '
+      'parseMs=${result.metrics.parseDuration.inMilliseconds}, '
+      'validationMs=${result.metrics.validationDuration.inMilliseconds}, '
+      'persistenceMs=${result.metrics.persistenceDuration.inMilliseconds}, '
+      'endToEndMs=${sw.elapsedMilliseconds} ms, '
+      'throughput=${(100000 * 1000 / sw.elapsedMilliseconds).round()} rows/s',
+    );
   }
 
   if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
@@ -66,7 +78,10 @@ class _CountingPersistence implements ImportPersistenceAdapter {
   }
 
   @override
-  Future<int> saveChunk(List<DocumentRow> rows, {CancellationToken? cancellationToken}) async {
+  Future<int> saveChunk(
+    List<DocumentRow> rows, {
+    CancellationToken? cancellationToken,
+  }) async {
     persisted += rows.length;
     return rows.length;
   }

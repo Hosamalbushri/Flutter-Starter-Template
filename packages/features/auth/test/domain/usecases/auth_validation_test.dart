@@ -80,47 +80,57 @@ void main() {
       verifyNever(() => repo.signIn(username: 'charlie', password: 'pw'));
     });
 
-    test('allows re-signing into existing account when 2 accounts exist on free plan', () async {
-      when(() => repo.accounts).thenReturn(const [
-        AuthUser(id: 'u1', username: 'alice'),
-        AuthUser(id: 'u2', username: 'bob'),
-      ]);
-      when(
-        () => entitlements.hasFeature(PaidFeature.multiAccount),
-      ).thenReturn(false);
-      when(
-        () => repo.signIn(username: 'alice', password: 'pw'),
-      ).thenAnswer((_) async => const Ok(testUser));
+    test(
+      'allows re-signing into existing account when 2 accounts exist on free plan',
+      () async {
+        when(() => repo.accounts).thenReturn(const [
+          AuthUser(id: 'u1', username: 'alice'),
+          AuthUser(id: 'u2', username: 'bob'),
+        ]);
+        when(
+          () => entitlements.hasFeature(PaidFeature.multiAccount),
+        ).thenReturn(false);
+        when(
+          () => repo.signIn(username: 'alice', password: 'pw'),
+        ).thenAnswer((_) async => const Ok(testUser));
 
-      final result = await SignInUseCase(repo, entitlements)((
-        username: 'alice',
-        password: 'pw',
-      ));
+        final result = await SignInUseCase(repo, entitlements)((
+          username: 'alice',
+          password: 'pw',
+        ));
 
-      expect(result, isA<Ok<AuthUser>>());
-      verify(() => repo.signIn(username: 'alice', password: 'pw')).called(1);
-    });
+        expect(result, isA<Ok<AuthUser>>());
+        verify(() => repo.signIn(username: 'alice', password: 'pw')).called(1);
+      },
+    );
 
-    test('allows adding a 3rd account when multiAccount feature is unlocked', () async {
-      when(() => repo.accounts).thenReturn(const [
-        AuthUser(id: 'u1', username: 'alice'),
-        AuthUser(id: 'u2', username: 'bob'),
-      ]);
-      when(
-        () => entitlements.hasFeature(PaidFeature.multiAccount),
-      ).thenReturn(true);
-      when(
-        () => repo.signIn(username: 'charlie', password: 'pw'),
-      ).thenAnswer((_) async => const Ok(AuthUser(id: 'u3', username: 'charlie')));
+    test(
+      'allows adding a 3rd account when multiAccount feature is unlocked',
+      () async {
+        when(() => repo.accounts).thenReturn(const [
+          AuthUser(id: 'u1', username: 'alice'),
+          AuthUser(id: 'u2', username: 'bob'),
+        ]);
+        when(
+          () => entitlements.hasFeature(PaidFeature.multiAccount),
+        ).thenReturn(true);
+        when(
+          () => repo.signIn(username: 'charlie', password: 'pw'),
+        ).thenAnswer(
+          (_) async => const Ok(AuthUser(id: 'u3', username: 'charlie')),
+        );
 
-      final result = await SignInUseCase(repo, entitlements)((
-        username: 'charlie',
-        password: 'pw',
-      ));
+        final result = await SignInUseCase(repo, entitlements)((
+          username: 'charlie',
+          password: 'pw',
+        ));
 
-      expect(result, isA<Ok<AuthUser>>());
-      verify(() => repo.signIn(username: 'charlie', password: 'pw')).called(1);
-    });
+        expect(result, isA<Ok<AuthUser>>());
+        verify(
+          () => repo.signIn(username: 'charlie', password: 'pw'),
+        ).called(1);
+      },
+    );
   });
 
   group('RegisterUseCase', () {
@@ -157,26 +167,33 @@ void main() {
       verifyNever(() => repo.register(username: 'charlie', password: 'pw'));
     });
 
-    test('allows registering a 3rd account when multiAccount feature is unlocked', () async {
-      when(() => repo.accounts).thenReturn(const [
-        AuthUser(id: 'u1', username: 'alice'),
-        AuthUser(id: 'u2', username: 'bob'),
-      ]);
-      when(
-        () => entitlements.hasFeature(PaidFeature.multiAccount),
-      ).thenReturn(true);
-      when(
-        () => repo.register(username: 'charlie', password: 'pw'),
-      ).thenAnswer((_) async => const Ok(AuthUser(id: 'u3', username: 'charlie')));
+    test(
+      'allows registering a 3rd account when multiAccount feature is unlocked',
+      () async {
+        when(() => repo.accounts).thenReturn(const [
+          AuthUser(id: 'u1', username: 'alice'),
+          AuthUser(id: 'u2', username: 'bob'),
+        ]);
+        when(
+          () => entitlements.hasFeature(PaidFeature.multiAccount),
+        ).thenReturn(true);
+        when(
+          () => repo.register(username: 'charlie', password: 'pw'),
+        ).thenAnswer(
+          (_) async => const Ok(AuthUser(id: 'u3', username: 'charlie')),
+        );
 
-      final result = await RegisterUseCase(repo, entitlements)((
-        username: 'charlie',
-        password: 'pw',
-      ));
+        final result = await RegisterUseCase(repo, entitlements)((
+          username: 'charlie',
+          password: 'pw',
+        ));
 
-      expect(result, isA<Ok<AuthUser>>());
-      verify(() => repo.register(username: 'charlie', password: 'pw')).called(1);
-    });
+        expect(result, isA<Ok<AuthUser>>());
+        verify(
+          () => repo.register(username: 'charlie', password: 'pw'),
+        ).called(1);
+      },
+    );
   });
 
   group('ChangePasswordUseCase', () {

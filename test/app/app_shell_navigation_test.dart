@@ -198,7 +198,8 @@ void main() {
             builder: (context, state, navigationShell) => AppShell(
               navigationShell: navigationShell,
               exitApplication: () async => exitCalls++,
-              hideBottomNavigation: state.uri.path != '/' &&
+              hideBottomNavigation:
+                  state.uri.path != '/' &&
                   state.uri.path != '/bookmarks' &&
                   state.uri.path != '/profile',
             ),
@@ -233,8 +234,7 @@ void main() {
                       GoRoute(
                         path: 'system-settings',
                         parentNavigatorKey: rootKey,
-                        builder: (context, state) =>
-                            _screen('system-settings'),
+                        builder: (context, state) => _screen('system-settings'),
                       ),
                     ],
                   ),

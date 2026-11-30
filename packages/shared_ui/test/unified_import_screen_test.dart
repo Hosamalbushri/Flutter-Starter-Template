@@ -24,21 +24,22 @@ void main() {
         title: 'Import Items',
         importDefinition: definition,
         showQuotaBanner: false,
-        onCommitImport: ({
-          required bytes,
-          required filePath,
-          required format,
-          required duplicatePolicy,
-          required cancellationToken,
-          required onProgress,
-        }) async => const ImportResultReport(
-          totalRead: 1,
-          validCount: 1,
-          invalidCount: 0,
-          duplicateCount: 0,
-          importedCount: 1,
-          failedCount: 0,
-        ),
+        onCommitImport:
+            ({
+              required bytes,
+              required filePath,
+              required format,
+              required duplicatePolicy,
+              required cancellationToken,
+              required onProgress,
+            }) async => const ImportResultReport(
+              totalRead: 1,
+              validCount: 1,
+              invalidCount: 0,
+              duplicateCount: 0,
+              importedCount: 1,
+              failedCount: 0,
+            ),
       );
 
       await tester.pumpWidget(
@@ -70,25 +71,26 @@ void main() {
         showQuotaBanner: false,
         initialFileName: 'items.csv',
         initialBytes: utf8.encode('Title\nFirst Item\n'),
-        onCommitImport: ({
-          required bytes,
-          required filePath,
-          required format,
-          required duplicatePolicy,
-          required cancellationToken,
-          required onProgress,
-        }) async {
-          committed = true;
-          return const ImportResultReport(
-            totalRead: 1,
-            validCount: 1,
-            invalidCount: 0,
-            duplicateCount: 0,
-            importedCount: 1,
-            failedCount: 0,
-            createdIds: ['1'],
-          );
-        },
+        onCommitImport:
+            ({
+              required bytes,
+              required filePath,
+              required format,
+              required duplicatePolicy,
+              required cancellationToken,
+              required onProgress,
+            }) async {
+              committed = true;
+              return const ImportResultReport(
+                totalRead: 1,
+                validCount: 1,
+                invalidCount: 0,
+                duplicateCount: 0,
+                importedCount: 1,
+                failedCount: 0,
+                createdIds: ['1'],
+              );
+            },
       );
 
       await tester.pumpWidget(

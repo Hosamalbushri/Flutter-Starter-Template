@@ -152,9 +152,17 @@ class PdfReportRenderer implements ReportRenderer {
             renderer._buildPageFooter(context, definition, textDirection),
         build: (context) => [
           if (options.layoutStyle == ReportLayoutStyle.detailedCards)
-            ...renderer._buildDetailedCards(definition, evaluated, textDirection)
+            ...renderer._buildDetailedCards(
+              definition,
+              evaluated,
+              textDirection,
+            )
           else
-            ...renderer._buildReportTables(definition, evaluated, textDirection),
+            ...renderer._buildReportTables(
+              definition,
+              evaluated,
+              textDirection,
+            ),
         ],
       ),
     );
@@ -545,9 +553,7 @@ class PdfReportRenderer implements ReportRenderer {
                         pw.SizedBox(width: 8),
                         pw.Expanded(
                           child: pw.Text(
-                            row[col.id].isNull
-                                ? '-'
-                                : row[col.id].displayValue,
+                            row[col.id].isNull ? '-' : row[col.id].displayValue,
                             style: pw.TextStyle(
                               fontSize: options.bodyFontSize,
                               color: PdfColors.black,

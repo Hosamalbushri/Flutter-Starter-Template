@@ -2136,7 +2136,9 @@ void main() {
 
             expect(tester.takeException(), isNull);
             final pillSize = tester.getSize(
-              find.byKey(const ValueKey('bottomNavigationDestinationSurface-0')),
+              find.byKey(
+                const ValueKey('bottomNavigationDestinationSurface-0'),
+              ),
             );
             expect(pillSize.width, closeTo(pillSize.height, 0.01));
             expect(pillSize.width, greaterThanOrEqualTo(28.0));
@@ -2170,7 +2172,9 @@ void main() {
                 ),
                 body: Builder(
                   builder: (context) {
-                    reportedInset = AppAdaptiveScaffold.bottomBarInsetOf(context);
+                    reportedInset = AppAdaptiveScaffold.bottomBarInsetOf(
+                      context,
+                    );
                     return const SizedBox();
                   },
                 ),
@@ -2270,7 +2274,10 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.byKey(const ValueKey('quickActionsMenu')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('quickActionsMenu')),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         },
       );

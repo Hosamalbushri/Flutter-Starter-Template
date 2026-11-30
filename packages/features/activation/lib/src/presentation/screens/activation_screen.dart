@@ -140,7 +140,12 @@ class _PlanHeroCard extends StatelessWidget {
       SubscriptionPlan.enterprise => l10n.activationPlanEnterprise,
     };
 
-    final (startColor, endColor, foregroundColor, icon) = switch (snapshot.plan) {
+    final (
+      startColor,
+      endColor,
+      foregroundColor,
+      icon,
+    ) = switch (snapshot.plan) {
       SubscriptionPlan.free => (
         colorScheme.surfaceContainerHigh,
         colorScheme.surfaceContainer,
@@ -163,11 +168,7 @@ class _PlanHeroCard extends StatelessWidget {
 
     final expiryText = snapshot.expiresAt != null
         ? l10n.activationExpiresOn(
-            snapshot.expiresAt!
-                .toLocal()
-                .toIso8601String()
-                .split('T')
-                .first,
+            snapshot.expiresAt!.toLocal().toIso8601String().split('T').first,
           )
         : l10n.activationLifetime;
 
@@ -433,7 +434,8 @@ class _PaidFeaturesCard extends StatelessWidget {
 
   static String _labelFor(AppLocalizations l10n, PaidFeature feature) =>
       switch (feature) {
-        PaidFeature.unlimitedBookmarks => l10n.activationFeatureUnlimitedBookmarks,
+        PaidFeature.unlimitedBookmarks =>
+          l10n.activationFeatureUnlimitedBookmarks,
         PaidFeature.unlimitedCollections =>
           l10n.activationFeatureUnlimitedCollections,
         PaidFeature.documentExport => l10n.activationFeatureDocumentExport,

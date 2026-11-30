@@ -18,7 +18,6 @@ class AppLockSettingsScreen extends StatefulWidget {
 }
 
 class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
-
   AppLockStrings _lockStrings(BuildContext context) {
     final l10n = context.l10n;
     return AppLockStrings(

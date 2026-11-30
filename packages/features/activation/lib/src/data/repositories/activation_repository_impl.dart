@@ -135,8 +135,7 @@ class ActivationRepositoryImpl implements ActivationRepository {
   }
 
   @override
-  Future<void> clearCachedEntitlements(String userId) =>
-      _local.clear(userId);
+  Future<void> clearCachedEntitlements(String userId) => _local.clear(userId);
 
   Failure _mapDioFailure(DioException error, {bool isRedeem = false}) {
     final statusCode = error.response?.statusCode;

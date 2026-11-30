@@ -15,20 +15,19 @@ class _FakeBookmarkSummariesReader extends BookmarkSummariesReader {
   @override
   Future<Result<List<BookmarkSummary>>> call([
     NoParams param = noParams,
-  ]) async =>
-      Ok(
-        ids
-            .map(
-              (id) => BookmarkSummary(
-                id: id,
-                title: id,
-                url: 'https://example.com/$id',
-                description: '',
-                tags: const [],
-              ),
-            )
-            .toList(),
-      );
+  ]) async => Ok(
+    ids
+        .map(
+          (id) => BookmarkSummary(
+            id: id,
+            title: id,
+            url: 'https://example.com/$id',
+            description: '',
+            tags: const [],
+          ),
+        )
+        .toList(),
+  );
 }
 
 class _FakeCollectionsRepository implements CollectionsRepository {
@@ -40,7 +39,8 @@ class _FakeCollectionsRepository implements CollectionsRepository {
   Future<Result<List<Collection>>> list() async => Ok(items.values.toList());
 
   @override
-  Future<Result<List<Collection>>> listLocal() async => Ok(items.values.toList());
+  Future<Result<List<Collection>>> listLocal() async =>
+      Ok(items.values.toList());
 
   @override
   Future<Result<Collection>> get(String id) async {
@@ -52,7 +52,9 @@ class _FakeCollectionsRepository implements CollectionsRepository {
   @override
   Future<Result<Collection>> create(CollectionInput input) async {
     if (shouldFailCreate) {
-      return const Err(UnknownFailure('Forced failure during collection creation'));
+      return const Err(
+        UnknownFailure('Forced failure during collection creation'),
+      );
     }
     final now = DateTime.utc(2026, 1, 1);
     final id = 'col-${idCounter++}';
@@ -93,7 +95,12 @@ class _FakeCollectionsRepository implements CollectionsRepository {
   }
 }
 
-DocumentRow _createCollectionRow(int index, String name, {String icon = 'folder', int color = 0xFF2196F3}) {
+DocumentRow _createCollectionRow(
+  int index,
+  String name, {
+  String icon = 'folder',
+  int color = 0xFF2196F3,
+}) {
   return DocumentRow(
     index: index,
     cells: {

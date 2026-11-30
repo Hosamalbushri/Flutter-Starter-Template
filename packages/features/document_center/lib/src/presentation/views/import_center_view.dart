@@ -183,240 +183,242 @@ class ImportCenterView extends StatelessWidget {
 
                 const SizedBox(height: AppSpacing.md),
 
-              if (state.isImporting) ...[
-                LinearProgressIndicator(value: state.importProgress?.fraction),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _localizedProgress(l10n, state.importProgress),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: cubit.cancelImport,
-                      child: Text(l10n.commonCancel),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-
-              // Validation Error
-              if (state.importFailure != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: context.colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                if (state.isImporting) ...[
+                  LinearProgressIndicator(
+                    value: state.importProgress?.fraction,
                   ),
-                  child: Text(
-                    _localizedFailure(l10n, state.importFailure!),
-                    style: TextStyle(
-                      color: context.colorScheme.onErrorContainer,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-
-              // Commit Success Banner
-              if (state.committedCount != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: context.semanticColors.success.withValues(
-                      alpha: 0.12,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Row(
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
                     children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: context.semanticColors.success,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          l10n.documentImportSuccessMessage(
-                            state.committedCount!,
-                          ),
-                          style: TextStyle(
-                            color: context.semanticColors.success,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          _localizedProgress(l10n, state.importProgress),
                         ),
+                      ),
+                      TextButton(
+                        onPressed: cubit.cancelImport,
+                        child: Text(l10n.commonCancel),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+                  const SizedBox(height: AppSpacing.md),
+                ],
 
-              // Detailed Report Breakdown
-              if (state.importResultReport != null) ...[
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.documentImportSummaryTitle,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                // Validation Error
+                if (state.importFailure != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: context.colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Text(
+                      _localizedFailure(l10n, state.importFailure!),
+                      style: TextStyle(
+                        color: context.colorScheme.onErrorContainer,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          Text(
-                            l10n.documentImportCreatedCount(
-                              state.importResultReport!.createdCount,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
+                // Commit Success Banner
+                if (state.committedCount != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.success.withValues(
+                        alpha: 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle,
+                          color: context.semanticColors.success,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            l10n.documentImportSuccessMessage(
+                              state.committedCount!,
                             ),
                             style: TextStyle(
                               color: context.semanticColors.success,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          Text(
-                            l10n.documentImportUpdatedCount(
-                              state.importResultReport!.updatedCount,
-                            ),
-                            style: TextStyle(
-                              color: context.semanticColors.info,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
+                // Detailed Report Breakdown
+                if (state.importResultReport != null) ...[
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.documentImportSummaryTitle,
+                          style: context.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
-                          Text(
-                            l10n.documentImportSkippedCount(
-                              state.importResultReport!.skippedCount,
-                            ),
-                            style: TextStyle(
-                              color: context.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (state.importResultReport!.failedCount > 0)
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Wrap(
+                          spacing: AppSpacing.md,
+                          runSpacing: AppSpacing.xs,
+                          children: [
                             Text(
-                              l10n.documentImportFailedCount(
-                                state.importResultReport!.failedCount,
+                              l10n.documentImportCreatedCount(
+                                state.importResultReport!.createdCount,
                               ),
                               style: TextStyle(
-                                color: context.colorScheme.error,
+                                color: context.semanticColors.success,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                            Text(
+                              l10n.documentImportUpdatedCount(
+                                state.importResultReport!.updatedCount,
+                              ),
+                              style: TextStyle(
+                                color: context.semanticColors.info,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              l10n.documentImportSkippedCount(
+                                state.importResultReport!.skippedCount,
+                              ),
+                              style: TextStyle(
+                                color: context.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (state.importResultReport!.failedCount > 0)
+                              Text(
+                                l10n.documentImportFailedCount(
+                                  state.importResultReport!.failedCount,
+                                ),
+                                style: TextStyle(
+                                  color: context.colorScheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+                  const SizedBox(height: AppSpacing.md),
+                ],
 
-              // Validation Preview & Actions
-              if (state.importPlan != null) ...[
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.documentImportPreviewTitle,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                // Validation Preview & Actions
+                if (state.importPlan != null) ...[
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.documentImportPreviewTitle,
+                          style: context.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              decoration: BoxDecoration(
-                                color: context.semanticColors.success
-                                    .withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.sm,
+                        const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color: context.semanticColors.success
+                                      .withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                l10n.documentImportValidRows(
-                                  state.importPlan!.validCount,
-                                ),
-                                style: TextStyle(
-                                  color: context.semanticColors.success,
-                                  fontWeight: FontWeight.bold,
+                                child: Text(
+                                  l10n.documentImportValidRows(
+                                    state.importPlan!.validCount,
+                                  ),
+                                  style: TextStyle(
+                                    color: context.semanticColors.success,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              decoration: BoxDecoration(
-                                color: context.colorScheme.errorContainer,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.sm,
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color: context.colorScheme.errorContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
+                                ),
+                                child: Text(
+                                  l10n.documentImportInvalidRows(
+                                    state.importPlan!.invalidCount,
+                                  ),
+                                  style: TextStyle(
+                                    color: context.colorScheme.onErrorContainer,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              child: Text(
-                                l10n.documentImportInvalidRows(
-                                  state.importPlan!.invalidCount,
-                                ),
-                                style: TextStyle(
-                                  color: context.colorScheme.onErrorContainer,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                            ),
+                          ],
+                        ),
+                        if (state.importPlan!.invalidCount > 0) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            l10n.documentImportErrorMessage(
+                              state.importPlan!.invalidCount,
+                            ),
+                            style: TextStyle(
+                              color: context.colorScheme.error,
+                              fontSize: 12,
                             ),
                           ),
                         ],
-                      ),
-                      if (state.importPlan!.invalidCount > 0) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.documentImportErrorMessage(
-                            state.importPlan!.invalidCount,
+                        if (state.importPlan!.unmappedColumns.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            l10n.documentImportUnmappedColumns,
+                            style: TextStyle(
+                              color: context.colorScheme.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
                           ),
-                          style: TextStyle(
-                            color: context.colorScheme.error,
-                            fontSize: 12,
+                          const SizedBox(height: AppSpacing.xs),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: state.importPlan!.unmappedColumns
+                                .map((header) => Chip(label: Text(header)))
+                                .toList(growable: false),
                           ),
+                        ],
+                        const SizedBox(height: AppSpacing.md),
+                        AppButton(
+                          label: l10n.documentImportCommitButton,
+                          isLoading: state.isImporting,
+                          onPressed: state.importPlan!.canCommit
+                              ? cubit.commitCurrentImport
+                              : null,
                         ),
                       ],
-                      if (state.importPlan!.unmappedColumns.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.documentImportUnmappedColumns,
-                          style: TextStyle(
-                            color: context.colorScheme.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: state.importPlan!.unmappedColumns
-                              .map((header) => Chip(label: Text(header)))
-                              .toList(growable: false),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      AppButton(
-                        label: l10n.documentImportCommitButton,
-                        isLoading: state.isImporting,
-                        onPressed: state.importPlan!.canCommit
-                            ? cubit.commitCurrentImport
-                            : null,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
               ],
             ],
           ),

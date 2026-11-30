@@ -57,59 +57,62 @@ class BookmarksImportSheet extends StatelessWidget {
       initialFileName: initialFileName,
       onImportCompleted: onImportCompleted,
       showQuotaBanner: false,
-      onCommitImport: ({
-        required bytes,
-        required filePath,
-        required format,
-        required duplicatePolicy,
-        required cancellationToken,
-        required onProgress,
-      }) async {
-        if (filePath != null && (format == 'csv' || format == 'json')) {
-          final persistence =
-              delegate.createStreamingPersistenceAdapter(
-                    duplicatePolicy: duplicatePolicy,
-                  )
-                  as BookmarksStreamingPersistenceAdapter;
-          final streamResult = await const StreamingImportPipeline().execute(
-            source: FileStreamingImportSource(filePath),
-            adapter: registry.getStreamingImportAdapter(format),
-            definition: delegate.importDefinition,
-            duplicateTracker: await FileStreamingDuplicateTracker.create(),
-            persistence: persistence,
-            cancellationToken: cancellationToken,
-            onProgress: onProgress,
-          );
-          return ImportResultReport(
-            totalRead: streamResult.totalRows,
-            validCount: streamResult.validCount,
-            invalidCount: streamResult.invalidCount,
-            duplicateCount: streamResult.duplicateCount,
-            importedCount: streamResult.persistedCount,
-            failedCount: streamResult.invalidCount,
-            createdIds: persistence.createdIds,
-            updatedIds: persistence.updatedIds,
-            skippedIds: persistence.skippedIds,
-            errors: streamResult.issues.map((i) => i.message).toList(),
-          );
-        }
+      onCommitImport:
+          ({
+            required bytes,
+            required filePath,
+            required format,
+            required duplicatePolicy,
+            required cancellationToken,
+            required onProgress,
+          }) async {
+            if (filePath != null && (format == 'csv' || format == 'json')) {
+              final persistence =
+                  delegate.createStreamingPersistenceAdapter(
+                        duplicatePolicy: duplicatePolicy,
+                      )
+                      as BookmarksStreamingPersistenceAdapter;
+              final streamResult = await const StreamingImportPipeline()
+                  .execute(
+                    source: FileStreamingImportSource(filePath),
+                    adapter: registry.getStreamingImportAdapter(format),
+                    definition: delegate.importDefinition,
+                    duplicateTracker:
+                        await FileStreamingDuplicateTracker.create(),
+                    persistence: persistence,
+                    cancellationToken: cancellationToken,
+                    onProgress: onProgress,
+                  );
+              return ImportResultReport(
+                totalRead: streamResult.totalRows,
+                validCount: streamResult.validCount,
+                invalidCount: streamResult.invalidCount,
+                duplicateCount: streamResult.duplicateCount,
+                importedCount: streamResult.persistedCount,
+                failedCount: streamResult.invalidCount,
+                createdIds: persistence.createdIds,
+                updatedIds: persistence.updatedIds,
+                skippedIds: persistence.skippedIds,
+                errors: streamResult.issues.map((i) => i.message).toList(),
+              );
+            }
 
-        final useCase = getIt<ImportBookmarksUseCase>();
-        final result = await useCase(
-          ImportBookmarksParams(
-            bytes: bytes!,
-            format: format,
-            duplicatePolicy: duplicatePolicy,
-            registry: registry,
-            cancellationToken: cancellationToken,
-            onProgress: onProgress,
-          ),
-        );
-        return switch (result) {
-          Ok(value: final report) => report,
-          Err(:final failure) => throw Exception(failure.message),
-        };
-      },
+            final useCase = getIt<ImportBookmarksUseCase>();
+            final result = await useCase(
+              ImportBookmarksParams(
+                bytes: bytes!,
+                format: format,
+                duplicatePolicy: duplicatePolicy,
+                registry: registry,
+                cancellationToken: cancellationToken,
+                onProgress: onProgress,
+              ),
+            );
+            return switch (result) {
+              Ok(value: final report) => report,
+              Err(:final failure) => throw Exception(failure.message),
+            };
+          },
     );
   }
 

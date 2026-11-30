@@ -249,79 +249,91 @@ void main() {
       );
     });
 
-    test('locks an offline FST2 key to the first account on the device', () async {
-      final storage = _FakeSecureStorage();
-      final local = ActivationLocalDataSource(storage);
-      final testVerifier = OfflineLicenseVerifier.withPublicKey(
-        'Bfyk6UKHAhZVtTGijUR0wtwFzXpEtjS7vyFh_QdhmY4',
-      );
-      final repository = ActivationRepositoryImpl(
-        local,
-        testVerifier,
-        _FakeDeviceFingerprintService(),
-      );
+    test(
+      'locks an offline FST2 key to the first account on the device',
+      () async {
+        final storage = _FakeSecureStorage();
+        final local = ActivationLocalDataSource(storage);
+        final testVerifier = OfflineLicenseVerifier.withPublicKey(
+          'Bfyk6UKHAhZVtTGijUR0wtwFzXpEtjS7vyFh_QdhmY4',
+        );
+        final repository = ActivationRepositoryImpl(
+          local,
+          testVerifier,
+          _FakeDeviceFingerprintService(),
+        );
 
-      final key = await OfflineLicenseVerifier.generateKeyV2(
-        plan: SubscriptionPlan.pro,
-        privateKeyBase64: testPrivateKeyB64,
-        deviceId: 'DEV-8F3A-91C2-4B70-E1D5',
-        expiresAt: DateTime.utc(2099, 12, 31),
-      );
+        final key = await OfflineLicenseVerifier.generateKeyV2(
+          plan: SubscriptionPlan.pro,
+          privateKeyBase64: testPrivateKeyB64,
+          deviceId: 'DEV-8F3A-91C2-4B70-E1D5',
+          expiresAt: DateTime.utc(2099, 12, 31),
+        );
 
-      // First account claims the key successfully.
-      final first = await repository.redeemLicenseKey(
-        userId: 'u1',
-        licenseKey: key,
-      );
-      expect(first, isA<Ok<EntitlementsSnapshot>>());
+        // First account claims the key successfully.
+        final first = await repository.redeemLicenseKey(
+          userId: 'u1',
+          licenseKey: key,
+        );
+        expect(first, isA<Ok<EntitlementsSnapshot>>());
 
-      // Same account can re-redeem its own key.
-      final sameAccount = await repository.redeemLicenseKey(
-        userId: 'u1',
-        licenseKey: key,
-      );
-      expect(sameAccount, isA<Ok<EntitlementsSnapshot>>());
+        // Same account can re-redeem its own key.
+        final sameAccount = await repository.redeemLicenseKey(
+          userId: 'u1',
+          licenseKey: key,
+        );
+        expect(sameAccount, isA<Ok<EntitlementsSnapshot>>());
 
-      // Second account on the same device is rejected.
-      final secondAccount = await repository.redeemLicenseKey(
-        userId: 'u2',
-        licenseKey: key,
-      );
-      expect(secondAccount, isA<Err<EntitlementsSnapshot>>());
-      expect(
-        (secondAccount as Err<EntitlementsSnapshot>).failure,
-        isA<InvalidLicenseKeyFailure>(),
-      );
-    });
+        // Second account on the same device is rejected.
+        final secondAccount = await repository.redeemLicenseKey(
+          userId: 'u2',
+          licenseKey: key,
+        );
+        expect(secondAccount, isA<Err<EntitlementsSnapshot>>());
+        expect(
+          (secondAccount as Err<EntitlementsSnapshot>).failure,
+          isA<InvalidLicenseKeyFailure>(),
+        );
+      },
+    );
   });
 
   group('LiveEntitlementsReader', () {
-    test('preserves local usage on same-account update and clears on switch', () {
-      final tokenStore = _FakeAuthTokenStore();
-      final liveReader = LiveEntitlementsReader(
-        GetEntitlementsUseCase(repo),
-        repo,
-        tokenStore,
-      );
+    test(
+      'preserves local usage on same-account update and clears on switch',
+      () {
+        final tokenStore = _FakeAuthTokenStore();
+        final liveReader = LiveEntitlementsReader(
+          GetEntitlementsUseCase(repo),
+          repo,
+          tokenStore,
+        );
 
-      liveReader.updateSnapshot(EntitlementsSnapshot.freeDefaults(), userId: 'u1');
-      liveReader.syncLocalUsage(QuotaKey.bookmarks, 12);
-      expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 12);
+        liveReader.updateSnapshot(
+          EntitlementsSnapshot.freeDefaults(),
+          userId: 'u1',
+        );
+        liveReader.syncLocalUsage(QuotaKey.bookmarks, 12);
+        expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 12);
 
-      // Upgrading or refreshing the same account keeps local usage intact.
-      liveReader.updateSnapshot(
-        const EntitlementsSnapshot(
-          plan: SubscriptionPlan.pro,
-          features: {PaidFeature.unlimitedBookmarks},
-          quotas: {QuotaKey.bookmarks: QuotaStatus(limit: -1, used: 0)},
-        ),
-        userId: 'u1',
-      );
-      expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 12);
+        // Upgrading or refreshing the same account keeps local usage intact.
+        liveReader.updateSnapshot(
+          const EntitlementsSnapshot(
+            plan: SubscriptionPlan.pro,
+            features: {PaidFeature.unlimitedBookmarks},
+            quotas: {QuotaKey.bookmarks: QuotaStatus(limit: -1, used: 0)},
+          ),
+          userId: 'u1',
+        );
+        expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 12);
 
-      // Switching to a different account clears previous account's overrides.
-      liveReader.updateSnapshot(EntitlementsSnapshot.freeDefaults(), userId: 'u2');
-      expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 0);
-    });
+        // Switching to a different account clears previous account's overrides.
+        liveReader.updateSnapshot(
+          EntitlementsSnapshot.freeDefaults(),
+          userId: 'u2',
+        );
+        expect(liveReader.quotaFor(QuotaKey.bookmarks).used, 0);
+      },
+    );
   });
 }

@@ -48,7 +48,10 @@ void main() {
           ),
         ],
       );
-      final bytes = await exportAdapter.export(dataset, const ExportDefinition());
+      final bytes = await exportAdapter.export(
+        dataset,
+        const ExportDefinition(),
+      );
       final source = _ChunkedXlsxSource(bytes, chunkSize: 31);
       final definition = ImportDefinition(targetDefinition: schema);
 
