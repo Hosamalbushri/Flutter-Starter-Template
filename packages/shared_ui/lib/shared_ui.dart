@@ -9,5 +9,7 @@ export 'src/collection_visuals.dart';
 export 'src/entitlements_scope.dart';
 export 'src/feature_gate.dart';
 export 'src/session_scope.dart';
+// fst:document:engine:start
 export 'src/unified_import_screen.dart';
 export 'src/unified_report_preview_screen.dart';
+// fst:document:engine:end

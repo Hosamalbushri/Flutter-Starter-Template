@@ -1,3 +1,4 @@
+// fst:document:engine:start
 import 'dart:convert';
 
 import 'package:document_engine/document_engine.dart';
@@ -5,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localization/localization.dart';
 import 'package:shared_ui/shared_ui.dart';
+// fst:document:engine:end
 
 void main() {
+  // fst:document:engine:start
   testWidgets(
     'UnifiedImportScreen renders empty state, schema guide, and commits preloaded CSV',
     (tester) async {
@@ -124,4 +127,5 @@ void main() {
       expect(committed, isTrue);
     },
   );
+  // fst:document:engine:end
 }

@@ -1,3 +1,4 @@
+// fst:document:engine:start
 import 'package:app_ui/app_ui.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:flutter/material.dart';
@@ -5,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localization/localization.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_ui/shared_ui.dart';
+// fst:document:engine:end
 
 void main() {
+  // fst:document:engine:start
   testWidgets(
     'UnifiedReportPreviewScreen renders preview, options toolbar, and action bar',
     (tester) async {
@@ -254,4 +257,5 @@ void main() {
       expect(find.byType(PdfPreview), findsNothing);
     },
   );
+  // fst:document:engine:end
 }
