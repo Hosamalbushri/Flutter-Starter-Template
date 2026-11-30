@@ -19,6 +19,7 @@ export 'src/import/import_plan.dart';
 export 'src/import/import_report.dart';
 export 'src/import/import_validation.dart';
 export 'src/import/table_import_processor.dart';
+export 'src/import/unified_import_config.dart';
 export 'src/job/import_job.dart';
 export 'src/job/import_job_manager.dart';
 export 'src/json/json_export_adapter.dart';
