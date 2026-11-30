@@ -1,5 +1,6 @@
 import 'package:architecture/architecture.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:feature_activation/src/data/datasources/offline_license_verifier.dart';
 import 'package:feature_activation/src/domain/entities/activation.dart';
 import 'package:feature_activation/src/domain/repositories/activation_repository.dart';
 import 'package:feature_activation/src/domain/usecases/get_entitlements.dart';
@@ -107,5 +108,32 @@ void main() {
         ActivationState(snapshot: proSnapshot, isLoading: false),
       ],
     );
+  });
+
+  group('OfflineLicenseVerifier', () {
+    final verifier = OfflineLicenseVerifier();
+
+    test('verifies valid signed offline FST1 key', () {
+      final key = OfflineLicenseVerifier.generateKey(
+        plan: SubscriptionPlan.pro,
+        expiresAt: DateTime.utc(2099, 12, 31),
+      );
+      final dto = verifier.verify(key, now: DateTime.utc(2026, 1, 1));
+      expect(dto, isNotNull);
+      expect(dto!.plan, 'pro');
+      expect(dto.features, contains('unlimited_bookmarks'));
+    });
+
+    test('rejects tampered or expired offline FST1 key', () {
+      final key = OfflineLicenseVerifier.generateKey(
+        plan: SubscriptionPlan.pro,
+        expiresAt: DateTime.utc(2025, 1, 1),
+      );
+      expect(
+        verifier.verify(key, now: DateTime.utc(2026, 1, 1)),
+        isNull,
+      );
+      expect(verifier.verify('${key}tampered'), isNull);
+    });
   });
 }

@@ -46,6 +46,7 @@ class ActivationLocalDataSource {
   Future<EntitlementsSnapshot?> readValidCache({
     required String userId,
     DateTime? now,
+    bool ignoreGracePeriod = false,
   }) async {
     final raw = await _secureStorage.read(key: '$_keyPrefix$userId');
     if (raw == null || raw.isEmpty) return null;
@@ -87,13 +88,16 @@ class ActivationLocalDataSource {
         }
       }
 
-      if (currentNow.difference(cachedAt) > offlineGracePeriod) {
+      if (!ignoreGracePeriod &&
+          currentNow.difference(cachedAt) > offlineGracePeriod) {
         return null;
       }
 
       final dtoJson = jsonDecode(payloadJson) as Map<String, dynamic>;
       final dto = EntitlementsResponseDto.fromJson(dtoJson);
-      final snapshot = dto.toDomain(isOfflineGraceActive: true);
+      final snapshot = dto.toDomain(
+        isOfflineGraceActive: !ignoreGracePeriod,
+      );
 
       if (snapshot.expiresAt != null &&
           currentNow.isAfter(snapshot.expiresAt!.toUtc())) {

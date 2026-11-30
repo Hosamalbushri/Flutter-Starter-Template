@@ -1,6 +1,4 @@
-// fst:network:start
 import 'package:feature_activation/feature_activation.dart';
-// fst:network:end
 // fst:feature:bookmarks:start
 import 'package:feature_bookmarks/feature_bookmarks.dart';
 // fst:feature:bookmarks:end
@@ -39,9 +37,7 @@ const List<FeatureModule> enabledFeatures = [
   // fst:document:center:start
   _DocumentCenterModule(),
   // fst:document:center:end
-  // fst:network:start
   _ActivationModule(),
-  // fst:network:end
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
@@ -135,7 +131,6 @@ final class _DocumentCenterModule extends FeatureModule {
 }
 // fst:document:center:end
 
-// fst:network:start
 final class _ActivationModule extends FeatureModule {
   const _ActivationModule();
 
@@ -145,7 +140,6 @@ final class _ActivationModule extends FeatureModule {
   @override
   Iterable<RouteBase> get routes => activationRoutes;
 }
-// fst:network:end
 
 // fst:feature-module-classes — `fst add-feature` inserts new module classes above
 

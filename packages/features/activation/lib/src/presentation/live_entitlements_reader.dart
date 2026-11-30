@@ -115,11 +115,7 @@ class LiveEntitlementsReader extends ChangeNotifier
 
   @override
   Future<void> refresh() async {
-    final userId = _tokenStore.activeAccountId;
-    if (userId == null || userId.isEmpty) {
-      resetToFree();
-      return;
-    }
+    final userId = _tokenStore.activeAccountId ?? 'guest';
     final result = await _getEntitlements(userId);
     if (result case Ok<EntitlementsSnapshot>(:final value)) {
       updateSnapshot(value);

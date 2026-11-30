@@ -23,10 +23,13 @@ class RedeemLicenseKeyUseCase
 
   @override
   Future<Result<EntitlementsSnapshot>> call(RedeemLicenseParams param) {
-    final normalized = param.licenseKey.trim().toUpperCase();
-    if (normalized.isEmpty || normalized.length < 4) {
+    final trimmed = param.licenseKey.trim();
+    if (trimmed.isEmpty || trimmed.length < 4) {
       return Future.value(const Err(InvalidLicenseKeyFailure()));
     }
+    final normalized = trimmed.toUpperCase().startsWith('FST1.')
+        ? 'FST1.${trimmed.substring(5)}'
+        : trimmed.toUpperCase();
     return runResultGuarded(
       () => _repository.redeemLicenseKey(
         userId: param.userId,

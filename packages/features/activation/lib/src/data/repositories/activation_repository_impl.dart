@@ -6,31 +6,43 @@ import '../../domain/entities/activation.dart';
 import '../../domain/repositories/activation_repository.dart';
 import '../datasources/activation_local_data_source.dart';
 import '../datasources/activation_remote_data_source.dart';
+import '../datasources/offline_license_verifier.dart';
 import '../models/activation_dto.dart';
 
 @LazySingleton(as: ActivationRepository)
 class ActivationRepositoryImpl implements ActivationRepository {
-  const ActivationRepositoryImpl(
-    this._remote,
+  ActivationRepositoryImpl(
     this._local,
-  );
+    this._offlineVerifier, [
+    Dio? dio,
+  ]) : _remote = dio == null ? null : ActivationRemoteDataSource(dio);
 
-  final ActivationRemoteDataSource _remote;
   final ActivationLocalDataSource _local;
+  final OfflineLicenseVerifier _offlineVerifier;
+  final ActivationRemoteDataSource? _remote;
 
   @override
   Future<Result<EntitlementsSnapshot>> getEntitlements({
     required String userId,
   }) async {
-    try {
-      final dto = await _remote.getEntitlements();
-      await _local.save(userId: userId, dto: dto);
-      return Ok(dto.toDomain());
-    } on DioException catch (error) {
-      final cached = await _local.readValidCache(userId: userId);
-      if (cached != null) return Ok(cached);
-      return Err(_mapDioFailure(error));
+    final remote = _remote;
+    if (remote != null) {
+      try {
+        final dto = await remote.getEntitlements();
+        await _local.save(userId: userId, dto: dto);
+        return Ok(dto.toDomain());
+      } on DioException catch (error) {
+        final cached = await _local.readValidCache(userId: userId);
+        if (cached != null) return Ok(cached);
+        return Err(_mapDioFailure(error));
+      }
     }
+
+    final localCached = await _local.readValidCache(
+      userId: userId,
+      ignoreGracePeriod: true,
+    );
+    return Ok(localCached ?? EntitlementsSnapshot.freeDefaults());
   }
 
   @override
@@ -38,15 +50,26 @@ class ActivationRepositoryImpl implements ActivationRepository {
     required String userId,
     required String licenseKey,
   }) async {
-    try {
-      final dto = await _remote.redeemLicenseKey(
-        RedeemLicenseRequestDto(licenseKey: licenseKey),
-      );
-      await _local.save(userId: userId, dto: dto);
-      return Ok(dto.toDomain());
-    } on DioException catch (error) {
-      return Err(_mapDioFailure(error, isRedeem: true));
+    final offlineDto = _offlineVerifier.verify(licenseKey);
+    if (offlineDto != null) {
+      await _local.save(userId: userId, dto: offlineDto);
+      return Ok(offlineDto.toDomain());
     }
+
+    final remote = _remote;
+    if (remote != null) {
+      try {
+        final dto = await remote.redeemLicenseKey(
+          RedeemLicenseRequestDto(licenseKey: licenseKey),
+        );
+        await _local.save(userId: userId, dto: dto);
+        return Ok(dto.toDomain());
+      } on DioException catch (error) {
+        return Err(_mapDioFailure(error, isRedeem: true));
+      }
+    }
+
+    return const Err(InvalidLicenseKeyFailure());
   }
 
   @override
@@ -55,22 +78,30 @@ class ActivationRepositoryImpl implements ActivationRepository {
     required String provider,
     required String receiptToken,
   }) async {
-    try {
-      final dto = await _remote.verifyReceipt(
-        VerifyReceiptRequestDto(
-          provider: provider,
-          receiptToken: receiptToken,
-        ),
-      );
-      await _local.save(userId: userId, dto: dto);
-      return Ok(dto.toDomain());
-    } on DioException catch (error) {
-      return Err(_mapDioFailure(error));
+    final remote = _remote;
+    if (remote != null) {
+      try {
+        final dto = await remote.verifyReceipt(
+          VerifyReceiptRequestDto(
+            provider: provider,
+            receiptToken: receiptToken,
+          ),
+        );
+        await _local.save(userId: userId, dto: dto);
+        return Ok(dto.toDomain());
+      } on DioException catch (error) {
+        return Err(_mapDioFailure(error));
+      }
     }
+
+    return const Err(
+      UnknownFailure('Store receipt verification requires network access'),
+    );
   }
 
   @override
-  Future<void> clearCachedEntitlements(String userId) => _local.clear(userId);
+  Future<void> clearCachedEntitlements(String userId) =>
+      _local.clear(userId);
 
   Failure _mapDioFailure(DioException error, {bool isRedeem = false}) {
     final statusCode = error.response?.statusCode;
