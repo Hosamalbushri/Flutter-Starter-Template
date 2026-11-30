@@ -17,6 +17,7 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 import 'src/entities/activity_entity.dart';
 import 'src/entities/bookmark_entity.dart';
 import 'src/entities/collection_entity.dart';
+import 'src/entities/import_staged_row_entity.dart';
 import 'src/entities/notification_entity.dart';
 import 'src/entities/sync_cursor_entity.dart';
 
@@ -318,6 +319,41 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(6, 2710733880697377925),
+    name: 'ImportStagedRowEntity',
+    lastPropertyId: const obx_int.IdUid(4, 8730960275335048393),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 8841180090180932060),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 2567692033827029980),
+        name: 'jobId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(6, 6949934649705537062),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 8163338309151293044),
+        name: 'sequence',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 8730960275335048393),
+        name: 'rowJson',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -363,8 +399,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(5, 7251944359262926434),
-    lastIndexId: const obx_int.IdUid(5, 3983229944700575413),
+    lastEntityId: const obx_int.IdUid(6, 2710733880697377925),
+    lastIndexId: const obx_int.IdUid(6, 6949934649705537062),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -794,6 +830,56 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    ImportStagedRowEntity: obx_int.EntityDefinition<ImportStagedRowEntity>(
+      model: _entities[5],
+      toOneRelations: (ImportStagedRowEntity object) => [],
+      toManyRelations: (ImportStagedRowEntity object) => {},
+      getId: (ImportStagedRowEntity object) => object.id,
+      setId: (ImportStagedRowEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ImportStagedRowEntity object, fb.Builder fbb) {
+        final jobIdOffset = fbb.writeString(object.jobId);
+        final rowJsonOffset = fbb.writeString(object.rowJson);
+        fbb.startTable(5);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, jobIdOffset);
+        fbb.addInt64(2, object.sequence);
+        fbb.addOffset(3, rowJsonOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final jobIdParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final sequenceParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          8,
+          0,
+        );
+        final rowJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final object = ImportStagedRowEntity(
+          id: idParam,
+          jobId: jobIdParam,
+          sequence: sequenceParam,
+          rowJson: rowJsonParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -1011,5 +1097,28 @@ class SyncCursorEntity_ {
   /// See [SyncCursorEntity.rev].
   static final rev = obx.QueryIntegerProperty<SyncCursorEntity>(
     _entities[4].properties[2],
+  );
+}
+
+/// [ImportStagedRowEntity] entity fields to define ObjectBox queries.
+class ImportStagedRowEntity_ {
+  /// See [ImportStagedRowEntity.id].
+  static final id = obx.QueryIntegerProperty<ImportStagedRowEntity>(
+    _entities[5].properties[0],
+  );
+
+  /// See [ImportStagedRowEntity.jobId].
+  static final jobId = obx.QueryStringProperty<ImportStagedRowEntity>(
+    _entities[5].properties[1],
+  );
+
+  /// See [ImportStagedRowEntity.sequence].
+  static final sequence = obx.QueryIntegerProperty<ImportStagedRowEntity>(
+    _entities[5].properties[2],
+  );
+
+  /// See [ImportStagedRowEntity.rowJson].
+  static final rowJson = obx.QueryStringProperty<ImportStagedRowEntity>(
+    _entities[5].properties[3],
   );
 }

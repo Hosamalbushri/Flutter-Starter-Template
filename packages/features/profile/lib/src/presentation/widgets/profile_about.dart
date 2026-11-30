@@ -5,10 +5,7 @@ class _AboutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-      child: _AppInfoTile(),
-    );
+    return const _AppInfoTile();
   }
 }
 
@@ -22,6 +19,7 @@ class _AppInfoTile extends StatelessWidget {
         final info = state.packageInfo;
         return ProfileSettingsTile(
           icon: FontAwesomeIcons.mobileScreenButton,
+          badgeColor: Colors.teal.shade600,
           title: info?.appName ?? '—',
           subtitle: info == null
               ? context.l10n.commonLoading

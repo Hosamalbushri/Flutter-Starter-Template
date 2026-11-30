@@ -41,3 +41,37 @@ class CameraPermissionFailure extends PermissionFailure {
 class MediaPickFailure extends Failure {
   const MediaPickFailure([super.message = 'Failed to pick media']);
 }
+
+class QuotaExceededFailure extends Failure {
+  const QuotaExceededFailure({
+    required this.quotaKey,
+    required this.limit,
+    required this.used,
+    String? message,
+  }) : super(message ?? 'Usage quota exceeded for $quotaKey ($used/$limit)');
+
+  final String quotaKey;
+  final int limit;
+  final int used;
+}
+
+class FeatureLockedFailure extends Failure {
+  const FeatureLockedFailure({
+    required this.featureId,
+    required this.requiredPlan,
+    String? message,
+  }) : super(
+         message ?? 'Feature "$featureId" requires the $requiredPlan plan',
+       );
+
+  final String featureId;
+  final String requiredPlan;
+}
+
+class InvalidLicenseKeyFailure extends Failure {
+  const InvalidLicenseKeyFailure([super.message = 'Invalid license key']);
+}
+
+class LicenseExpiredFailure extends Failure {
+  const LicenseExpiredFailure([super.message = 'License has expired']);
+}

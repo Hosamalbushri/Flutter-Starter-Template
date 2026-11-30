@@ -8,21 +8,24 @@ import '../entities/bookmark.dart';
 import '../repositories/bookmarks_repository.dart';
 import 'bookmark_url_validator.dart';
 import 'bookmarks_import_definition.dart';
+import 'bookmarks_streaming_persistence_adapter.dart';
 
 /// Importer delegate that converts validated [DocumentRow]s into Bookmarks,
 /// optionally wires relationships with Collections, and commits via
 /// [BookmarksRepository] and [CollectionsMembershipService], preserving sync and domain rules.
 @lazySingleton
-class BookmarksImportDelegate implements DocumentImportDelegate {
+class BookmarksImportDelegate implements StreamingDocumentImportDelegate {
   BookmarksImportDelegate(
     this._repository,
     this._atomic, [
     this._collectionsService,
+    this._store,
   ]);
 
   final BookmarksRepository _repository;
   final AtomicWriteCoordinator _atomic;
   final CollectionsMembershipService? _collectionsService;
+  final Store? _store;
 
   @override
   String get datasetId => 'bookmarks';
@@ -32,6 +35,30 @@ class BookmarksImportDelegate implements DocumentImportDelegate {
 
   @override
   ImportDefinition get importDefinition => createBookmarksImportDefinition();
+
+  @override
+  bool supportsStreamingFormat(String format) {
+    final clean = format.toLowerCase().replaceAll('.', '').trim();
+    return clean == 'csv' ||
+        clean == 'tsv' ||
+        clean == 'json' ||
+        clean == 'xlsx';
+  }
+
+  @override
+  ImportPersistenceAdapter createStreamingPersistenceAdapter({
+    required DuplicatePolicy duplicatePolicy,
+    Map<String, String> columnMappings = const {},
+    String? jobId,
+  }) => BookmarksStreamingPersistenceAdapter(
+    repository: _repository,
+    atomic: _atomic,
+    duplicatePolicy: duplicatePolicy,
+    collectionsService: _collectionsService,
+    columnMappings: columnMappings,
+    store: _store,
+    jobId: jobId,
+  );
 
   @override
   Future<ImportResultReport> executeImport({
@@ -95,6 +122,9 @@ class BookmarksImportDelegate implements DocumentImportDelegate {
         var importedCount = 0;
         var failedCount = 0;
         for (var i = 0; i < validRows.length; i++) {
+          if (i > 0 && i % 100 == 0) {
+            await Future<void>.delayed(Duration.zero);
+          }
           cancellationToken?.throwIfCancelled();
           final row = validRows[i];
 
@@ -351,4 +381,45 @@ class BookmarksImportDelegate implements DocumentImportDelegate {
     final scheme = uri.scheme.toLowerCase();
     return scheme == 'http' || scheme == 'https';
   }
+
+  /// Creates a standalone [ImportPersistenceAdapter] backed directly by
+  /// [store] for integration performance benchmarks without exposing internal
+  /// repository types.
+  static ImportPersistenceAdapter createStorePersistenceAdapter({
+    required Store store,
+    String? jobId,
+    DuplicatePolicy duplicatePolicy = DuplicatePolicy.skip,
+  }) => BookmarksStreamingPersistenceAdapter(
+    repository: const _NoopBookmarksRepository(),
+    atomic: ObjectBoxAtomicWriteCoordinator(store),
+    duplicatePolicy: duplicatePolicy,
+    store: store,
+    jobId: jobId,
+  );
+}
+
+class _NoopBookmarksRepository implements BookmarksRepository {
+  const _NoopBookmarksRepository();
+
+  @override
+  Future<Result<List<Bookmark>>> list() async => const Ok([]);
+
+  @override
+  Future<Result<List<Bookmark>>> listLocal() async => const Ok([]);
+
+  @override
+  Future<Result<Bookmark>> get(String id) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<Bookmark>> create(BookmarkInput input) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<Bookmark>> update(String id, BookmarkInput input) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
+
+  @override
+  Future<Result<void>> delete(String id) async =>
+      const Err(ValidationFailure('Not used by the store benchmark adapter.'));
 }

@@ -15,20 +15,44 @@ enum PdfOrientation {
   landscape,
 }
 
+/// Visual layout template for rendered PDF reports.
+enum ReportLayoutStyle {
+  /// Balanced multi-column table with comfortable padding.
+  standardTable,
+
+  /// Dense table with tighter padding and smaller text for large datasets.
+  compactTable,
+
+  /// Card-per-record layout displaying each column as a labeled field.
+  detailedCards,
+}
+
 /// Layout and styling configuration options for PDF report rendering.
 @immutable
 class PdfReportOptions {
   const PdfReportOptions({
     this.pageSize = PdfPageSize.a4,
     this.orientation = PdfOrientation.portrait,
+    this.layoutStyle = ReportLayoutStyle.standardTable,
     this.margin = 32.0,
     this.includePageNumbers = true,
     this.includeTimestamp = true,
     this.baseFont,
     this.boldFont,
+    this.titleFontSize = 18.0,
+    this.subtitleFontSize = 11.0,
+    this.headerFontSize = 10.0,
+    this.bodyFontSize = 9.0,
+    this.footerFontSize = 8.0,
+    this.cellPadding = 6.0,
+    this.showGridLines = true,
+    this.stripedRows = false,
+    this.maxPages = 500,
+    this.tableChunkSize = 50,
     this.primaryColor = const PdfColor.fromInt(0xFF1E88E5),
     this.headerBackgroundColor = const PdfColor.fromInt(0xFFF5F5F5),
     this.subtotalBackgroundColor = const PdfColor.fromInt(0xFFFAFAFA),
+    this.stripedRowColor = const PdfColor.fromInt(0xFFF9FAFB),
   });
 
   /// Standard paper dimension.
@@ -36,6 +60,9 @@ class PdfReportOptions {
 
   /// Page orientation (portrait or landscape).
   final PdfOrientation orientation;
+
+  /// Visual layout template used by the PDF report renderer.
+  final ReportLayoutStyle layoutStyle;
 
   /// Outer page margin in PDF points.
   final double margin;
@@ -56,6 +83,37 @@ class PdfReportOptions {
   /// When omitted, the bundled offline DejaVu Sans Bold font is used.
   final pw.Font? boldFont;
 
+  /// Font size for the report title in the page header.
+  final double titleFontSize;
+
+  /// Font size for the report subtitle in the page header.
+  final double subtitleFontSize;
+
+  /// Font size for table column headers.
+  final double headerFontSize;
+
+  /// Font size for body cells and card values.
+  final double bodyFontSize;
+
+  /// Font size for footer timestamp and page numbers.
+  final double footerFontSize;
+
+  /// Horizontal/vertical padding inside table cells.
+  final double cellPadding;
+
+  /// Whether to draw borders around table cells.
+  final bool showGridLines;
+
+  /// Whether to alternate row background colors in table layouts.
+  final bool stripedRows;
+
+  /// Maximum number of pages allowed in a generated PDF document.
+  final int maxPages;
+
+  /// Number of data rows per `pw.Table` chunk to avoid quadratic layout slowdowns
+  /// on large datasets.
+  final int tableChunkSize;
+
   /// Primary accent color for title and dividers.
   final PdfColor primaryColor;
 
@@ -64,6 +122,59 @@ class PdfReportOptions {
 
   /// Background color for group subtotal rows.
   final PdfColor subtotalBackgroundColor;
+
+  /// Alternate row background color when [stripedRows] is enabled.
+  final PdfColor stripedRowColor;
+
+  /// Returns a copy with overridden fields.
+  PdfReportOptions copyWith({
+    PdfPageSize? pageSize,
+    PdfOrientation? orientation,
+    ReportLayoutStyle? layoutStyle,
+    double? margin,
+    bool? includePageNumbers,
+    bool? includeTimestamp,
+    pw.Font? baseFont,
+    pw.Font? boldFont,
+    double? titleFontSize,
+    double? subtitleFontSize,
+    double? headerFontSize,
+    double? bodyFontSize,
+    double? footerFontSize,
+    double? cellPadding,
+    bool? showGridLines,
+    bool? stripedRows,
+    int? maxPages,
+    int? tableChunkSize,
+    PdfColor? primaryColor,
+    PdfColor? headerBackgroundColor,
+    PdfColor? subtotalBackgroundColor,
+    PdfColor? stripedRowColor,
+  }) => PdfReportOptions(
+    pageSize: pageSize ?? this.pageSize,
+    orientation: orientation ?? this.orientation,
+    layoutStyle: layoutStyle ?? this.layoutStyle,
+    margin: margin ?? this.margin,
+    includePageNumbers: includePageNumbers ?? this.includePageNumbers,
+    includeTimestamp: includeTimestamp ?? this.includeTimestamp,
+    baseFont: baseFont ?? this.baseFont,
+    boldFont: boldFont ?? this.boldFont,
+    titleFontSize: titleFontSize ?? this.titleFontSize,
+    subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
+    headerFontSize: headerFontSize ?? this.headerFontSize,
+    bodyFontSize: bodyFontSize ?? this.bodyFontSize,
+    footerFontSize: footerFontSize ?? this.footerFontSize,
+    cellPadding: cellPadding ?? this.cellPadding,
+    showGridLines: showGridLines ?? this.showGridLines,
+    stripedRows: stripedRows ?? this.stripedRows,
+    maxPages: maxPages ?? this.maxPages,
+    tableChunkSize: tableChunkSize ?? this.tableChunkSize,
+    primaryColor: primaryColor ?? this.primaryColor,
+    headerBackgroundColor: headerBackgroundColor ?? this.headerBackgroundColor,
+    subtotalBackgroundColor:
+        subtotalBackgroundColor ?? this.subtotalBackgroundColor,
+    stripedRowColor: stripedRowColor ?? this.stripedRowColor,
+  );
 
   /// Resolves the concrete [PdfPageFormat] combining size, orientation, and margins.
   PdfPageFormat resolvePageFormat() {

@@ -60,8 +60,17 @@ class _CollectionDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CollectionDetailCubit, CollectionDetailState>(
+      listenWhen: (previous, current) =>
+          previous.deleted != current.deleted ||
+          previous.failure != current.failure ||
+          (previous.collection != null &&
+              previous.collection != current.collection),
       listener: (context, state) {
-        if (state.deleted) Navigator.of(context).pop();
+        if (state.deleted ||
+            state.collection != null && state.failure == null) {
+          getIt<ActivityNotifier>().notifyActivityOccurred();
+        }
+        if (state.deleted) context.pop(true);
         if (state.failure != null) {
           final message = state.failure!.message.isNotEmpty
               ? state.failure!.message
@@ -84,8 +93,14 @@ class _CollectionDetailView extends StatelessWidget {
                     icon: const FaIcon(FontAwesomeIcons.penToSquare),
                     iconSize: AppIconSize.sm,
                     tooltip: context.l10n.collectionsEditTitle,
-                    onPressed: () =>
-                        context.push<void>(CollectionsRoutes.edit(id)),
+                    onPressed: () async {
+                      final changed = await context.push<bool>(
+                        CollectionsRoutes.edit(id),
+                      );
+                      if (changed == true && context.mounted) {
+                        await context.read<CollectionDetailCubit>().load(id);
+                      }
+                    },
                   ),
                   IconButton(
                     icon: const FaIcon(FontAwesomeIcons.trash),

@@ -1718,6 +1718,24 @@ abstract class AppLocalizations {
   /// **'Validate Dataset'**
   String get documentImportValidateButton;
 
+  /// No description provided for @documentImportGuidedWizardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided streaming import'**
+  String get documentImportGuidedWizardButton;
+
+  /// No description provided for @documentImportStreamingWorkerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming worker'**
+  String get documentImportStreamingWorkerLabel;
+
+  /// No description provided for @documentImportLegacyWorkerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In-memory import'**
+  String get documentImportLegacyWorkerLabel;
+
   /// No description provided for @documentImportCommitButton.
   ///
   /// In en, this message translates to:
@@ -2047,6 +2065,648 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The exported file could not be saved.'**
   String get documentSaveFailure;
+
+  /// No description provided for @documentImportWizardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided Import Wizard'**
+  String get documentImportWizardTitle;
+
+  /// No description provided for @documentImportGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Guide & Field Reference'**
+  String get documentImportGuideTitle;
+
+  /// No description provided for @documentImportHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How Import Works'**
+  String get documentImportHowItWorks;
+
+  /// No description provided for @documentImportStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. File Preparation'**
+  String get documentImportStep1Title;
+
+  /// No description provided for @documentImportStep1Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Use CSV, XLSX, or JSON files encoded in UTF-8. Maximum file size is 10 MB (up to 100,000 records).'**
+  String get documentImportStep1Desc;
+
+  /// No description provided for @documentImportStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Automatic Field Mapping'**
+  String get documentImportStep2Title;
+
+  /// No description provided for @documentImportStep2Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Column headers in Arabic or English are automatically recognized and matched with system fields.'**
+  String get documentImportStep2Desc;
+
+  /// No description provided for @documentImportStep3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Data Preview & Policy'**
+  String get documentImportStep3Title;
+
+  /// No description provided for @documentImportStep3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview sample rows, verify required fields, and select how to resolve duplicates (skip, update, or create).'**
+  String get documentImportStep3Desc;
+
+  /// No description provided for @documentImportStep4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Non-Blocking Background Execution'**
+  String get documentImportStep4Title;
+
+  /// No description provided for @documentImportStep4Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Import runs smoothly in the background. You can leave this wizard or navigate between screens without aborting.'**
+  String get documentImportStep4Desc;
+
+  /// No description provided for @documentImportSupportedFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported Fields & Schema'**
+  String get documentImportSupportedFields;
+
+  /// No description provided for @documentImportRequiredBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get documentImportRequiredBadge;
+
+  /// No description provided for @documentImportOptionalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get documentImportOptionalBadge;
+
+  /// No description provided for @documentImportUniqueBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique'**
+  String get documentImportUniqueBadge;
+
+  /// No description provided for @documentImportFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: {type}'**
+  String documentImportFieldType(String type);
+
+  /// No description provided for @documentImportAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted Headers: {aliases}'**
+  String documentImportAliases(String aliases);
+
+  /// No description provided for @documentImportExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {example}'**
+  String documentImportExample(String example);
+
+  /// No description provided for @documentImportSampleCsvButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download / Copy Sample CSV'**
+  String get documentImportSampleCsvButton;
+
+  /// No description provided for @documentImportSampleCsvCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample CSV template copied to clipboard'**
+  String get documentImportSampleCsvCopied;
+
+  /// No description provided for @documentImportContinueBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in Background'**
+  String get documentImportContinueBackground;
+
+  /// No description provided for @documentImportOperationsCenterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Operations Center'**
+  String get documentImportOperationsCenterTitle;
+
+  /// No description provided for @documentImportActiveJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Jobs'**
+  String get documentImportActiveJobs;
+
+  /// No description provided for @documentImportJobHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Job History'**
+  String get documentImportJobHistory;
+
+  /// No description provided for @documentImportNoActiveJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'No active background import jobs.'**
+  String get documentImportNoActiveJobs;
+
+  /// No description provided for @documentImportNoJobHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No import history recorded yet.'**
+  String get documentImportNoJobHistory;
+
+  /// No description provided for @documentImportClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear History'**
+  String get documentImportClearHistory;
+
+  /// No description provided for @documentImportRetryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Import'**
+  String get documentImportRetryButton;
+
+  /// No description provided for @documentImportCancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Job'**
+  String get documentImportCancelButton;
+
+  /// No description provided for @documentImportStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get documentImportStatusPending;
+
+  /// No description provided for @documentImportStatusValidating.
+  ///
+  /// In en, this message translates to:
+  /// **'Validating'**
+  String get documentImportStatusValidating;
+
+  /// No description provided for @documentImportStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get documentImportStatusRunning;
+
+  /// No description provided for @documentImportStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get documentImportStatusCompleted;
+
+  /// No description provided for @documentImportStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get documentImportStatusFailed;
+
+  /// No description provided for @documentImportStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get documentImportStatusCancelled;
+
+  /// No description provided for @documentImportColumnMappingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Column Mapping'**
+  String get documentImportColumnMappingTitle;
+
+  /// No description provided for @documentImportSourceColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Column'**
+  String get documentImportSourceColumn;
+
+  /// No description provided for @documentImportTargetColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Field'**
+  String get documentImportTargetColumn;
+
+  /// No description provided for @documentImportIgnoreColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore (Do not import)'**
+  String get documentImportIgnoreColumn;
+
+  /// No description provided for @documentImportRequiredMissingWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: Required field \"{field}\" is not mapped to any column.'**
+  String documentImportRequiredMissingWarning(String field);
+
+  /// No description provided for @documentImportDuplicateTargetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Target field \"{field}\" cannot be mapped to multiple columns.'**
+  String documentImportDuplicateTargetWarning(String field);
+
+  /// No description provided for @documentImportBackgroundNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Import is running in the background ({current}/{total})...'**
+  String documentImportBackgroundNotification(int current, int total);
+
+  /// No description provided for @documentImportUnmappedColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'These source columns are not mapped and will be ignored:'**
+  String get documentImportUnmappedColumns;
+
+  /// No description provided for @accountsSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get accountsSwitchTitle;
+
+  /// No description provided for @accountsSwitchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch account'**
+  String get accountsSwitchAction;
+
+  /// No description provided for @accountsSwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between signed-in accounts'**
+  String get accountsSwitchSubtitle;
+
+  /// No description provided for @accountsAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account'**
+  String get accountsAddAction;
+
+  /// No description provided for @accountsActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get accountsActiveBadge;
+
+  /// No description provided for @accountsRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this account'**
+  String get accountsRemoveAction;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a 4-digit passcode to open the app'**
+  String get appLockSubtitle;
+
+  /// No description provided for @appLockEnterPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your passcode'**
+  String get appLockEnterPasscode;
+
+  /// No description provided for @appLockSetPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a 4-digit passcode'**
+  String get appLockSetPasscode;
+
+  /// No description provided for @appLockConfirmPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your passcode'**
+  String get appLockConfirmPasscode;
+
+  /// No description provided for @appLockCurrentPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current passcode'**
+  String get appLockCurrentPasscode;
+
+  /// No description provided for @appLockMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcodes do not match. Try again.'**
+  String get appLockMismatch;
+
+  /// No description provided for @appLockWrongPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect passcode. Try again.'**
+  String get appLockWrongPasscode;
+
+  /// No description provided for @appLockLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds}s.'**
+  String appLockLockedOut(int seconds);
+
+  /// No description provided for @appLockChangePasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Change passcode'**
+  String get appLockChangePasscode;
+
+  /// No description provided for @appLockAutoLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-lock'**
+  String get appLockAutoLockTitle;
+
+  /// No description provided for @appLockTimeoutImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediately'**
+  String get appLockTimeoutImmediate;
+
+  /// No description provided for @appLockTimeout1Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 1 minute'**
+  String get appLockTimeout1Min;
+
+  /// No description provided for @appLockTimeout5Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 5 minutes'**
+  String get appLockTimeout5Min;
+
+  /// No description provided for @appLockTimeout15Min.
+  ///
+  /// In en, this message translates to:
+  /// **'After 15 minutes'**
+  String get appLockTimeout15Min;
+
+  /// No description provided for @appLockLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get appLockLockNow;
+
+  /// No description provided for @appLockBiometricsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with fingerprint / Face ID'**
+  String get appLockBiometricsTitle;
+
+  /// No description provided for @appLockBiometricsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use device biometrics for faster unlock'**
+  String get appLockBiometricsSubtitle;
+
+  /// No description provided for @appLockBiometricsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate to unlock the app'**
+  String get appLockBiometricsReason;
+
+  /// No description provided for @appLockEnabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get appLockEnabledBadge;
+
+  /// No description provided for @appLockDisabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get appLockDisabledBadge;
+
+  /// No description provided for @activationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & Activation'**
+  String get activationTitle;
+
+  /// No description provided for @activationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your plan, usage limits, and license keys'**
+  String get activationSubtitle;
+
+  /// No description provided for @activationCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get activationCurrentPlan;
+
+  /// No description provided for @activationPlanFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get activationPlanFree;
+
+  /// No description provided for @activationPlanPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get activationPlanPro;
+
+  /// No description provided for @activationPlanEnterprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise'**
+  String get activationPlanEnterprise;
+
+  /// No description provided for @activationExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date}'**
+  String activationExpiresOn(String date);
+
+  /// No description provided for @activationLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime / No expiration'**
+  String get activationLifetime;
+
+  /// No description provided for @activationOfflineGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline grace mode active'**
+  String get activationOfflineGrace;
+
+  /// No description provided for @activationUsageLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limits'**
+  String get activationUsageLimits;
+
+  /// No description provided for @activationBookmarksQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get activationBookmarksQuota;
+
+  /// No description provided for @activationCollectionsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get activationCollectionsQuota;
+
+  /// No description provided for @activationDocumentsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get activationDocumentsQuota;
+
+  /// No description provided for @activationUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get activationUnlimited;
+
+  /// No description provided for @activationPaidFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Included features'**
+  String get activationPaidFeatures;
+
+  /// No description provided for @activationRedeemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate with license key'**
+  String get activationRedeemTitle;
+
+  /// No description provided for @activationRedeemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter license key (e.g. PRO-2026-DEMO)'**
+  String get activationRedeemHint;
+
+  /// No description provided for @activationRedeemButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activationRedeemButton;
+
+  /// No description provided for @activationRedeemSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan activated successfully!'**
+  String get activationRedeemSuccess;
+
+  /// No description provided for @activationRedeemInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or already used license key.'**
+  String get activationRedeemInvalid;
+
+  /// No description provided for @activationUpgradeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get activationUpgradeButton;
+
+  /// No description provided for @activationQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached the {limit} limit on your current plan. Upgrade to add more.'**
+  String activationQuotaExceeded(int limit);
+
+  /// No description provided for @activationRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get activationRefresh;
+
+  /// No description provided for @activationMultiAccountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan allows up to {limit} accounts. Upgrade to add more.'**
+  String activationMultiAccountLimit(int limit);
+
+  /// No description provided for @activationDeviceCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Code'**
+  String get activationDeviceCodeTitle;
+
+  /// No description provided for @activationDeviceCodeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this code to receive a single-device license key.'**
+  String get activationDeviceCodeSubtitle;
+
+  /// No description provided for @activationDeviceCodeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get activationDeviceCodeCopy;
+
+  /// No description provided for @activationDeviceCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Device code copied'**
+  String get activationDeviceCodeCopied;
+
+  /// No description provided for @activationAccountsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get activationAccountsQuota;
+
+  /// No description provided for @activationFeatureUnlimitedBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited bookmarks'**
+  String get activationFeatureUnlimitedBookmarks;
+
+  /// No description provided for @activationFeatureUnlimitedCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited collections'**
+  String get activationFeatureUnlimitedCollections;
+
+  /// No description provided for @activationFeatureDocumentExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Document export'**
+  String get activationFeatureDocumentExport;
+
+  /// No description provided for @activationFeatureCloudSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get activationFeatureCloudSync;
+
+  /// No description provided for @activationFeatureMultiAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited accounts'**
+  String get activationFeatureMultiAccount;
+
+  /// No description provided for @activationPasteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get activationPasteButton;
+
+  /// No description provided for @bookmarksPrintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Print bookmarks'**
+  String get bookmarksPrintAction;
+
+  /// No description provided for @bookmarksPrintEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks to print'**
+  String get bookmarksPrintEmpty;
 }
 
 class _AppLocalizationsDelegate

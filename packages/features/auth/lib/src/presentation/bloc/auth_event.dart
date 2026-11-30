@@ -35,3 +35,15 @@ final class AuthRegisterRequested extends AuthEvent {
 final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
+
+final class AuthSwitchAccountRequested extends AuthEvent {
+  const AuthSwitchAccountRequested(this.userId);
+
+  final String userId;
+}
+
+final class AuthSignOutAccountRequested extends AuthEvent {
+  const AuthSignOutAccountRequested(this.userId);
+
+  final String userId;
+}

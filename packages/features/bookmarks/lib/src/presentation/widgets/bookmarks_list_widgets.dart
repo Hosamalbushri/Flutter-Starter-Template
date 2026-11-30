@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../domain/entities/bookmark.dart';
 import '../../domain/services/bookmarks_sync_controller.dart';
@@ -16,6 +18,9 @@ import '../bookmarks_routes.dart';
 import 'bookmarks_import_sheet.dart';
 // fst:document:engine:end
 import 'bookmarks_list_master.dart';
+// fst:document:engine:start
+import 'bookmarks_print_helper.dart';
+// fst:document:engine:end
 
 class BookmarksListView extends StatefulWidget {
   const BookmarksListView({super.key});
@@ -79,54 +84,111 @@ class _BookmarksListViewState extends State<BookmarksListView> {
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      title: context.l10n.bookmarksAppBarTitle,
-      padding: EdgeInsets.zero,
-      actions: [
-        // fst:document:engine:start
-        IconButton(
-          icon: const Icon(Icons.file_upload_outlined),
-          tooltip: context.l10n.bookmarksImportAction,
-          onPressed: () => BookmarksImportSheet.show(
-            context,
-            onImportCompleted: _reload,
+    return BlocBuilder<BookmarksListBloc, BookmarksListState>(
+      buildWhen: (a, b) => a.syncStatus != b.syncStatus,
+      builder: (context, syncState) => AppScaffold(
+        appBar: AppTopBar(
+          title: context.l10n.bookmarksAppBarTitle,
+          centerTitle: false,
+          actions: [
+            if (syncState.syncStatus != BookmarksSyncStatus.idle)
+              _SyncStatusIcon(status: syncState.syncStatus),
+            BlocBuilder<BookmarksListBloc, BookmarksListState>(
+              buildWhen: (a, b) => a.sort != b.sort,
+              builder: (context, state) => _SortMenuButton(sort: state.sort),
+            ),
+            // fst:document:engine:start
+            QuotaActionGate(
+              quotaKey: QuotaKey.bookmarks,
+              limitReachedTitle: context.l10n.activationUsageLimits,
+              limitReachedMessage: context.l10n.activationQuotaExceeded(
+                EntitlementsScope.maybeOf(
+                      context,
+                    )?.quotaFor(QuotaKey.bookmarks).limit ??
+                    0,
+              ),
+              upgradeLabel: context.l10n.activationUpgradeButton,
+              cancelLabel: context.l10n.commonCancel,
+              onUpgradeTap: () => context.push<void>('/activation'),
+              onPressed: () => BookmarksImportSheet.show(
+                context,
+                onImportCompleted: _reload,
+              ),
+              builder: (context, gatedImport) => _BookmarksMoreMenu(
+                onImport: gatedImport,
+                onPrint: () => BookmarksPrintHelper.openPreview(
+                  context,
+                  bookmarks: context
+                      .read<BookmarksListBloc>()
+                      .state
+                      .visibleItems,
+                ),
+              ),
+            ),
+            // fst:document:engine:end
+          ],
+        ),
+        padding: EdgeInsets.zero,
+        floatingActionButton: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.sizeOf(context).width < AppBreakpoints.medium
+                ? 32 + MediaQuery.paddingOf(context).bottom
+                : 0,
+          ),
+          child: QuotaActionGate(
+            quotaKey: QuotaKey.bookmarks,
+            limitReachedTitle: context.l10n.activationUsageLimits,
+            limitReachedMessage: context.l10n.activationQuotaExceeded(
+              EntitlementsScope.maybeOf(
+                    context,
+                  )?.quotaFor(QuotaKey.bookmarks).limit ??
+                  0,
+            ),
+            upgradeLabel: context.l10n.activationUpgradeButton,
+            cancelLabel: context.l10n.commonCancel,
+            onUpgradeTap: () => context.push<void>('/activation'),
+            onPressed: _openNew,
+            builder: (context, gatedOnPressed) => FloatingActionButton(
+              // This action has no shared-element counterpart on the form route.
+              // Keeping a fixed Hero tag makes retained shell subtrees collide
+              // when more than one bookmarks branch is briefly mounted.
+              heroTag: null,
+              onPressed: gatedOnPressed,
+              tooltip: context.l10n.bookmarksAddTooltip,
+              child: const FaIcon(FontAwesomeIcons.plus),
+            ).animateScale(delay: 300.ms),
           ),
         ),
-        // fst:document:engine:end
-        BlocBuilder<BookmarksListBloc, BookmarksListState>(
-          buildWhen: (a, b) => a.syncStatus != b.syncStatus,
-          builder: (context, state) =>
-              _SyncStatusIcon(status: state.syncStatus),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                0,
+              ),
+              child: QuotaUsageBanner(
+                quotaKey: QuotaKey.bookmarks,
+                label: context.l10n.activationBookmarksQuota,
+                unlimitedLabel: context.l10n.activationUnlimited,
+                upgradeLabel: context.l10n.activationUpgradeButton,
+                onUpgradeTap: () => context.push<void>('/activation'),
+              ),
+            ),
+            Expanded(
+              child: BookmarksListMaster(
+                searchController: _searchController,
+                activeTab: _activeTab,
+                onSearchChanged: _onSearchChanged,
+                onClearSearch: _clearSearch,
+                onTabChanged: (tab) => setState(() => _activeTab = tab),
+                onReload: _reload,
+                onItemTap: _openDetail,
+              ),
+            ),
+          ],
         ),
-        BlocBuilder<BookmarksListBloc, BookmarksListState>(
-          buildWhen: (a, b) => a.sort != b.sort,
-          builder: (context, state) => _SortMenuButton(sort: state.sort),
-        ),
-      ],
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.sizeOf(context).width < AppBreakpoints.medium
-              ? 32 + MediaQuery.paddingOf(context).bottom
-              : 0,
-        ),
-        child: FloatingActionButton(
-          // This action has no shared-element counterpart on the form route.
-          // Keeping a fixed Hero tag makes retained shell subtrees collide
-          // when more than one bookmarks branch is briefly mounted.
-          heroTag: null,
-          onPressed: _openNew,
-          tooltip: context.l10n.bookmarksAddTooltip,
-          child: const FaIcon(FontAwesomeIcons.plus),
-        ).animateScale(delay: 300.ms),
-      ),
-      body: BookmarksListMaster(
-        searchController: _searchController,
-        activeTab: _activeTab,
-        onSearchChanged: _onSearchChanged,
-        onClearSearch: _clearSearch,
-        onTabChanged: (tab) => setState(() => _activeTab = tab),
-        onReload: _reload,
-        onItemTap: _openDetail,
       ),
     );
   }
@@ -297,3 +359,84 @@ class _SyncStatusIcon extends StatelessWidget {
     };
   }
 }
+
+// fst:document:engine:start
+enum _BookmarksMenuAction { importBookmarks, printBookmarks }
+
+class _BookmarksMoreMenu extends StatelessWidget {
+  const _BookmarksMoreMenu({
+    required this.onImport,
+    required this.onPrint,
+  });
+
+  final VoidCallback onImport;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final l10n = context.l10n;
+
+    return PopupMenuButton<_BookmarksMenuAction>(
+      key: const ValueKey('bookmarksMoreActions'),
+      padding: EdgeInsets.zero,
+      tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+      color: colorScheme.surface,
+      elevation: AppElevation.lg,
+      shadowColor: colorScheme.shadow.withValues(alpha: 0.18),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      offset: const Offset(0, AppSpacing.sm),
+      position: PopupMenuPosition.under,
+      onSelected: (action) {
+        switch (action) {
+          case _BookmarksMenuAction.importBookmarks:
+            onImport();
+          case _BookmarksMenuAction.printBookmarks:
+            onPrint();
+        }
+      },
+      icon: FaIcon(
+        FontAwesomeIcons.ellipsisVertical,
+        size: AppIconSize.sm,
+        color: colorScheme.onSurface,
+      ),
+      itemBuilder: (context) => [
+        PopupMenuItem<_BookmarksMenuAction>(
+          value: _BookmarksMenuAction.importBookmarks,
+          child: Row(
+            children: [
+              Icon(
+                Icons.file_upload_outlined,
+                size: AppIconSize.sm,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(child: Text(l10n.bookmarksImportAction)),
+            ],
+          ),
+        ),
+        PopupMenuItem<_BookmarksMenuAction>(
+          key: const ValueKey('bookmarksPrintAction'),
+          value: _BookmarksMenuAction.printBookmarks,
+          child: Row(
+            children: [
+              Icon(
+                Icons.print_outlined,
+                size: AppIconSize.sm,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(child: Text(l10n.bookmarksPrintAction)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// fst:document:engine:end

@@ -1,18 +1,22 @@
 import '../csv/csv_export_adapter.dart';
 import '../csv/csv_import_adapter.dart';
+import '../csv/csv_streaming_import_adapter.dart';
 import '../export/export_adapter.dart';
 import '../failure/document_failure.dart';
 import '../import/document_import_delegate.dart';
 import '../import/import_adapter.dart';
 import '../json/json_export_adapter.dart';
 import '../json/json_import_adapter.dart';
+import '../json/json_streaming_import_adapter.dart';
 import '../pdf/pdf_report_renderer.dart';
 import '../print/print_adapter.dart';
 import '../print/thermal/thermal_report_adapter.dart';
 import '../report/csv_report_renderer.dart';
 import '../report/report_renderer.dart';
+import '../streaming/streaming_import_adapter.dart';
 import '../xlsx/xlsx_export_adapter.dart';
 import '../xlsx/xlsx_import_adapter.dart';
+import '../xlsx/xlsx_streaming_import_adapter.dart';
 
 /// Central registry managing available format adapters and renderers.
 class DocumentFormatRegistry {
@@ -27,6 +31,9 @@ class DocumentFormatRegistry {
     registry.registerExportAdapter(const JsonExportAdapter());
     registry.registerImportAdapter(const XlsxImportAdapter());
     registry.registerExportAdapter(const XlsxExportAdapter());
+    registry.registerStreamingImportAdapter(const CsvStreamingImportAdapter());
+    registry.registerStreamingImportAdapter(const JsonStreamingImportAdapter());
+    registry.registerStreamingImportAdapter(const XlsxStreamingImportAdapter());
     registry.registerReportRenderer(const CsvReportRenderer());
     registry.registerReportRenderer(const PdfReportRenderer());
     registry.registerPrintAdapter(ThermalReportAdapter());
@@ -34,10 +41,34 @@ class DocumentFormatRegistry {
   }
 
   final Map<String, ImportAdapter> _importAdapters = {};
+  final Map<String, StreamingImportAdapter> _streamingImportAdapters = {};
   final Map<String, ExportAdapter> _exportAdapters = {};
   final Map<String, ReportRenderer> _reportRenderers = {};
   final Map<String, DocumentPrintAdapter> _printAdapters = {};
   final Map<String, DocumentImportDelegate> _importDelegates = {};
+
+  /// Registers a streaming import adapter.
+  void registerStreamingImportAdapter(StreamingImportAdapter adapter) {
+    _streamingImportAdapters[adapter.formatId.toLowerCase()] = adapter;
+  }
+
+  /// Finds a streaming import adapter.
+  StreamingImportAdapter getStreamingImportAdapter(String formatOrExtension) {
+    final clean = formatOrExtension.toLowerCase().replaceFirst('.', '');
+    final direct = _streamingImportAdapters[clean];
+    if (direct != null) return direct;
+    throw DocumentFormatNotSupportedFailure(
+      formatOrExtension,
+      'No streaming import adapter registered for "$formatOrExtension". Available: ${_streamingImportAdapters.keys.join(", ")}',
+    );
+  }
+
+  /// Whether streaming is supported for format.
+  bool isStreamingSupported(String formatOrExtension) {
+    final clean = formatOrExtension.toLowerCase().replaceFirst('.', '');
+    final adapter = _streamingImportAdapters[clean];
+    return adapter != null && adapter.isFullyStreaming;
+  }
 
   /// Registers an import adapter.
   void registerImportAdapter(ImportAdapter adapter) {

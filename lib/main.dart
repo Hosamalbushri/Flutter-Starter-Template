@@ -27,6 +27,10 @@ Future<void> main() async {
     // across uninstalls) before session restore reads secure storage.
     await getIt<KeychainResetOnReinstall>().run();
 
+    // Load App Lock state before rendering so cold-start lock engages
+    // immediately when enabled.
+    await getIt<AppLockStore>().load();
+
     // Local notifications are not a Firebase service — always initialise.
     await getIt<NotificationsService>().init();
 

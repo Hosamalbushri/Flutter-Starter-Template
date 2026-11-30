@@ -14,6 +14,7 @@ enum ValidationErrorCode {
   missingRequired,
   invalidType,
   duplicateValue,
+  mappingConflict,
   outOfRange,
   customRuleFailed,
   unknownColumn,

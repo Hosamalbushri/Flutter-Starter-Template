@@ -11,8 +11,10 @@ dependencies:
   architecture: ^0.1.0
   meta: ^1.16.0
   csv: ^8.0.0
+  archive: ^4.5.1
   excel_plus: ^2.29.0
   pdf: ^3.13.1
+  xml: ^7.0.1
 
 dev_dependencies:
   test: ^1.25.0

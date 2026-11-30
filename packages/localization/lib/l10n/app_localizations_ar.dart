@@ -933,6 +933,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentImportValidateButton => 'التحقق من البيانات';
 
   @override
+  String get documentImportGuidedWizardButton => 'استيراد متدفق موجّه';
+
+  @override
+  String get documentImportStreamingWorkerLabel => 'معالج الاستيراد المتدفق';
+
+  @override
+  String get documentImportLegacyWorkerLabel => 'استيراد في الذاكرة';
+
+  @override
   String get documentImportCommitButton => 'تأكيد الاستيراد';
 
   @override
@@ -1172,4 +1181,356 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentSaveFailure => 'تعذر حفظ الملف المُصدّر.';
+
+  @override
+  String get documentImportWizardTitle => 'معالج الاستيراد الإرشادي';
+
+  @override
+  String get documentImportGuideTitle => 'دليل الاستيراد وشرح الحقول';
+
+  @override
+  String get documentImportHowItWorks => 'كيفية عمل الاستيراد';
+
+  @override
+  String get documentImportStep1Title => '١. تجهيز الملف';
+
+  @override
+  String get documentImportStep1Desc =>
+      'استخدم ملفات CSV أو XLSX أو JSON بترميز UTF-8. الحد الأقصى لحجم الملف هو 10 ميجابايت (حتى 100,000 سجل).';
+
+  @override
+  String get documentImportStep2Title => '٢. مطابقة الأعمدة تلقائياً';
+
+  @override
+  String get documentImportStep2Desc =>
+      'يتعرف النظام تلقائياً على رؤوس الأعمدة المكتوبة بالعربية أو الإنجليزية ويطابقها مع حقول النظام.';
+
+  @override
+  String get documentImportStep3Title => '٣. المعاينة وسياسة التكرار';
+
+  @override
+  String get documentImportStep3Desc =>
+      'عاين عينة من السجلات وتحقق من الحقول الإلزامية وحدد سياسة التعامل مع التكرار (تخطي، تحديث، أو إنشاء جديد).';
+
+  @override
+  String get documentImportStep4Title => '٤. استيراد في الخلفية دون تعطيل';
+
+  @override
+  String get documentImportStep4Desc =>
+      'يتم الاستيراد بسلاسة في الخلفية، ويمكنك مغادرة هذا المعالج أو التنقل بين الصفحات بحرية دون توقف.';
+
+  @override
+  String get documentImportSupportedFields => 'الحقول المدعومة ومخطط البيانات';
+
+  @override
+  String get documentImportRequiredBadge => 'إلزامي';
+
+  @override
+  String get documentImportOptionalBadge => 'اختياري';
+
+  @override
+  String get documentImportUniqueBadge => 'فريد';
+
+  @override
+  String documentImportFieldType(String type) {
+    return 'النوع: $type';
+  }
+
+  @override
+  String documentImportAliases(String aliases) {
+    return 'الرؤوس المقبولة: $aliases';
+  }
+
+  @override
+  String documentImportExample(String example) {
+    return 'مثال: $example';
+  }
+
+  @override
+  String get documentImportSampleCsvButton => 'نسخ / استعراض نموذج CSV';
+
+  @override
+  String get documentImportSampleCsvCopied =>
+      'تم نسخ نموذج ملف CSV إلى الحافظة';
+
+  @override
+  String get documentImportContinueBackground => 'متابعة في الخلفية';
+
+  @override
+  String get documentImportOperationsCenterTitle => 'مركز عمليات الاستيراد';
+
+  @override
+  String get documentImportActiveJobs => 'العمليات الجارية';
+
+  @override
+  String get documentImportJobHistory => 'سجل العمليات السابقة';
+
+  @override
+  String get documentImportNoActiveJobs =>
+      'لا توجد عمليات استيراد جارية حالياً.';
+
+  @override
+  String get documentImportNoJobHistory => 'لم يتم تسجيل أي عمليات سابقة بعد.';
+
+  @override
+  String get documentImportClearHistory => 'مسح السجل';
+
+  @override
+  String get documentImportRetryButton => 'إعادة المحاولة';
+
+  @override
+  String get documentImportCancelButton => 'إلغاء العملية';
+
+  @override
+  String get documentImportStatusPending => 'قيد الانتظار';
+
+  @override
+  String get documentImportStatusValidating => 'جاري الفحص';
+
+  @override
+  String get documentImportStatusRunning => 'جاري المعالجة';
+
+  @override
+  String get documentImportStatusCompleted => 'مكتملة';
+
+  @override
+  String get documentImportStatusFailed => 'فشلت';
+
+  @override
+  String get documentImportStatusCancelled => 'ملغاة';
+
+  @override
+  String get documentImportColumnMappingTitle => 'مطابقة الأعمدة';
+
+  @override
+  String get documentImportSourceColumn => 'عمود الملف';
+
+  @override
+  String get documentImportTargetColumn => 'حقل النظام';
+
+  @override
+  String get documentImportIgnoreColumn => 'تجاهل (عدم الاستيراد)';
+
+  @override
+  String documentImportRequiredMissingWarning(String field) {
+    return 'تنبيه: الحقل الإلزامي \"$field\" لم تتم مطابقته مع أي عمود.';
+  }
+
+  @override
+  String documentImportDuplicateTargetWarning(String field) {
+    return 'لا يمكن مطابقة الحقل \"$field\" مع أكثر من عمود في الملف.';
+  }
+
+  @override
+  String documentImportBackgroundNotification(int current, int total) {
+    return 'جاري الاستيراد في الخلفية ($current/$total)...';
+  }
+
+  @override
+  String get documentImportUnmappedColumns =>
+      'أعمدة الملف التالية غير مطابقة وسيتم تجاهلها:';
+
+  @override
+  String get accountsSwitchTitle => 'الحسابات';
+
+  @override
+  String get accountsSwitchAction => 'تبديل الحساب';
+
+  @override
+  String get accountsSwitchSubtitle => 'التنقل بين الحسابات المسجلة';
+
+  @override
+  String get accountsAddAction => 'إضافة حساب آخر';
+
+  @override
+  String get accountsActiveBadge => 'نشط';
+
+  @override
+  String get accountsRemoveAction => 'تسجيل الخروج من هذا الحساب';
+
+  @override
+  String get appLockTitle => 'قفل التطبيق';
+
+  @override
+  String get appLockSubtitle => 'طلب رمز مرور من 4 أرقام لفتح التطبيق';
+
+  @override
+  String get appLockEnterPasscode => 'أدخل رمز المرور';
+
+  @override
+  String get appLockSetPasscode => 'تعيين رمز مرور من 4 أرقام';
+
+  @override
+  String get appLockConfirmPasscode => 'تأكيد رمز المرور';
+
+  @override
+  String get appLockCurrentPasscode => 'أدخل رمز المرور الحالي';
+
+  @override
+  String get appLockMismatch => 'رمزا المرور غير متطابقين، حاول مجدداً.';
+
+  @override
+  String get appLockWrongPasscode => 'رمز المرور غير صحيح، حاول مجدداً.';
+
+  @override
+  String appLockLockedOut(int seconds) {
+    return 'محاولات كثيرة خاطئة. حاول بعد $seconds ثانية.';
+  }
+
+  @override
+  String get appLockChangePasscode => 'تغيير رمز المرور';
+
+  @override
+  String get appLockAutoLockTitle => 'القفل التلقائي';
+
+  @override
+  String get appLockTimeoutImmediate => 'فوراً';
+
+  @override
+  String get appLockTimeout1Min => 'بعد دقيقة واحدة';
+
+  @override
+  String get appLockTimeout5Min => 'بعد 5 دقائق';
+
+  @override
+  String get appLockTimeout15Min => 'بعد 15 دقيقة';
+
+  @override
+  String get appLockLockNow => 'قفل الآن';
+
+  @override
+  String get appLockBiometricsTitle => 'الفتح بالبصمة / الوجه';
+
+  @override
+  String get appLockBiometricsSubtitle =>
+      'استخدم البصمة الحيوية لفتح التطبيق بسرعة';
+
+  @override
+  String get appLockBiometricsReason => 'تحقق من هويتك لفتح التطبيق';
+
+  @override
+  String get appLockEnabledBadge => 'مفعّل';
+
+  @override
+  String get appLockDisabledBadge => 'معطّل';
+
+  @override
+  String get activationTitle => 'الاشتراك والتفعيل';
+
+  @override
+  String get activationSubtitle =>
+      'إدارة الباقة، حدود الاستخدام، ومفاتيح التفعيل';
+
+  @override
+  String get activationCurrentPlan => 'الباقة الحالية';
+
+  @override
+  String get activationPlanFree => 'مجانية';
+
+  @override
+  String get activationPlanPro => 'احترافية (Pro)';
+
+  @override
+  String get activationPlanEnterprise => 'مؤسسات (Enterprise)';
+
+  @override
+  String activationExpiresOn(String date) {
+    return 'تنتهي في $date';
+  }
+
+  @override
+  String get activationLifetime => 'مدى الحياة / بدون انتهاء';
+
+  @override
+  String get activationOfflineGrace => 'وضع السماح بدون إنترنت مفعّل';
+
+  @override
+  String get activationUsageLimits => 'حدود الاستخدام';
+
+  @override
+  String get activationBookmarksQuota => 'الإشارات المرجعية';
+
+  @override
+  String get activationCollectionsQuota => 'المجموعات';
+
+  @override
+  String get activationDocumentsQuota => 'المستندات';
+
+  @override
+  String get activationUnlimited => 'غير محدود';
+
+  @override
+  String get activationPaidFeatures => 'الميزات المشمولة';
+
+  @override
+  String get activationRedeemTitle => 'التفعيل باستخدام مفتاح رخصة';
+
+  @override
+  String get activationRedeemHint => 'أدخل مفتاح التفعيل (مثال: PRO-2026-DEMO)';
+
+  @override
+  String get activationRedeemButton => 'تفعيل';
+
+  @override
+  String get activationRedeemSuccess => 'تم تفعيل الباقة بنجاح!';
+
+  @override
+  String get activationRedeemInvalid =>
+      'مفتاح التفعيل غير صالح أو مستخدم مسبقاً.';
+
+  @override
+  String get activationUpgradeButton => 'ترقية';
+
+  @override
+  String activationQuotaExceeded(int limit) {
+    return 'لقد وصلت إلى الحد الأقصى ($limit) في باقتك الحالية. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationRefresh => 'تحديث الحالة';
+
+  @override
+  String activationMultiAccountLimit(int limit) {
+    return 'تسمح الباقة المجانية بحد أقصى $limit حسابات. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationDeviceCodeTitle => 'كود الجهاز';
+
+  @override
+  String get activationDeviceCodeSubtitle =>
+      'أرسل هذا الكود للحصول على رمز تفعيل خاص بهذا الجهاز فقط.';
+
+  @override
+  String get activationDeviceCodeCopy => 'نسخ';
+
+  @override
+  String get activationDeviceCodeCopied => 'تم نسخ كود الجهاز';
+
+  @override
+  String get activationAccountsQuota => 'الحسابات';
+
+  @override
+  String get activationFeatureUnlimitedBookmarks => 'إشارات مرجعية غير محدودة';
+
+  @override
+  String get activationFeatureUnlimitedCollections => 'مجموعات غير محدودة';
+
+  @override
+  String get activationFeatureDocumentExport => 'تصدير المستندات';
+
+  @override
+  String get activationFeatureCloudSync => 'المزامنة السحابية';
+
+  @override
+  String get activationFeatureMultiAccount => 'تعدد حسابات غير محدود';
+
+  @override
+  String get activationPasteButton => 'لصق';
+
+  @override
+  String get bookmarksPrintAction => 'طباعة الإشارات المرجعية';
+
+  @override
+  String get bookmarksPrintEmpty => 'لا توجد إشارات مرجعية للطباعة';
 }

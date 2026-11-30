@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../auth_routes.dart';
 import '../bloc/auth_bloc.dart';
@@ -13,7 +14,9 @@ import '../bloc/auth_state.dart';
 final _emailPattern = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.isAddAccount = false});
+
+  final bool isAddAccount;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -54,157 +57,100 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String _localizeFailure(Failure failure) => switch (failure) {
     InvalidCredentialsFailure() => context.l10n.errorInvalidCredentials,
+    FeatureLockedFailure() => context.l10n.activationMultiAccountLimit(
+      EntitlementsGuard.freeMaxAccounts,
+    ),
     _ => context.l10n.errorUnknown,
   };
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return Scaffold(
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    final screen = Scaffold(
       backgroundColor: colorScheme.surface,
+      appBar: AppTopBar(
+        title: context.l10n.appTitle,
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: _goBack,
+          icon: FaIcon(
+            isRtl
+                ? FontAwesomeIcons.chevronRight
+                : FontAwesomeIcons.chevronLeft,
+            size: AppIconSize.sm,
+          ),
+        ),
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            _RegisterTopBar(onBackPressed: _goBack),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isCompact = constraints.maxWidth < 420;
-                  final topPadding = isCompact
-                      ? AppSpacing.xxxl
-                      : AppSpacing.xxxxl;
-                  const bottomPadding = AppSpacing.xxxl;
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
-                      topPadding,
-                      AppSpacing.xl,
-                      bottomPadding,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight:
-                            constraints.maxHeight - topPadding - bottomPadding,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 400),
-                          child: BlocBuilder<AuthBloc, AuthState>(
-                            builder: (context, state) {
-                              final isSubmitting = state is AuthSubmitting;
-                              final errorMessage = state is AuthFailure
-                                  ? _localizeFailure(state.failure)
-                                  : null;
-                              return Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _RegisterIntro(
-                                    isCompact: isCompact,
-                                  ).animateSlideDown(),
-                                  const SizedBox(height: AppSpacing.xxxl),
-                                  _RegisterFormCard(
-                                    formKey: _formKey,
-                                    emailController: _emailController,
-                                    passwordController: _passwordController,
-                                    obscurePassword: _obscurePassword,
-                                    isSubmitting: isSubmitting,
-                                    errorMessage: errorMessage,
-                                    onTogglePassword: () => setState(
-                                      () =>
-                                          _obscurePassword = !_obscurePassword,
-                                    ),
-                                    onSubmit: _submit,
-                                  ).animateSlideUp(delay: 100.ms),
-                                  const SizedBox(height: AppSpacing.xxxl),
-                                  _LoginPrompt(
-                                    isSubmitting: isSubmitting,
-                                  ).animateSlideUp(delay: 200.ms),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 420;
+            final verticalPadding = isCompact ? AppSpacing.xl : AppSpacing.xxxl;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: verticalPadding,
               ),
-            ),
-          ],
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - (verticalPadding * 2),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: BlocBuilder<AuthBloc, AuthState>(
+                      builder: (context, state) {
+                        final isSubmitting = state is AuthSubmitting;
+                        final errorMessage = state is AuthFailure
+                            ? _localizeFailure(state.failure)
+                            : null;
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _RegisterIntro(
+                              isCompact: isCompact,
+                            ).animateSlideDown(),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _RegisterFormCard(
+                              formKey: _formKey,
+                              emailController: _emailController,
+                              passwordController: _passwordController,
+                              obscurePassword: _obscurePassword,
+                              isSubmitting: isSubmitting,
+                              errorMessage: errorMessage,
+                              onTogglePassword: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              onSubmit: _submit,
+                            ).animateSlideUp(delay: 100.ms),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _LoginPrompt(
+                              isSubmitting: isSubmitting,
+                            ).animateSlideUp(delay: 200.ms),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
-  }
-}
-
-class _RegisterTopBar extends StatelessWidget {
-  const _RegisterTopBar({required this.onBackPressed});
-
-  final VoidCallback onBackPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.28),
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(
-              alpha: context.isDark ? 0.22 : 0.04,
-            ),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: SizedBox(
-        height: 64,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: onBackPressed,
-                  icon: FaIcon(
-                    isRtl
-                        ? FontAwesomeIcons.arrowRight
-                        : FontAwesomeIcons.arrowLeft,
-                    size: 24,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xxxl,
-                ),
-                child: Text(
-                  context.l10n.appTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.headlineMedium?.copyWith(
-                    color: colorScheme.primary,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    if (!widget.isAddAccount) return screen;
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (prev, curr) =>
+          prev is AuthSubmitting && curr is AuthAuthenticated,
+      listener: (context, _) {
+        context.go('/');
+      },
+      child: screen,
     );
   }
 }
@@ -217,37 +163,50 @@ class _RegisterIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Image.asset(
-            'assets/icons/logo.png',
-            package: 'feature_auth',
-            width: 80,
-            height: 80,
-            excludeFromSemantics: true,
+        Container(
+          width: 76,
+          height: 76,
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colorScheme.primary.withValues(alpha: isDark ? 0.18 : 0.10),
+            border: Border.all(
+              color: colorScheme.primary.withValues(alpha: 0.24),
+              width: AppBorderWidth.hairline,
+            ),
+          ),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/icons/logo.png',
+              package: 'app_ui',
+              width: 60,
+              height: 60,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xxl),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           context.l10n.registerHeadline,
           textAlign: TextAlign.center,
-          style: context.textTheme.headlineLarge?.copyWith(
+          style: context.textTheme.headlineMedium?.copyWith(
             color: colorScheme.onSurface,
-            fontSize: isCompact ? 28 : 32,
+            fontSize: isCompact ? 26 : 30,
             fontWeight: FontWeight.w700,
-            height: isCompact ? 34 / 28 : 40 / 32,
+            letterSpacing: -0.3,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           context.l10n.registerSubtitle,
           textAlign: TextAlign.center,
-          style: context.textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-            fontSize: 16,
-            height: 24 / 16,
+          style: context.textTheme.bodyMedium?.copyWith(
+            color: context.semanticColors.mutedForeground,
           ),
         ),
       ],
@@ -279,137 +238,118 @@ class _RegisterFormCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return DecoratedBox(
+    final isDark = context.isDark;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        color: isDark
+            ? colorScheme.surfaceContainerLow
+            : colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.36),
+          color: colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.36 : 0.6,
+          ),
+          width: AppBorderWidth.hairline,
         ),
         boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(
-              alpha: context.isDark ? 0.28 : 0.05,
+          if (!isDark)
+            BoxShadow(
+              color: colorScheme.shadow.withValues(alpha: 0.04),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
             ),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxxl),
-        child: Form(
-          key: formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _RegisterTextField(
-                controller: emailController,
-                label: context.l10n.registerEmailLabel,
-                hint: context.l10n.registerEmailHint,
-                icon: FontAwesomeIcons.envelope,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [
-                  AutofillHints.newUsername,
-                  AutofillHints.email,
-                ],
-                validator: (value) {
-                  final email = value?.trim() ?? '';
-                  if (email.isEmpty) {
-                    return context.l10n.fieldRequired;
-                  }
-                  if (!_emailPattern.hasMatch(email)) {
-                    return context.l10n.registerInvalidEmail;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              _RegisterTextField(
-                controller: passwordController,
-                label: context.l10n.registerPasswordLabel,
-                hint: context.l10n.registerPasswordHint,
-                icon: FontAwesomeIcons.lock,
-                obscureText: obscurePassword,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.newPassword],
-                onSubmitted: (_) => onSubmit(),
-                suffix: IconButton(
-                  tooltip: obscurePassword
-                      ? context.l10n.registerShowPassword
-                      : context.l10n.registerHidePassword,
-                  onPressed: onTogglePassword,
-                  icon: FaIcon(
-                    obscurePassword
-                        ? FontAwesomeIcons.eyeSlash
-                        : FontAwesomeIcons.eye,
-                    size: 18,
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return context.l10n.fieldRequired;
-                  }
-                  if (value.length < 8) {
-                    return context.l10n.registerPasswordMinLengthError;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                context.l10n.registerPasswordHelp,
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                  height: 20 / 14,
-                ),
-              ),
-              if (errorMessage != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  errorMessage!,
-                  style: TextStyle(color: colorScheme.error),
-                  textAlign: TextAlign.center,
-                ).animateShake(),
+      child: Form(
+        key: formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _RegisterTextField(
+              controller: emailController,
+              label: context.l10n.registerEmailLabel,
+              hint: context.l10n.registerEmailHint,
+              icon: FontAwesomeIcons.envelope,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [
+                AutofillHints.newUsername,
+                AutofillHints.email,
               ],
-              const SizedBox(height: AppSpacing.xxxl),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: FilledButton(
-                  onPressed: isSubmitting ? null : onSubmit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colorScheme.primaryContainer,
-                    foregroundColor: colorScheme.onPrimary,
-                    disabledBackgroundColor: colorScheme.primaryContainer
-                        .withValues(alpha: 0.62),
-                    disabledForegroundColor: colorScheme.onPrimary.withValues(
-                      alpha: 0.82,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.sm,
-                    ),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: isSubmitting
-                      ? SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: colorScheme.onPrimary,
-                          ),
-                        )
-                      : Text(context.l10n.registerSubmit),
+              validator: (value) {
+                final email = value?.trim() ?? '';
+                if (email.isEmpty) {
+                  return context.l10n.fieldRequired;
+                }
+                if (!_emailPattern.hasMatch(email)) {
+                  return context.l10n.registerInvalidEmail;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _RegisterTextField(
+              controller: passwordController,
+              label: context.l10n.registerPasswordLabel,
+              hint: context.l10n.registerPasswordHint,
+              icon: FontAwesomeIcons.lock,
+              obscureText: obscurePassword,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              onSubmitted: (_) => onSubmit(),
+              suffix: IconButton(
+                tooltip: obscurePassword
+                    ? context.l10n.registerShowPassword
+                    : context.l10n.registerHidePassword,
+                onPressed: onTogglePassword,
+                icon: FaIcon(
+                  obscurePassword
+                      ? FontAwesomeIcons.eyeSlash
+                      : FontAwesomeIcons.eye,
+                  size: 16,
                 ),
               ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return context.l10n.fieldRequired;
+                }
+                if (value.length < 8) {
+                  return context.l10n.registerPasswordMinLengthError;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: Text(
+                context.l10n.registerPasswordHelp,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.semanticColors.mutedForeground,
+                ),
+              ),
+            ),
+            if (errorMessage != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                errorMessage!,
+                style: TextStyle(
+                  color: colorScheme.error,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ).animateShake(),
             ],
-          ),
+            const SizedBox(height: AppSpacing.xl),
+            AppButton(
+              label: context.l10n.registerSubmit,
+              onPressed: onSubmit,
+              isLoading: isSubmitting,
+              expand: true,
+            ),
+          ],
         ),
       ),
     );
@@ -446,7 +386,9 @@ class _RegisterTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final iconColor = colorScheme.outline;
+    final isDark = context.isDark;
+    final iconColor = colorScheme.onSurfaceVariant;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -454,10 +396,9 @@ class _RegisterTextField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           child: Text(
             label,
-            style: context.textTheme.labelLarge?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-              height: 20 / 14,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -472,47 +413,45 @@ class _RegisterTextField extends StatelessWidget {
           onFieldSubmitted: onSubmitted,
           style: context.textTheme.bodyLarge?.copyWith(
             color: colorScheme.onSurface,
-            fontSize: 16,
-            height: 24 / 16,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: context.textTheme.bodyLarge?.copyWith(
-              color: iconColor,
-              fontSize: 16,
-              height: 24 / 16,
+            hintStyle: context.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.outline,
             ),
             prefixIcon: Center(
               widthFactor: 1,
-              child: FaIcon(icon, color: iconColor, size: 20),
+              child: FaIcon(icon, color: iconColor, size: 16),
             ),
             suffixIcon: suffix,
             filled: true,
-            fillColor: colorScheme.surfaceContainerLow,
+            fillColor: isDark
+                ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.45)
+                : colorScheme.surfaceContainerLow,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
+              horizontal: AppSpacing.md,
               vertical: AppSpacing.md,
             ),
             constraints: const BoxConstraints(minHeight: 48),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              borderSide: BorderSide(color: colorScheme.primary, width: 2),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: colorScheme.error),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              borderSide: BorderSide(color: colorScheme.error, width: 2),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: colorScheme.error, width: 1.5),
             ),
           ),
         ),
@@ -535,7 +474,7 @@ class _LoginPrompt extends StatelessWidget {
         Text(
           context.l10n.registerLoginPrompt,
           style: context.textTheme.bodyMedium?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
+            color: context.semanticColors.mutedForeground,
           ),
         ),
         TextButton(

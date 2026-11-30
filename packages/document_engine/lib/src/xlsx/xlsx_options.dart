@@ -7,6 +7,9 @@ class XlsxImportOptions {
     this.sheetName,
     this.skipEmptyRows = true,
     this.trimText = true,
+    this.maxUncompressedBytes = 128 * 1024 * 1024,
+    this.maxSharedStringCharacters = 16 * 1024 * 1024,
+    this.maxSharedStringCount = 500000,
   });
 
   /// Specific sheet name to read data from.
@@ -18,6 +21,15 @@ class XlsxImportOptions {
 
   /// Whether to trim whitespace from text cells.
   final bool trimText;
+
+  /// Maximum total expanded ZIP content accepted from an XLSX workbook.
+  final int maxUncompressedBytes;
+
+  /// Memory budget for decoded shared strings in the streaming XLSX reader.
+  final int maxSharedStringCharacters;
+
+  /// Maximum shared string entries retained for XLSX cell lookup.
+  final int maxSharedStringCount;
 }
 
 /// Configuration options for Excel (.xlsx) document export.

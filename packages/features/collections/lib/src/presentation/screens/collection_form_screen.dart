@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../locator.dart';
@@ -73,7 +74,10 @@ class _CollectionFormViewState extends State<_CollectionFormView> {
     return BlocConsumer<CollectionFormCubit, CollectionFormState>(
       listener: (context, state) {
         _hydrateFrom(state);
-        if (state.saved) Navigator.of(context).pop();
+        if (state.saved) {
+          getIt<ActivityNotifier>().notifyActivityOccurred();
+          Navigator.of(context).pop(true);
+        }
         if (state.failure != null) {
           final message = state.failure!.message.isNotEmpty
               ? state.failure!.message

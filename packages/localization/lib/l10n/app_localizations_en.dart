@@ -894,6 +894,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentImportValidateButton => 'Validate Dataset';
 
   @override
+  String get documentImportGuidedWizardButton => 'Guided streaming import';
+
+  @override
+  String get documentImportStreamingWorkerLabel => 'Streaming worker';
+
+  @override
+  String get documentImportLegacyWorkerLabel => 'In-memory import';
+
+  @override
   String get documentImportCommitButton => 'Commit Import';
 
   @override
@@ -1133,4 +1142,354 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentSaveFailure => 'The exported file could not be saved.';
+
+  @override
+  String get documentImportWizardTitle => 'Guided Import Wizard';
+
+  @override
+  String get documentImportGuideTitle => 'Import Guide & Field Reference';
+
+  @override
+  String get documentImportHowItWorks => 'How Import Works';
+
+  @override
+  String get documentImportStep1Title => '1. File Preparation';
+
+  @override
+  String get documentImportStep1Desc =>
+      'Use CSV, XLSX, or JSON files encoded in UTF-8. Maximum file size is 10 MB (up to 100,000 records).';
+
+  @override
+  String get documentImportStep2Title => '2. Automatic Field Mapping';
+
+  @override
+  String get documentImportStep2Desc =>
+      'Column headers in Arabic or English are automatically recognized and matched with system fields.';
+
+  @override
+  String get documentImportStep3Title => '3. Data Preview & Policy';
+
+  @override
+  String get documentImportStep3Desc =>
+      'Preview sample rows, verify required fields, and select how to resolve duplicates (skip, update, or create).';
+
+  @override
+  String get documentImportStep4Title => '4. Non-Blocking Background Execution';
+
+  @override
+  String get documentImportStep4Desc =>
+      'Import runs smoothly in the background. You can leave this wizard or navigate between screens without aborting.';
+
+  @override
+  String get documentImportSupportedFields => 'Supported Fields & Schema';
+
+  @override
+  String get documentImportRequiredBadge => 'Required';
+
+  @override
+  String get documentImportOptionalBadge => 'Optional';
+
+  @override
+  String get documentImportUniqueBadge => 'Unique';
+
+  @override
+  String documentImportFieldType(String type) {
+    return 'Type: $type';
+  }
+
+  @override
+  String documentImportAliases(String aliases) {
+    return 'Accepted Headers: $aliases';
+  }
+
+  @override
+  String documentImportExample(String example) {
+    return 'Example: $example';
+  }
+
+  @override
+  String get documentImportSampleCsvButton => 'Download / Copy Sample CSV';
+
+  @override
+  String get documentImportSampleCsvCopied =>
+      'Sample CSV template copied to clipboard';
+
+  @override
+  String get documentImportContinueBackground => 'Continue in Background';
+
+  @override
+  String get documentImportOperationsCenterTitle => 'Import Operations Center';
+
+  @override
+  String get documentImportActiveJobs => 'Active Jobs';
+
+  @override
+  String get documentImportJobHistory => 'Job History';
+
+  @override
+  String get documentImportNoActiveJobs => 'No active background import jobs.';
+
+  @override
+  String get documentImportNoJobHistory => 'No import history recorded yet.';
+
+  @override
+  String get documentImportClearHistory => 'Clear History';
+
+  @override
+  String get documentImportRetryButton => 'Retry Import';
+
+  @override
+  String get documentImportCancelButton => 'Cancel Job';
+
+  @override
+  String get documentImportStatusPending => 'Pending';
+
+  @override
+  String get documentImportStatusValidating => 'Validating';
+
+  @override
+  String get documentImportStatusRunning => 'Running';
+
+  @override
+  String get documentImportStatusCompleted => 'Completed';
+
+  @override
+  String get documentImportStatusFailed => 'Failed';
+
+  @override
+  String get documentImportStatusCancelled => 'Cancelled';
+
+  @override
+  String get documentImportColumnMappingTitle => 'Column Mapping';
+
+  @override
+  String get documentImportSourceColumn => 'Source Column';
+
+  @override
+  String get documentImportTargetColumn => 'Target Field';
+
+  @override
+  String get documentImportIgnoreColumn => 'Ignore (Do not import)';
+
+  @override
+  String documentImportRequiredMissingWarning(String field) {
+    return 'Warning: Required field \"$field\" is not mapped to any column.';
+  }
+
+  @override
+  String documentImportDuplicateTargetWarning(String field) {
+    return 'Target field \"$field\" cannot be mapped to multiple columns.';
+  }
+
+  @override
+  String documentImportBackgroundNotification(int current, int total) {
+    return 'Import is running in the background ($current/$total)...';
+  }
+
+  @override
+  String get documentImportUnmappedColumns =>
+      'These source columns are not mapped and will be ignored:';
+
+  @override
+  String get accountsSwitchTitle => 'Accounts';
+
+  @override
+  String get accountsSwitchAction => 'Switch account';
+
+  @override
+  String get accountsSwitchSubtitle => 'Switch between signed-in accounts';
+
+  @override
+  String get accountsAddAction => 'Add another account';
+
+  @override
+  String get accountsActiveBadge => 'Active';
+
+  @override
+  String get accountsRemoveAction => 'Sign out of this account';
+
+  @override
+  String get appLockTitle => 'App Lock';
+
+  @override
+  String get appLockSubtitle => 'Require a 4-digit passcode to open the app';
+
+  @override
+  String get appLockEnterPasscode => 'Enter your passcode';
+
+  @override
+  String get appLockSetPasscode => 'Set a 4-digit passcode';
+
+  @override
+  String get appLockConfirmPasscode => 'Confirm your passcode';
+
+  @override
+  String get appLockCurrentPasscode => 'Enter current passcode';
+
+  @override
+  String get appLockMismatch => 'Passcodes do not match. Try again.';
+
+  @override
+  String get appLockWrongPasscode => 'Incorrect passcode. Try again.';
+
+  @override
+  String appLockLockedOut(int seconds) {
+    return 'Too many attempts. Try again in ${seconds}s.';
+  }
+
+  @override
+  String get appLockChangePasscode => 'Change passcode';
+
+  @override
+  String get appLockAutoLockTitle => 'Auto-lock';
+
+  @override
+  String get appLockTimeoutImmediate => 'Immediately';
+
+  @override
+  String get appLockTimeout1Min => 'After 1 minute';
+
+  @override
+  String get appLockTimeout5Min => 'After 5 minutes';
+
+  @override
+  String get appLockTimeout15Min => 'After 15 minutes';
+
+  @override
+  String get appLockLockNow => 'Lock now';
+
+  @override
+  String get appLockBiometricsTitle => 'Unlock with fingerprint / Face ID';
+
+  @override
+  String get appLockBiometricsSubtitle =>
+      'Use device biometrics for faster unlock';
+
+  @override
+  String get appLockBiometricsReason => 'Authenticate to unlock the app';
+
+  @override
+  String get appLockEnabledBadge => 'On';
+
+  @override
+  String get appLockDisabledBadge => 'Off';
+
+  @override
+  String get activationTitle => 'Subscription & Activation';
+
+  @override
+  String get activationSubtitle =>
+      'Manage your plan, usage limits, and license keys';
+
+  @override
+  String get activationCurrentPlan => 'Current plan';
+
+  @override
+  String get activationPlanFree => 'Free';
+
+  @override
+  String get activationPlanPro => 'Pro';
+
+  @override
+  String get activationPlanEnterprise => 'Enterprise';
+
+  @override
+  String activationExpiresOn(String date) {
+    return 'Expires on $date';
+  }
+
+  @override
+  String get activationLifetime => 'Lifetime / No expiration';
+
+  @override
+  String get activationOfflineGrace => 'Offline grace mode active';
+
+  @override
+  String get activationUsageLimits => 'Usage limits';
+
+  @override
+  String get activationBookmarksQuota => 'Bookmarks';
+
+  @override
+  String get activationCollectionsQuota => 'Collections';
+
+  @override
+  String get activationDocumentsQuota => 'Documents';
+
+  @override
+  String get activationUnlimited => 'Unlimited';
+
+  @override
+  String get activationPaidFeatures => 'Included features';
+
+  @override
+  String get activationRedeemTitle => 'Activate with license key';
+
+  @override
+  String get activationRedeemHint => 'Enter license key (e.g. PRO-2026-DEMO)';
+
+  @override
+  String get activationRedeemButton => 'Activate';
+
+  @override
+  String get activationRedeemSuccess => 'Plan activated successfully!';
+
+  @override
+  String get activationRedeemInvalid => 'Invalid or already used license key.';
+
+  @override
+  String get activationUpgradeButton => 'Upgrade';
+
+  @override
+  String activationQuotaExceeded(int limit) {
+    return 'You reached the $limit limit on your current plan. Upgrade to add more.';
+  }
+
+  @override
+  String get activationRefresh => 'Refresh status';
+
+  @override
+  String activationMultiAccountLimit(int limit) {
+    return 'Free plan allows up to $limit accounts. Upgrade to add more.';
+  }
+
+  @override
+  String get activationDeviceCodeTitle => 'Device Code';
+
+  @override
+  String get activationDeviceCodeSubtitle =>
+      'Send this code to receive a single-device license key.';
+
+  @override
+  String get activationDeviceCodeCopy => 'Copy';
+
+  @override
+  String get activationDeviceCodeCopied => 'Device code copied';
+
+  @override
+  String get activationAccountsQuota => 'Accounts';
+
+  @override
+  String get activationFeatureUnlimitedBookmarks => 'Unlimited bookmarks';
+
+  @override
+  String get activationFeatureUnlimitedCollections => 'Unlimited collections';
+
+  @override
+  String get activationFeatureDocumentExport => 'Document export';
+
+  @override
+  String get activationFeatureCloudSync => 'Cloud sync';
+
+  @override
+  String get activationFeatureMultiAccount => 'Unlimited accounts';
+
+  @override
+  String get activationPasteButton => 'Paste';
+
+  @override
+  String get bookmarksPrintAction => 'Print bookmarks';
+
+  @override
+  String get bookmarksPrintEmpty => 'No bookmarks to print';
 }

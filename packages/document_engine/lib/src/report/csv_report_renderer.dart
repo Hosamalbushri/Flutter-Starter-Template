@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:csv/csv.dart';
 
+import '../export/export_definition.dart';
 import '../model/document_dataset.dart';
 import '../progress/cancellation_token.dart';
 import '../progress/document_progress.dart';
@@ -14,10 +15,15 @@ class CsvReportRenderer implements ReportRenderer {
   const CsvReportRenderer({
     this.engine = const ReportEngine(),
     this.delimiter = ',',
+    this.protectFormulas = true,
   });
 
   final ReportEngine engine;
   final String delimiter;
+  final bool protectFormulas;
+
+  String _cell(String value) =>
+      protectFormulas ? ExportDefinition.sanitizeFormula(value) : value;
 
   @override
   String get formatId => 'csv';
@@ -44,14 +50,14 @@ class CsvReportRenderer implements ReportRenderer {
     final matrix = <List<dynamic>>[];
 
     // 1. Report Title
-    matrix.add([definition.title]);
+    matrix.add([_cell(definition.title)]);
     if (definition.subtitle case final subtitle? when subtitle.isNotEmpty) {
-      matrix.add([subtitle]);
+      matrix.add([_cell(subtitle)]);
     }
     matrix.add([]); // blank separator
 
     // 2. Table Column Headers
-    final headers = definition.columns.map((c) => c.label).toList();
+    final headers = definition.columns.map((c) => _cell(c.label)).toList();
     matrix.add(headers);
 
     // 3. Groups & Rows
@@ -59,13 +65,13 @@ class CsvReportRenderer implements ReportRenderer {
       cancellationToken?.throwIfCancelled();
 
       if (group.groupLabel.isNotEmpty) {
-        matrix.add(['--- ${group.groupLabel} ---']);
+        matrix.add([_cell('--- ${group.groupLabel} ---')]);
       }
 
       for (final row in group.rows) {
         final rowCells = definition.columns.map((col) {
           final val = row[col.id];
-          return val.isNull ? '' : val.displayValue;
+          return val.isNull ? '' : _cell(val.displayValue);
         }).toList();
         matrix.add(rowCells);
       }
@@ -73,10 +79,10 @@ class CsvReportRenderer implements ReportRenderer {
       if (group.subtotals.isNotEmpty) {
         final subtotalRow = definition.columns.map((col) {
           if (group.subtotals.containsKey(col.id)) {
-            return group.subtotals[col.id]!.displayValue;
+            return _cell(group.subtotals[col.id]!.displayValue);
           }
           if (col == definition.columns.first) {
-            return 'Subtotal (${group.groupLabel})';
+            return _cell('Subtotal (${group.groupLabel})');
           }
           return '';
         }).toList();
@@ -89,7 +95,7 @@ class CsvReportRenderer implements ReportRenderer {
       matrix.add([]); // blank line
       final totalRow = definition.columns.map((col) {
         if (evaluated.grandTotals.containsKey(col.id)) {
-          return evaluated.grandTotals[col.id]!.displayValue;
+          return _cell(evaluated.grandTotals[col.id]!.displayValue);
         }
         if (col == definition.columns.first) {
           return 'Grand Total';

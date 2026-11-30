@@ -12,6 +12,7 @@ class ImportPlan {
     required this.invalidRows,
     required this.warnings,
     required this.canCommit,
+    this.unmappedColumns = const [],
   });
 
   /// Total count of data rows read from the source.
@@ -29,11 +30,19 @@ class ImportPlan {
   /// Whether the plan is eligible for commit (based on validation and allowPartial policy).
   final bool canCommit;
 
+  /// Source headers that did not resolve to an importable target column.
+  final List<String> unmappedColumns;
+
   int get validCount => validRows.length;
   int get invalidCount => invalidRows.length;
   int get warningCount => warnings.length;
 
   /// Brief human-readable summary.
-  String get summary =>
-      'Inspected $totalInspected rows: $validCount valid, $invalidCount invalid, $warningCount warnings.';
+  String get summary {
+    final unmappedSummary = unmappedColumns.isEmpty
+        ? ''
+        : ', ${unmappedColumns.length} unmapped columns';
+    return 'Inspected $totalInspected rows: $validCount valid, '
+        '$invalidCount invalid, $warningCount warnings$unmappedSummary.';
+  }
 }

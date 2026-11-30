@@ -17,7 +17,10 @@ import '../local/bookmarks_local_data_source.dart';
 /// sync. The UI gets immediate confirmation regardless of network state.
 @LazySingleton(as: BookmarksRepository)
 class BookmarksRepositoryImpl
-    implements BookmarksRepository, BookmarksImportBatchRepository {
+    implements
+        BookmarksRepository,
+        BookmarksImportBatchRepository,
+        BookmarksImportDirtyMarker {
   BookmarksRepositoryImpl(
     this._local,
     this._sync,
@@ -144,6 +147,9 @@ class BookmarksRepositoryImpl
     _importBatchDirty = false;
     if (shouldSync) _sync.sync().fire();
   }
+
+  @override
+  void markImportDirty() => _importBatchDirty = true;
 
   void _requestSync() {
     if (_atomic.isActive) {

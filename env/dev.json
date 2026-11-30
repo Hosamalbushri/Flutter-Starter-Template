@@ -1,6 +1,6 @@
 {
   "FLAVOR": "dev",
   "FIREBASE_ENABLED": false,
-  "API_BASE_URL": "https://comp.rawnaqq.com/",
+  "API_BASE_URL": "http://192.168.8.110:8080",
   "API_TIMEOUT_SECONDS": 10
 }

@@ -18,6 +18,7 @@ dependencies:
   localization: ^0.1.0
   document_engine: ^0.1.0
   shared_contracts: ^0.1.0
+  shared_ui: ^0.1.0
 
   # Third-party.
   flutter_bloc: ^9.1.1

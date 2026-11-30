@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "activation",
+  "package": "feature_activation",
+  "source": "api",
+  "routePath": "/activation",
+  "routeNames": [
+    "feature-activation",
+    "feature-activation-details"
+  ],
+  "generatedFiles": {
+    "pubspec.yaml": "-154c8742421db99d",
+    "lib/feature_activation.dart": "-52d8c9c7d7c54372",
+    "lib/src/di.dart": "-41856bba8daecfc6",
+    "lib/src/locator.dart": "-5a6202708a765514",
+    "lib/src/presentation/bloc/activation_cubit.dart": "5dc0f383fecef8b0",
+    "lib/src/presentation/bloc/activation_state.dart": "-3a71ac55a4810797",
+    "lib/src/presentation/screens/activation_screen.dart": "268d0935e6e32f54",
+    "lib/src/presentation/screens/activation_details_screen.dart": "-7b39200a7086ff48",
+    "lib/src/presentation/activation_routes.dart": "38c89378e45bf912",
+    "test/presentation/activation_routes_test.dart": "-6a20929b448b2bbd",
+    "lib/src/domain/entities/activation.dart": "-2bd46a18afd2ef87",
+    "lib/src/domain/repositories/activation_repository.dart": "-1cfac0ef563f9ce2",
+    "lib/src/data/models/activation_dto.dart": "-2c53ca6ce18c1e24",
+    "lib/src/data/datasources/activation_remote_data_source.dart": "-249fec56516381f8",
+    "lib/src/data/datasources/activation_remote_module.dart": "-73e955cfafe3aabc",
+    "lib/src/data/repositories/activation_repository_impl.dart": "-644d82bae6154f20"
+  }
+}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_ui/app_ui.dart';
 // fst:feature:bookmarks:start
 import 'package:feature_bookmarks/feature_bookmarks.dart';
@@ -12,21 +14,12 @@ import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:notifications:end
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-// fst:feature:notifications:start
-import 'package:flutter_bloc/flutter_bloc.dart';
-// fst:feature:notifications:end
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 
 // fst:feature:notifications:start
 import '../di/injection.dart';
-
-/// Index of the notifications destination in the [AppShell] destinations list.
-///
-/// Named so that reordering the list produces a compile-visible update point
-/// rather than a silent behavioural break.
-const int _kNotificationsTabIndex = 2;
 // fst:feature:notifications:end
 
 /// Hosts the persistent adaptive navigation around the authenticated branches.
@@ -39,10 +32,12 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.navigationShell,
     this.exitApplication,
+    this.hideBottomNavigation = false,
   });
 
   final StatefulNavigationShell navigationShell;
   final Future<void> Function()? exitApplication;
+  final bool hideBottomNavigation;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -50,6 +45,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   bool _exitDialogVisible = false;
+  final _tabRefreshController = StreamController<AppShellTab>.broadcast();
 
   // fst:feature:notifications:start
   @override
@@ -62,18 +58,19 @@ class _AppShellState extends State<AppShell> {
   // fst:feature:notifications:end
 
   @override
+  void dispose() {
+    _tabRefreshController.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // fst:feature:notifications:start
-    final hasUnreadNotifications = context.select<NotificationsBloc, bool>(
-      (bloc) => bloc.state.unreadCount > 0,
-    );
-    // fst:feature:notifications:end
 
     final destinations = [
       AppDestination(
         icon: FontAwesomeIcons.house,
-        selectedIcon: FontAwesomeIcons.house,
+        selectedIcon: FontAwesomeIcons.solidHouse,
         label: l10n.navHome,
       ),
       // fst:feature:bookmarks:start
@@ -83,14 +80,6 @@ class _AppShellState extends State<AppShell> {
         label: l10n.navBookmarks,
       ),
       // fst:feature:bookmarks:end
-      // fst:feature:notifications:start
-      AppDestination(
-        icon: FontAwesomeIcons.bell,
-        selectedIcon: FontAwesomeIcons.solidBell,
-        label: l10n.navNotifications,
-        hasBadge: hasUnreadNotifications,
-      ),
-      // fst:feature:notifications:end
       AppDestination(
         icon: FontAwesomeIcons.user,
         selectedIcon: FontAwesomeIcons.solidUser,
@@ -98,27 +87,37 @@ class _AppShellState extends State<AppShell> {
       ),
     ];
 
-    final routerCanPop = GoRouter.of(context).canPop();
-    return PopScope<Object?>(
-      canPop: routerCanPop,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _handleRootBack();
-      },
+    final tabs = [
+      AppShellTab.home,
+      // fst:feature:bookmarks:start
+      AppShellTab.bookmarks,
+      // fst:feature:bookmarks:end
+      AppShellTab.profile,
+    ];
+
+    final router = GoRouter.of(context);
+    return ListenableBuilder(
+      listenable: router.routerDelegate,
+      builder: (context, child) => PopScope<Object?>(
+        canPop: router.canPop(),
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _handleRootBack();
+        },
+        child: child!,
+      ),
       child: AppAdaptiveScaffold(
         destinations: destinations,
         selectedIndex: widget.navigationShell.currentIndex,
+        hideBottomNavigation: widget.hideBottomNavigation,
         onDestinationSelected: (index) {
-          // fst:feature:notifications:start
-          if (index == _kNotificationsTabIndex) {
-            // Refresh when tapping the tab to ensure it's up to date.
-            getIt<NotificationsBloc>().add(const NotificationsLoadRequested());
-          }
-          // fst:feature:notifications:end
           widget.navigationShell.goBranch(
             index,
             initialLocation: index == widget.navigationShell.currentIndex,
           );
+          if (index >= 0 && index < tabs.length) {
+            _tabRefreshController.add(tabs[index]);
+          }
         },
         // fst:feature:bookmarks:start
         centerAction: AppCenterAction(
@@ -141,21 +140,28 @@ class _AppShellState extends State<AppShell> {
             AppQuickAction(
               icon: FontAwesomeIcons.bookmark,
               label: l10n.homeQuickLibrary,
-              onPressed: () => widget.navigationShell.goBranch(1),
+              onPressed: () {
+                widget.navigationShell.goBranch(1);
+                _tabRefreshController.add(AppShellTab.bookmarks);
+              },
             ),
           ],
         ),
         // fst:feature:bookmarks:end
-        body: widget.navigationShell,
+        body: AppTabRefreshScope(
+          onTabSelected: _tabRefreshController.stream,
+          child: NotificationListener<NavigationNotification>(
+            // Keep child branch Navigators from overriding the root shell's
+            // PopScope(canPop: false) disposition on Android predictive back.
+            onNotification: (_) => true,
+            child: widget.navigationShell,
+          ),
+        ),
       ),
     );
   }
 
   Future<void> _handleRootBack() async {
-    if (widget.navigationShell.currentIndex != 0) {
-      widget.navigationShell.goBranch(0);
-      return;
-    }
     if (_exitDialogVisible || !mounted) return;
     _exitDialogVisible = true;
     final l10n = context.l10n;

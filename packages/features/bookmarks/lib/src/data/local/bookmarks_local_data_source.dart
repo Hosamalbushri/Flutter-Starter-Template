@@ -44,7 +44,7 @@ class ObjectBoxBookmarksDataSource implements BookmarksLocalDataSource {
         .order(BookmarkEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return _mergeStaged(query.find(), visibleOnly: true);
+      return _mergeStaged(await query.findAsync(), visibleOnly: true);
     } finally {
       query.close();
     }
@@ -57,7 +57,7 @@ class ObjectBoxBookmarksDataSource implements BookmarksLocalDataSource {
         .order(BookmarkEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return _mergeStaged(query.find(), visibleOnly: false);
+      return _mergeStaged(await query.findAsync(), visibleOnly: false);
     } finally {
       query.close();
     }
@@ -65,14 +65,14 @@ class ObjectBoxBookmarksDataSource implements BookmarksLocalDataSource {
 
   @override
   Future<BookmarkEntity?> getByUuid(String uuid) async {
+    if (_atomic.isActive) {
+      if (_stagedDeletes.contains(uuid)) return null;
+      final staged = _stagedPuts[uuid];
+      if (staged != null) return staged;
+    }
     final query = _box.query(BookmarkEntity_.uuid.equals(uuid)).build();
     try {
-      if (_atomic.isActive) {
-        if (_stagedDeletes.contains(uuid)) return null;
-        final staged = _stagedPuts[uuid];
-        if (staged != null) return staged;
-      }
-      return query.findFirst();
+      return await query.findFirstAsync();
     } finally {
       query.close();
     }
@@ -93,7 +93,7 @@ class ObjectBoxBookmarksDataSource implements BookmarksLocalDataSource {
         .order(BookmarkEntity_.updatedAt)
         .build();
     try {
-      return query.find();
+      return await query.findAsync();
     } finally {
       query.close();
     }

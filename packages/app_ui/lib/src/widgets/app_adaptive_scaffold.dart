@@ -94,6 +94,7 @@ class AppAdaptiveScaffold extends StatelessWidget {
     this.drawer,
     this.enableBackdropBlur = false,
     this.hideBottomNavigationOnKeyboard = false,
+    this.hideBottomNavigation = false,
   }) : assert(
          destinations.length >= 2 && destinations.length <= 5,
          'Provide between two and five destinations. Three to five is '
@@ -112,6 +113,7 @@ class AppAdaptiveScaffold extends StatelessWidget {
   final Widget? drawer;
   final bool enableBackdropBlur;
   final bool hideBottomNavigationOnKeyboard;
+  final bool hideBottomNavigation;
 
   /// Returns the total bottom clearance required to avoid occlusion by the
   /// compact navigation bar (including raised center action and bottom system padding).
@@ -127,27 +129,23 @@ class AppAdaptiveScaffold extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (width < AppBreakpoints.medium) {
+        final shortestSide = MediaQuery.sizeOf(context).shortestSide;
+        if (width < AppBreakpoints.medium ||
+            shortestSide < AppBreakpoints.medium) {
           final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-          final isBarHidden = keyboardVisible && hideBottomNavigationOnKeyboard;
-          final textScaler = MediaQuery.textScalerOf(context);
-          final scaledTextHeight = textScaler.scale(12);
-          final barHeight = (_bottomBarHeight + ((scaledTextHeight - 12) * 1.5))
-              .clamp(62.0, 92.0);
-          final viewPaddingBottom = MediaQuery.viewPaddingOf(context).bottom;
-          final paddingBottom = MediaQuery.paddingOf(context).bottom;
-          final bottomPadding = viewPaddingBottom > 0
-              ? viewPaddingBottom
-              : paddingBottom;
+          final isBarHidden =
+              hideBottomNavigation ||
+              (keyboardVisible && hideBottomNavigationOnKeyboard);
           final hasCenter = centerAction != null;
-          final totalExtent = isBarHidden
-              ? 0.0
-              : (barHeight +
-                    (hasCenter ? _centerActionLift : 0.0) +
-                    bottomPadding);
+          final metrics = _BottomBarMetrics.of(
+            context,
+            availableWidth: width,
+            hasCenter: hasCenter,
+          );
+          final totalExtent = isBarHidden ? 0.0 : metrics.totalHeight;
 
           return AppAdaptiveNavigationScope(
-            bottomBarHeight: isBarHidden ? 0.0 : barHeight,
+            bottomBarHeight: isBarHidden ? 0.0 : metrics.barHeight,
             bottomBarTotalExtent: totalExtent,
             child: Scaffold(
               drawer: drawer,
@@ -181,65 +179,90 @@ class AppAdaptiveScaffold extends StatelessWidget {
             drawer: drawer,
             body: Row(
               children: [
-                NavigationRail(
-                  backgroundColor: context.colorScheme.surface,
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: onDestinationSelected,
-                  extended: extended,
-                  labelType: extended
-                      ? NavigationRailLabelType.none
-                      : NavigationRailLabelType.all,
-                  leading: centerAction != null
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.md,
-                          ),
-                          child: FloatingActionButton(
-                            elevation: AppElevation.sm,
-                            backgroundColor: context.colorScheme.primary,
-                            foregroundColor: context.colorScheme.onPrimary,
-                            onPressed: centerAction!.onPressed,
-                            tooltip: centerAction!.tooltip,
-                            shape: const CircleBorder(),
-                            child: FaIcon(
-                              centerAction!.icon,
-                              size: AppIconSize.md,
-                            ),
-                          ),
-                        )
-                      : null,
-                  destinations: [
-                    for (final d in destinations)
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: d.hasBadge || (d.badgeCount ?? 0) > 0,
-                          label: d.badgeCount != null
-                              ? Text('${d.badgeCount}')
+                LayoutBuilder(
+                  builder: (context, railConstraints) {
+                    final safeVertical = MediaQuery.paddingOf(context).vertical;
+                    final leadingHeight = centerAction != null ? 96.0 : 0.0;
+                    final itemHeight = extended ? 60.0 : 72.0;
+                    final minRailHeight =
+                        safeVertical +
+                        leadingHeight +
+                        (destinations.length * itemHeight) +
+                        24.0;
+                    final railHeight = math.max(
+                      railConstraints.maxHeight,
+                      minRailHeight,
+                    );
+                    return SingleChildScrollView(
+                      child: SizedBox(
+                        height: railHeight,
+                        child: NavigationRail(
+                          backgroundColor: context.colorScheme.surface,
+                          selectedIndex: selectedIndex,
+                          onDestinationSelected: onDestinationSelected,
+                          extended: extended,
+                          labelType: extended
+                              ? NavigationRailLabelType.none
+                              : NavigationRailLabelType.all,
+                          leading: centerAction != null
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.md,
+                                  ),
+                                  child: FloatingActionButton(
+                                    elevation: AppElevation.sm,
+                                    backgroundColor:
+                                        context.colorScheme.primary,
+                                    foregroundColor:
+                                        context.colorScheme.onPrimary,
+                                    onPressed: centerAction!.onPressed,
+                                    tooltip: centerAction!.tooltip,
+                                    shape: const CircleBorder(),
+                                    child: FaIcon(
+                                      centerAction!.icon,
+                                      size: AppIconSize.md,
+                                    ),
+                                  ),
+                                )
                               : null,
-                          child: FaIcon(d.icon),
-                        ),
-                        selectedIcon: Badge(
-                          isLabelVisible: d.hasBadge || (d.badgeCount ?? 0) > 0,
-                          label: d.badgeCount != null
-                              ? Text('${d.badgeCount}')
-                              : null,
-                          child: FaIcon(d.selectedIcon),
-                        ),
-                        label: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: extended ? 160 : 76,
-                          ),
-                          child: Text(
-                            d.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: extended
-                                ? TextAlign.start
-                                : TextAlign.center,
-                          ),
+                          destinations: [
+                            for (final d in destinations)
+                              NavigationRailDestination(
+                                icon: Badge(
+                                  isLabelVisible:
+                                      d.hasBadge || (d.badgeCount ?? 0) > 0,
+                                  label: d.badgeCount != null
+                                      ? Text('${d.badgeCount}')
+                                      : null,
+                                  child: FaIcon(d.icon),
+                                ),
+                                selectedIcon: Badge(
+                                  isLabelVisible:
+                                      d.hasBadge || (d.badgeCount ?? 0) > 0,
+                                  label: d.badgeCount != null
+                                      ? Text('${d.badgeCount}')
+                                      : null,
+                                  child: FaIcon(d.selectedIcon),
+                                ),
+                                label: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: extended ? 160 : 76,
+                                  ),
+                                  child: Text(
+                                    d.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: extended
+                                        ? TextAlign.start
+                                        : TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
+                    );
+                  },
                 ),
                 VerticalDivider(
                   width: AppBorderWidth.hairline,
@@ -300,10 +323,91 @@ class AppAdaptiveNavigationScope extends InheritedWidget {
 /// Geometry of the compact navigation treatment.
 const double _bottomBarHeight = 62;
 const double _centerActionExtent = 48;
+const double _compactCenterActionExtent = 42;
 const double _centerActionLift = 20;
+const double _compactCenterActionLift = 16;
 const double _centerActionSlotWidth = _centerActionExtent + 28;
 const double _floatingBarHorizontalInset = 12;
 const double _floatingBarBottomInset = 8;
+const double _floatingBarMaxWidth = 560;
+
+/// Responsive geometry for [_FloatingBottomBar] and [AppAdaptiveNavigationScope].
+@immutable
+class _BottomBarMetrics {
+  const _BottomBarMetrics({
+    required this.barHeight,
+    required this.bottomPadding,
+    required this.bottomInset,
+    required this.startInset,
+    required this.endInset,
+    required this.centerExtent,
+    required this.centerLift,
+    required this.totalHeight,
+    required this.floatingSurfaceHeight,
+  });
+
+  factory _BottomBarMetrics.of(
+    BuildContext context, {
+    required double availableWidth,
+    required bool hasCenter,
+  }) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final scaledTextHeight = textScaler.scale(12);
+    final barHeight = (_bottomBarHeight + ((scaledTextHeight - 12) * 1.5))
+        .clamp(62.0, 92.0);
+
+    // Keep the system-navigation inset stable when viewInsets replaces the
+    // ordinary bottom padding while the keyboard is visible.
+    final viewPadding = MediaQuery.viewPaddingOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final bottomPadding = viewPadding.bottom > 0
+        ? viewPadding.bottom
+        : padding.bottom;
+    final leftSafe = math.max(viewPadding.left, padding.left);
+    final rightSafe = math.max(viewPadding.right, padding.right);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final startSafe = isRtl ? rightSafe : leftSafe;
+    final endSafe = isRtl ? leftSafe : rightSafe;
+
+    final horizontalMargin = availableWidth < 340
+        ? 8.0
+        : _floatingBarHorizontalInset;
+    const bottomInset = _floatingBarBottomInset;
+
+    final centerExtent = availableWidth < 320
+        ? _compactCenterActionExtent
+        : _centerActionExtent;
+    final centerLift = centerExtent == _centerActionExtent
+        ? _centerActionLift
+        : _compactCenterActionLift;
+
+    final totalHeight =
+        barHeight + (hasCenter ? centerLift : 0.0) + bottomPadding;
+    final floatingSurfaceHeight = barHeight - bottomInset;
+
+    return _BottomBarMetrics(
+      barHeight: barHeight,
+      bottomPadding: bottomPadding,
+      bottomInset: bottomInset,
+      startInset: horizontalMargin + startSafe,
+      endInset: horizontalMargin + endSafe,
+      centerExtent: centerExtent,
+      centerLift: centerLift,
+      totalHeight: totalHeight,
+      floatingSurfaceHeight: floatingSurfaceHeight,
+    );
+  }
+
+  final double barHeight;
+  final double bottomPadding;
+  final double bottomInset;
+  final double startInset;
+  final double endInset;
+  final double centerExtent;
+  final double centerLift;
+  final double totalHeight;
+  final double floatingSurfaceHeight;
+}
 
 /// An icon-only bottom navigation bar with an optional raised center action.
 ///
@@ -326,72 +430,66 @@ class _FloatingBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
     final isDark = context.isDark;
-    final textScaler = MediaQuery.textScalerOf(context);
-    final scaledTextHeight = textScaler.scale(12);
-    final barHeight = (_bottomBarHeight + ((scaledTextHeight - 12) * 1.5))
-        .clamp(62.0, 92.0);
-
-    // Keep the system-navigation inset stable when viewInsets replaces the
-    // ordinary bottom padding while the keyboard is visible.
-    final viewPadding = MediaQuery.viewPaddingOf(context).bottom;
-    final padding = MediaQuery.paddingOf(context).bottom;
-    final bottomPadding = viewPadding > 0 ? viewPadding : padding;
-
     final hasCenter = centerAction != null;
-    final totalHeight =
-        barHeight + (hasCenter ? _centerActionLift : 0.0) + bottomPadding;
-    final floatingSurfaceHeight = barHeight - _floatingBarBottomInset;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final metrics = _BottomBarMetrics.of(
+      context,
+      availableWidth: screenWidth,
+      hasCenter: hasCenter,
+    );
 
     return Align(
       alignment: Alignment.bottomCenter,
       heightFactor: 1,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
+        constraints: const BoxConstraints(maxWidth: _floatingBarMaxWidth),
         child: SizedBox(
-          height: totalHeight,
+          height: metrics.totalHeight,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
               PositionedDirectional(
-                start: _floatingBarHorizontalInset,
-                end: _floatingBarHorizontalInset,
-                bottom: bottomPadding + _floatingBarBottomInset,
-                height: floatingSurfaceHeight,
+                start: metrics.startInset,
+                end: metrics.endInset,
+                bottom: metrics.bottomPadding + metrics.bottomInset,
+                height: metrics.floatingSurfaceHeight,
                 child: DecoratedBox(
                   key: const ValueKey('bottomNavigationFloatingSurface'),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                     boxShadow: [
                       BoxShadow(
                         color: context.colorScheme.shadow.withValues(
-                          alpha: isDark ? 0.22 : 0.07,
+                          alpha: isDark ? 0.26 : 0.08,
                         ),
-                        blurRadius: 18,
-                        offset: const Offset(0, 5),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                     child: _OptionalBackdropBlur(
                       enabled: enableBackdropBlur,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color:
                               (isDark
-                                      ? semantic.surfaceElevated
-                                      : context.colorScheme.surface)
+                                      ? context.colorScheme.surfaceContainerHigh
+                                      : context
+                                            .colorScheme
+                                            .surfaceContainerLowest)
                                   .withValues(
-                                    alpha: enableBackdropBlur ? 0.92 : 0.99,
+                                    alpha: enableBackdropBlur ? 0.88 : 0.98,
                                   ),
-                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
                           border: Border.all(
-                            color: semantic.divider.withValues(
-                              alpha: isDark ? 0.38 : 0.55,
-                            ),
+                            color: context.colorScheme.outlineVariant
+                                .withValues(
+                                  alpha: isDark ? 0.34 : 0.48,
+                                ),
                             width: AppBorderWidth.hairline,
                           ),
                         ),
@@ -402,10 +500,10 @@ class _FloatingBottomBar extends StatelessWidget {
                 ),
               ),
               PositionedDirectional(
-                start: _floatingBarHorizontalInset,
-                end: _floatingBarHorizontalInset,
-                bottom: bottomPadding + _floatingBarBottomInset,
-                height: floatingSurfaceHeight,
+                start: metrics.startInset,
+                end: metrics.endInset,
+                bottom: metrics.bottomPadding + metrics.bottomInset,
+                height: metrics.floatingSurfaceHeight,
                 child: Material(
                   color: context.colorScheme.surface.withValues(alpha: 0),
                   child: LayoutBuilder(
@@ -413,9 +511,11 @@ class _FloatingBottomBar extends StatelessWidget {
                       final availableWidth = constraints.maxWidth;
                       final count = destinations.length;
                       final slotWidth = hasCenter
-                          ? (availableWidth < 360
-                                ? (_centerActionExtent + 20)
-                                : _centerActionSlotWidth)
+                          ? (availableWidth < 320
+                                ? (metrics.centerExtent + 14)
+                                : (availableWidth < 360
+                                      ? (metrics.centerExtent + 20)
+                                      : _centerActionSlotWidth))
                           : 0.0;
                       final mid = count ~/ 2;
 
@@ -487,8 +587,11 @@ class _FloatingBottomBar extends StatelessWidget {
               ),
               if (hasCenter)
                 Positioned(
-                  top: 10,
-                  child: _CenterActionButton(action: centerAction!),
+                  top: metrics.centerLift <= _compactCenterActionLift ? 8 : 10,
+                  child: _CenterActionButton(
+                    action: centerAction!,
+                    extent: metrics.centerExtent,
+                  ),
                 ),
             ],
           ),
@@ -517,9 +620,13 @@ class _OptionalBackdropBlur extends StatelessWidget {
 }
 
 class _CenterActionButton extends StatefulWidget {
-  const _CenterActionButton({required this.action});
+  const _CenterActionButton({
+    required this.action,
+    this.extent = _centerActionExtent,
+  });
 
   final AppCenterAction action;
+  final double extent;
 
   @override
   State<_CenterActionButton> createState() => _CenterActionButtonState();
@@ -615,88 +722,84 @@ class _CenterActionButtonState extends State<_CenterActionButton>
         excludeSemantics: true,
         child: Tooltip(
           message: action.tooltip ?? action.label ?? '',
-          child: Transform.rotate(
-            angle: math.pi / 4,
-            child: DecoratedBox(
-              key: const ValueKey('bottomNavigationCenterAction'),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
+          child: DecoratedBox(
+            key: const ValueKey('bottomNavigationCenterAction'),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  context.colorScheme.primary,
+                  Color.lerp(
                     context.colorScheme.primary,
-                    Color.lerp(
-                      context.colorScheme.primary,
-                      context.colorScheme.tertiary,
-                      0.45,
-                    )!,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: context.colorScheme.surface,
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.colorScheme.primary.withValues(
-                      alpha: context.isDark ? 0.36 : 0.24,
-                    ),
-                    blurRadius: _pressed ? 6 : 14,
-                    offset: Offset(2, _pressed ? 1 : 4),
-                  ),
+                    context.colorScheme.primaryContainer,
+                    0.18,
+                  )!,
                 ],
               ),
-              child: AnimatedScale(
-                scale: _pressed ? 0.91 : 1,
-                duration: reduceMotion ? Duration.zero : AppDurations.xfast,
-                curve: Curves.easeOutCubic,
-                child: Material(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              border: Border.all(
+                color: context.colorScheme.surface,
+                width: 3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: context.colorScheme.primary.withValues(
+                    alpha: context.isDark ? 0.34 : 0.22,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  color: context.colorScheme.surface.withValues(
-                    alpha: 0,
-                    red: 0,
-                    green: 0,
-                    blue: 0,
+                  blurRadius: _pressed ? 6 : 14,
+                  offset: Offset(0, _pressed ? 2 : 5),
+                ),
+              ],
+            ),
+            child: AnimatedScale(
+              scale: _pressed ? 0.91 : 1,
+              duration: reduceMotion ? Duration.zero : AppDurations.xfast,
+              curve: Curves.easeOutCubic,
+              child: Material(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                clipBehavior: Clip.antiAlias,
+                color: context.colorScheme.surface.withValues(
+                  alpha: 0,
+                  red: 0,
+                  green: 0,
+                  blue: 0,
+                ),
+                child: InkWell(
+                  onHighlightChanged: _setPressed,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _toggleMenu();
+                  },
+                  focusColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.25,
                   ),
-                  child: InkWell(
-                    onHighlightChanged: _setPressed,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      _toggleMenu();
-                    },
-                    focusColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.25,
-                    ),
-                    hoverColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.15,
-                    ),
-                    splashColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.20,
-                    ),
-                    highlightColor: context.colorScheme.onPrimary.withValues(
-                      alpha: 0.10,
-                    ),
-                    child: SizedBox.square(
-                      dimension: _centerActionExtent,
-                      child: Center(
-                        child: Transform.rotate(
-                          angle: -math.pi / 4,
-                          child: AnimatedRotation(
-                            turns: _menuOpen ? 0.125 : 0,
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : AppDurations.fast,
-                            curve: Curves.easeOutBack,
-                            child: FaIcon(
-                              action.icon,
-                              color: context.colorScheme.onPrimary,
-                              size: AppIconSize.lg,
-                            ),
-                          ),
+                  hoverColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.15,
+                  ),
+                  splashColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.20,
+                  ),
+                  highlightColor: context.colorScheme.onPrimary.withValues(
+                    alpha: 0.10,
+                  ),
+                  child: SizedBox.square(
+                    dimension: widget.extent,
+                    child: Center(
+                      child: AnimatedRotation(
+                        turns: _menuOpen ? 0.125 : 0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : AppDurations.fast,
+                        curve: Curves.easeOutBack,
+                        child: FaIcon(
+                          action.icon,
+                          color: context.colorScheme.onPrimary,
+                          size: widget.extent < _centerActionExtent
+                              ? AppIconSize.md
+                              : AppIconSize.lg,
                         ),
                       ),
                     ),
@@ -729,10 +832,13 @@ class _QuickActionsOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
-    final width = math.min<double>(
-      MediaQuery.sizeOf(context).width - 32,
-      360,
-    );
+    final safeHorizontal = MediaQuery.paddingOf(context).horizontal;
+    final width = math
+        .min<double>(
+          MediaQuery.sizeOf(context).width - safeHorizontal - 32,
+          360,
+        )
+        .clamp(200.0, 360.0);
     final entrance = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutBack,
@@ -874,10 +980,13 @@ class _QuickActionTile extends StatelessWidget {
             child: InkWell(
               key: ValueKey('quickAction-$index'),
               onTap: onTap,
-              child: SizedBox(
-                height: 72,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 72),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -910,7 +1019,7 @@ class _QuickActionTile extends StatelessWidget {
 }
 
 /// A single tappable destination within the [_FloatingBottomBar].
-class _BottomBarItem extends StatelessWidget {
+class _BottomBarItem extends StatefulWidget {
   const _BottomBarItem({
     required this.index,
     required this.destination,
@@ -923,23 +1032,42 @@ class _BottomBarItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  @override
+  State<_BottomBarItem> createState() => _BottomBarItemState();
+}
+
+class _BottomBarItemState extends State<_BottomBarItem> {
   static const Curve _curve = Curves.easeOutCubic;
+  var _selectionGeneration = 0;
+
+  @override
+  void didUpdateWidget(covariant _BottomBarItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) {
+      _selectionGeneration++;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final foreground = selected
-        ? context.colorScheme.onPrimary
+    final isDark = context.isDark;
+    final foreground = widget.selected
+        ? context.colorScheme.primary
         : semantic.navigationUnselected;
 
-    final effectiveBadgeCount = destination.badgeCount;
+    final effectiveBadgeCount = widget.destination.badgeCount;
     final semanticLabel =
         (effectiveBadgeCount != null && effectiveBadgeCount > 0)
-        ? '${destination.label}, $effectiveBadgeCount'
-        : destination.label;
-    Widget destinationIcon({required bool selectedState}) => Badge(
-      isLabelVisible: destination.hasBadge || (effectiveBadgeCount ?? 0) > 0,
+        ? '${widget.destination.label}, $effectiveBadgeCount'
+        : widget.destination.label;
+    Widget destinationIcon({
+      required bool selectedState,
+      required double iconSize,
+    }) => Badge(
+      isLabelVisible:
+          widget.destination.hasBadge || (effectiveBadgeCount ?? 0) > 0,
       label: effectiveBadgeCount != null ? Text('$effectiveBadgeCount') : null,
       backgroundColor: context.colorScheme.error,
       textColor: context.colorScheme.onError,
@@ -949,78 +1077,94 @@ class _BottomBarItem extends StatelessWidget {
         height: 1.1,
       ),
       child: FaIcon(
-        selectedState ? destination.selectedIcon : destination.icon,
-        key: ValueKey('bottomNavigationIcon-$index-$selectedState'),
+        selectedState
+            ? widget.destination.selectedIcon
+            : widget.destination.icon,
+        key: ValueKey(
+          'bottomNavigationIcon-${widget.index}-$selectedState',
+        ),
         color: foreground,
-        size: 20,
+        size: iconSize,
       ),
     );
 
     return Semantics(
-      key: ValueKey('bottomNavigationDestinationSemantics-$index'),
+      key: ValueKey(
+        'bottomNavigationDestinationSemantics-${widget.index}',
+      ),
       container: true,
       button: true,
-      selected: selected,
+      selected: widget.selected,
       label: semanticLabel,
       excludeSemantics: true,
       child: Tooltip(
-        message: destination.label,
+        message: widget.destination.label,
         child: InkWell(
-          key: ValueKey('bottomNavigationDestination-$index'),
+          key: ValueKey('bottomNavigationDestination-${widget.index}'),
           onTap: () {
             HapticFeedback.selectionClick();
-            onTap();
+            widget.onTap();
           },
           focusColor: semantic.navigationSelected.withValues(alpha: 0.15),
           hoverColor: semantic.navigationSelected.withValues(alpha: 0.08),
           splashColor: semantic.navigationSelected.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppRadius.full),
-          child: Center(
-            child: AnimatedContainer(
-              key: ValueKey('bottomNavigationDestinationSurface-$index'),
-              duration: reduceMotion ? Duration.zero : AppDurations.fast,
-              curve: _curve,
-              width: 42,
-              height: 42,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: selected
-                    ? LinearGradient(
-                        begin: AlignmentDirectional.topStart,
-                        end: AlignmentDirectional.bottomEnd,
-                        colors: [
-                          context.colorScheme.primary,
-                          Color.lerp(
-                            context.colorScheme.primary,
-                            context.colorScheme.tertiary,
-                            0.42,
-                          )!,
-                        ],
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(AppRadius.full),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: context.colorScheme.primary.withValues(
-                            alpha: context.isDark ? 0.26 : 0.18,
-                          ),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: AnimatedSwitcher(
-                duration: reduceMotion ? Duration.zero : AppDurations.fast,
-                switchInCurve: _curve,
-                switchOutCurve: Curves.easeInCubic,
-                child: Center(
-                  key: ValueKey('iconOnlyDestination-$selected'),
-                  child: destinationIcon(selectedState: selected),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxPill = math.min(
+                constraints.maxWidth - 4,
+                constraints.maxHeight - 8,
+              );
+              final pillSize = maxPill.clamp(28.0, 42.0);
+              final iconSize = pillSize < 38.0
+                  ? (pillSize * 0.48).clamp(15.0, 20.0)
+                  : 20.0;
+
+              return Center(
+                child: AnimatedContainer(
+                  key: ValueKey(
+                    'bottomNavigationDestinationSurface-${widget.index}',
+                  ),
+                  duration: reduceMotion ? Duration.zero : AppDurations.fast,
+                  curve: _curve,
+                  width: pillSize,
+                  height: pillSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: widget.selected
+                        ? LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              context.colorScheme.primary.withValues(
+                                alpha: isDark ? 0.24 : 0.14,
+                              ),
+                              context.colorScheme.primary.withValues(
+                                alpha: isDark ? 0.16 : 0.08,
+                              ),
+                            ],
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion ? Duration.zero : AppDurations.fast,
+                    switchInCurve: _curve,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: Center(
+                      key: ValueKey(
+                        'iconOnlyDestination-${widget.selected}-'
+                        '$_selectionGeneration',
+                      ),
+                      child: destinationIcon(
+                        selectedState: widget.selected,
+                        iconSize: iconSize,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),

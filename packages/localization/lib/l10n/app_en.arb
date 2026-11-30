@@ -455,6 +455,9 @@
   "documentImportSourceColumns": "Source columns",
   "documentImportTargetSchema": "Target schema",
   "documentImportValidateButton": "Validate Dataset",
+  "documentImportGuidedWizardButton": "Guided streaming import",
+  "documentImportStreamingWorkerLabel": "Streaming worker",
+  "documentImportLegacyWorkerLabel": "In-memory import",
   "documentImportCommitButton": "Commit Import",
   "documentImportPreviewTitle": "Validation Preview",
   "documentImportValidRows": "Valid rows: {count}",
@@ -599,5 +602,185 @@
   "documentImportValidationFailure": "The document is damaged, unsupported, or does not match the selected dataset.",
   "documentImportCommitFailure": "The validated rows could not be saved. No partial import was kept.",
   "documentExportFailure": "The document could not be exported.",
-  "documentSaveFailure": "The exported file could not be saved."
+  "documentSaveFailure": "The exported file could not be saved.",
+  "documentImportWizardTitle": "Guided Import Wizard",
+  "documentImportGuideTitle": "Import Guide & Field Reference",
+  "documentImportHowItWorks": "How Import Works",
+  "documentImportStep1Title": "1. File Preparation",
+  "documentImportStep1Desc": "Use CSV, XLSX, or JSON files encoded in UTF-8. Maximum file size is 10 MB (up to 100,000 records).",
+  "documentImportStep2Title": "2. Automatic Field Mapping",
+  "documentImportStep2Desc": "Column headers in Arabic or English are automatically recognized and matched with system fields.",
+  "documentImportStep3Title": "3. Data Preview & Policy",
+  "documentImportStep3Desc": "Preview sample rows, verify required fields, and select how to resolve duplicates (skip, update, or create).",
+  "documentImportStep4Title": "4. Non-Blocking Background Execution",
+  "documentImportStep4Desc": "Import runs smoothly in the background. You can leave this wizard or navigate between screens without aborting.",
+  "documentImportSupportedFields": "Supported Fields & Schema",
+  "documentImportRequiredBadge": "Required",
+  "documentImportOptionalBadge": "Optional",
+  "documentImportUniqueBadge": "Unique",
+  "documentImportFieldType": "Type: {type}",
+  "@documentImportFieldType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "documentImportAliases": "Accepted Headers: {aliases}",
+  "@documentImportAliases": {
+    "placeholders": {
+      "aliases": {
+        "type": "String"
+      }
+    }
+  },
+  "documentImportExample": "Example: {example}",
+  "@documentImportExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "documentImportSampleCsvButton": "Download / Copy Sample CSV",
+  "documentImportSampleCsvCopied": "Sample CSV template copied to clipboard",
+  "documentImportContinueBackground": "Continue in Background",
+  "documentImportOperationsCenterTitle": "Import Operations Center",
+  "documentImportActiveJobs": "Active Jobs",
+  "documentImportJobHistory": "Job History",
+  "documentImportNoActiveJobs": "No active background import jobs.",
+  "documentImportNoJobHistory": "No import history recorded yet.",
+  "documentImportClearHistory": "Clear History",
+  "documentImportRetryButton": "Retry Import",
+  "documentImportCancelButton": "Cancel Job",
+  "documentImportStatusPending": "Pending",
+  "documentImportStatusValidating": "Validating",
+  "documentImportStatusRunning": "Running",
+  "documentImportStatusCompleted": "Completed",
+  "documentImportStatusFailed": "Failed",
+  "documentImportStatusCancelled": "Cancelled",
+  "documentImportColumnMappingTitle": "Column Mapping",
+  "documentImportSourceColumn": "Source Column",
+  "documentImportTargetColumn": "Target Field",
+  "documentImportIgnoreColumn": "Ignore (Do not import)",
+  "documentImportRequiredMissingWarning": "Warning: Required field \"{field}\" is not mapped to any column.",
+  "@documentImportRequiredMissingWarning": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "documentImportDuplicateTargetWarning": "Target field \"{field}\" cannot be mapped to multiple columns.",
+  "@documentImportDuplicateTargetWarning": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "documentImportBackgroundNotification": "Import is running in the background ({current}/{total})...",
+  "@documentImportBackgroundNotification": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentImportUnmappedColumns": "These source columns are not mapped and will be ignored:",
+  "accountsSwitchTitle": "Accounts",
+  "accountsSwitchAction": "Switch account",
+  "accountsSwitchSubtitle": "Switch between signed-in accounts",
+  "accountsAddAction": "Add another account",
+  "accountsActiveBadge": "Active",
+  "accountsRemoveAction": "Sign out of this account",
+  "appLockTitle": "App Lock",
+  "appLockSubtitle": "Require a 4-digit passcode to open the app",
+  "appLockEnterPasscode": "Enter your passcode",
+  "appLockSetPasscode": "Set a 4-digit passcode",
+  "appLockConfirmPasscode": "Confirm your passcode",
+  "appLockCurrentPasscode": "Enter current passcode",
+  "appLockMismatch": "Passcodes do not match. Try again.",
+  "appLockWrongPasscode": "Incorrect passcode. Try again.",
+  "appLockLockedOut": "Too many attempts. Try again in {seconds}s.",
+  "@appLockLockedOut": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "appLockChangePasscode": "Change passcode",
+  "appLockAutoLockTitle": "Auto-lock",
+  "appLockTimeoutImmediate": "Immediately",
+  "appLockTimeout1Min": "After 1 minute",
+  "appLockTimeout5Min": "After 5 minutes",
+  "appLockTimeout15Min": "After 15 minutes",
+  "appLockLockNow": "Lock now",
+  "appLockBiometricsTitle": "Unlock with fingerprint / Face ID",
+  "appLockBiometricsSubtitle": "Use device biometrics for faster unlock",
+  "appLockBiometricsReason": "Authenticate to unlock the app",
+  "appLockEnabledBadge": "On",
+  "appLockDisabledBadge": "Off",
+  "activationTitle": "Subscription & Activation",
+  "activationSubtitle": "Manage your plan, usage limits, and license keys",
+  "activationCurrentPlan": "Current plan",
+  "activationPlanFree": "Free",
+  "activationPlanPro": "Pro",
+  "activationPlanEnterprise": "Enterprise",
+  "activationExpiresOn": "Expires on {date}",
+  "@activationExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "activationLifetime": "Lifetime / No expiration",
+  "activationOfflineGrace": "Offline grace mode active",
+  "activationUsageLimits": "Usage limits",
+  "activationBookmarksQuota": "Bookmarks",
+  "activationCollectionsQuota": "Collections",
+  "activationDocumentsQuota": "Documents",
+  "activationUnlimited": "Unlimited",
+  "activationPaidFeatures": "Included features",
+  "activationRedeemTitle": "Activate with license key",
+  "activationRedeemHint": "Enter license key (e.g. PRO-2026-DEMO)",
+  "activationRedeemButton": "Activate",
+  "activationRedeemSuccess": "Plan activated successfully!",
+  "activationRedeemInvalid": "Invalid or already used license key.",
+  "activationUpgradeButton": "Upgrade",
+  "activationQuotaExceeded": "You reached the {limit} limit on your current plan. Upgrade to add more.",
+  "@activationQuotaExceeded": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "activationRefresh": "Refresh status",
+  "activationMultiAccountLimit": "Free plan allows up to {limit} accounts. Upgrade to add more.",
+  "@activationMultiAccountLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "activationDeviceCodeTitle": "Device Code",
+  "activationDeviceCodeSubtitle": "Send this code to receive a single-device license key.",
+  "activationDeviceCodeCopy": "Copy",
+  "activationDeviceCodeCopied": "Device code copied",
+  "activationAccountsQuota": "Accounts",
+  "activationFeatureUnlimitedBookmarks": "Unlimited bookmarks",
+  "activationFeatureUnlimitedCollections": "Unlimited collections",
+  "activationFeatureDocumentExport": "Document export",
+  "activationFeatureCloudSync": "Cloud sync",
+  "activationFeatureMultiAccount": "Unlimited accounts",
+  "activationPasteButton": "Paste",
+  "bookmarksPrintAction": "Print bookmarks",
+  "bookmarksPrintEmpty": "No bookmarks to print"
 }

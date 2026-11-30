@@ -17,9 +17,14 @@ import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 
+import 'di/injection.dart';
 import 'widgets/app_shell.dart';
 
 part 'router.g.dart';
+
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
 
 @TypedStatefulShellRoute<AppShellRouteData>(
   branches: <TypedStatefulShellBranch<StatefulShellBranchData>>[
@@ -38,16 +43,6 @@ part 'router.g.dart';
       ],
     ),
     // fst:feature:bookmarks:end
-    // fst:feature:notifications:start
-    TypedStatefulShellBranch<NotificationsBranchData>(
-      routes: <TypedRoute<RouteData>>[
-        TypedGoRoute<NotificationsRoute>(
-          path: '/notifications',
-          name: 'notifications',
-        ),
-      ],
-    ),
-    // fst:feature:notifications:end
     TypedStatefulShellBranch<ProfileBranchData>(
       routes: <TypedRoute<RouteData>>[
         TypedGoRoute<ProfileRoute>(
@@ -64,6 +59,10 @@ part 'router.g.dart';
               path: 'system-settings',
               name: 'system-settings',
             ),
+            TypedGoRoute<AppLockSettingsRoute>(
+              path: 'app-lock',
+              name: 'app-lock',
+            ),
           ],
         ),
       ],
@@ -78,7 +77,22 @@ class AppShellRouteData extends StatefulShellRouteData {
     BuildContext context,
     GoRouterState state,
     StatefulNavigationShell navigationShell,
-  ) => AppShell(navigationShell: navigationShell);
+  ) {
+    final accountId = AccountScope.maybeOf(context) ?? activeStoreAccountId;
+    final topLevelPaths = <String>{
+      const HomeRoute().location,
+      // fst:feature:bookmarks:start
+      const BookmarksListRoute().location,
+      // fst:feature:bookmarks:end
+      const ProfileRoute().location,
+    };
+    final hideBottomNavigation = !topLevelPaths.contains(state.uri.path);
+    return AppShell(
+      key: ValueKey('shell-${accountId ?? 'guest'}'),
+      navigationShell: navigationShell,
+      hideBottomNavigation: hideBottomNavigation,
+    );
+  }
 }
 
 class HomeBranchData extends StatefulShellBranchData {
@@ -90,12 +104,6 @@ class BookmarksBranchData extends StatefulShellBranchData {
   const BookmarksBranchData();
 }
 // fst:feature:bookmarks:end
-
-// fst:feature:notifications:start
-class NotificationsBranchData extends StatefulShellBranchData {
-  const NotificationsBranchData();
-}
-// fst:feature:notifications:end
 
 class ProfileBranchData extends StatefulShellBranchData {
   const ProfileBranchData();
@@ -122,6 +130,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
 }
 
 // fst:feature:notifications:start
+@TypedGoRoute<NotificationsRoute>(path: '/notifications', name: 'notifications')
 class NotificationsRoute extends GoRouteData with $NotificationsRoute {
   const NotificationsRoute();
 
@@ -143,6 +152,8 @@ class ProfileRoute extends GoRouteData with $ProfileRoute {
 class ChangePasswordRoute extends GoRouteData with $ChangePasswordRoute {
   const ChangePasswordRoute();
 
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ChangePasswordScreen();
@@ -152,9 +163,21 @@ class ChangePasswordRoute extends GoRouteData with $ChangePasswordRoute {
 class SystemSettingsRoute extends GoRouteData with $SystemSettingsRoute {
   const SystemSettingsRoute();
 
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const SystemSettingsScreen();
+}
+
+class AppLockSettingsRoute extends GoRouteData with $AppLockSettingsRoute {
+  const AppLockSettingsRoute();
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const AppLockSettingsScreen();
 }
 
 // fst:feature:bookmarks:start
@@ -169,9 +192,16 @@ class BookmarksListRoute extends GoRouteData with $BookmarksListRoute {
 
 /// Tracks deep-link targets and splash-screen completion so the redirect can
 /// capture cold-start URIs and replay them after auth resolves.
-class DeepLinkState {
+class DeepLinkState extends ChangeNotifier {
   String? pendingRedirect;
-  bool splashCompleted = false;
+  bool _splashCompleted = false;
+
+  bool get splashCompleted => _splashCompleted;
+  set splashCompleted(bool value) {
+    if (_splashCompleted == value) return;
+    _splashCompleted = value;
+    notifyListeners();
+  }
 }
 
 class DeepLinkScope extends InheritedWidget {
@@ -194,6 +224,28 @@ class DeepLinkScope extends InheritedWidget {
       deepLink != oldWidget.deepLink;
 }
 
+/// Exposes the currently active ObjectBox account ID after DI scope switching
+/// has completed, so `AppShell` rebuilds only once the new store is ready.
+class AccountScope extends InheritedWidget {
+  const AccountScope({
+    super.key,
+    required this.accountId,
+    required super.child,
+  });
+
+  final String? accountId;
+
+  static String? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<AccountScope>()
+        ?.accountId;
+  }
+
+  @override
+  bool updateShouldNotify(AccountScope oldWidget) =>
+      accountId != oldWidget.accountId;
+}
+
 /// Development-only path for the interactive UI component showcase.
 const String debugUiShowcasePath = '/dev/ui-showcase';
 
@@ -210,17 +262,22 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
 /// never registered.
 ({GoRouter router, DeepLinkState deepLink}) buildRouterWithDeepLink(
   Session? session, {
+  Listenable? refreshListenable,
+  DeepLinkState? deepLink,
+  String? initialLocation,
   required List<RouteBase> featureRoutes,
   String? loginLocation,
   String? registerLocation,
   List<NavigatorObserver>? observers,
   bool includeDebugRoutes = kDebugMode,
 }) {
-  final deepLink = DeepLinkState();
+  final effectiveDeepLink = deepLink ?? DeepLinkState();
   final homeLocation = const HomeRoute().location;
   final splashLocation = const SplashRoute().location;
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: initialLocation,
     // No initialLocation — GoRouter resolves the platform deep-link URI on
     // cold start and the redirect below captures it before sending the user
     // through splash / auth.
@@ -235,7 +292,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
         ),
     ],
     observers: observers,
-    refreshListenable: session,
+    refreshListenable: refreshListenable ?? session,
     errorBuilder: (context, state) => _UnknownRouteScreen(
       requestedLocation: state.uri.toString(),
       homeLocation: homeLocation,
@@ -244,7 +301,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
       status: session?.status,
       location: state.matchedLocation,
       requestedUri: state.uri.toString(),
-      deepLink: deepLink,
+      deepLink: effectiveDeepLink,
       splashLocation: splashLocation,
       loginLocation: loginLocation,
       registerLocation: registerLocation,
@@ -252,7 +309,7 @@ const String debugUiShowcasePath = '/dev/ui-showcase';
     ),
   );
 
-  return (router: router, deepLink: deepLink);
+  return (router: router, deepLink: effectiveDeepLink);
 }
 
 class _UnknownRouteScreen extends StatelessWidget {
@@ -348,10 +405,13 @@ String? resolveSplashRedirect({
       deepLink.pendingRedirect = null;
       if (target != requestedUri) return target;
     }
-    // No pending deep link; bounce off splash/login/register to home.
+    // No pending deep link; bounce off splash/login/register to home,
+    // unless the user is explicitly adding another account (`?mode=add`).
+    final isAddAccount =
+        Uri.tryParse(requestedUri)?.queryParameters['mode'] == 'add';
     if (location == splashLocation ||
-        location == loginLocation ||
-        location == registerLocation) {
+        (!isAddAccount &&
+            (location == loginLocation || location == registerLocation))) {
       return homeLocation;
     }
     // Already on a valid, protected route — allow it.

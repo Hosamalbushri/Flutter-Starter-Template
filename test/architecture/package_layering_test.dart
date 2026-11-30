@@ -165,6 +165,7 @@ const _layers = <String, int>{
   // fst:document:center:start
   'feature_document_center': 4,
   // fst:document:center:end
+  'feature_activation': 4,
   // fst:feature-layers — `fst add-feature` inserts generated features above
 };
 
