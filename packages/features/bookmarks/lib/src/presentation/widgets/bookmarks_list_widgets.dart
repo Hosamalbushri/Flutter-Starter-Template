@@ -149,14 +149,35 @@ class _BookmarksListViewState extends State<BookmarksListView> {
           ).animateScale(delay: 300.ms),
         ),
       ),
-      body: BookmarksListMaster(
-        searchController: _searchController,
-        activeTab: _activeTab,
-        onSearchChanged: _onSearchChanged,
-        onClearSearch: _clearSearch,
-        onTabChanged: (tab) => setState(() => _activeTab = tab),
-        onReload: _reload,
-        onItemTap: _openDetail,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            child: QuotaUsageBanner(
+              quotaKey: QuotaKey.bookmarks,
+              label: context.l10n.activationBookmarksQuota,
+              unlimitedLabel: context.l10n.activationUnlimited,
+              upgradeLabel: context.l10n.activationUpgradeButton,
+              onUpgradeTap: () => context.push<void>('/activation'),
+            ),
+          ),
+          Expanded(
+            child: BookmarksListMaster(
+              searchController: _searchController,
+              activeTab: _activeTab,
+              onSearchChanged: _onSearchChanged,
+              onClearSearch: _clearSearch,
+              onTabChanged: (tab) => setState(() => _activeTab = tab),
+              onReload: _reload,
+              onItemTap: _openDetail,
+            ),
+          ),
+        ],
       ),
     );
   }

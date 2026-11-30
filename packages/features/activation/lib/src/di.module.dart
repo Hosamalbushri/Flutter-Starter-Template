@@ -8,6 +8,8 @@ import 'dart:async' as _i687;
 import 'package:dio/dio.dart' as _i361;
 import 'package:feature_activation/src/data/datasources/activation_local_data_source.dart'
     as _i430;
+import 'package:feature_activation/src/data/datasources/device_fingerprint_service.dart'
+    as _i773;
 import 'package:feature_activation/src/data/datasources/offline_license_verifier.dart'
     as _i689;
 import 'package:feature_activation/src/data/repositories/activation_repository_impl.dart'
@@ -36,10 +38,14 @@ class FeatureActivationPackageModule extends _i526.MicroPackageModule {
     gh.lazySingleton<_i430.ActivationLocalDataSource>(
       () => _i430.ActivationLocalDataSource(gh<_i431.FlutterSecureStorage>()),
     );
+    gh.lazySingleton<_i773.DeviceFingerprintService>(
+      () => _i773.DeviceFingerprintService(gh<_i431.FlutterSecureStorage>()),
+    );
     gh.lazySingleton<_i889.ActivationRepository>(
       () => _i428.ActivationRepositoryImpl(
         gh<_i430.ActivationLocalDataSource>(),
         gh<_i689.OfflineLicenseVerifier>(),
+        gh<_i773.DeviceFingerprintService>(),
         gh<_i361.Dio>(),
       ),
     );
@@ -61,6 +67,7 @@ class FeatureActivationPackageModule extends _i526.MicroPackageModule {
         gh<_i525.GetEntitlementsUseCase>(),
         gh<_i523.RedeemLicenseKeyUseCase>(),
         gh<_i856.EntitlementsReader>(),
+        gh<_i773.DeviceFingerprintService>(),
       ),
     );
   }

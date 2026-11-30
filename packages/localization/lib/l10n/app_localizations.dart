@@ -2623,6 +2623,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh status'**
   String get activationRefresh;
+
+  /// No description provided for @activationMultiAccountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan allows up to {limit} accounts. Upgrade to add more.'**
+  String activationMultiAccountLimit(int limit);
+
+  /// No description provided for @activationDeviceCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Code'**
+  String get activationDeviceCodeTitle;
+
+  /// No description provided for @activationDeviceCodeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this code to receive a single-device license key.'**
+  String get activationDeviceCodeSubtitle;
+
+  /// No description provided for @activationDeviceCodeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get activationDeviceCodeCopy;
+
+  /// No description provided for @activationDeviceCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Device code copied'**
+  String get activationDeviceCodeCopied;
+
+  /// No description provided for @activationAccountsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get activationAccountsQuota;
+
+  /// No description provided for @activationFeatureUnlimitedBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited bookmarks'**
+  String get activationFeatureUnlimitedBookmarks;
+
+  /// No description provided for @activationFeatureUnlimitedCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited collections'**
+  String get activationFeatureUnlimitedCollections;
+
+  /// No description provided for @activationFeatureDocumentExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Document export'**
+  String get activationFeatureDocumentExport;
+
+  /// No description provided for @activationFeatureCloudSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get activationFeatureCloudSync;
+
+  /// No description provided for @activationFeatureMultiAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited accounts'**
+  String get activationFeatureMultiAccount;
+
+  /// No description provided for @activationPasteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get activationPasteButton;
 }
 
 class _AppLocalizationsDelegate

@@ -1488,4 +1488,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activationRefresh => 'تحديث الحالة';
+
+  @override
+  String activationMultiAccountLimit(int limit) {
+    return 'تسمح الباقة المجانية بحد أقصى $limit حسابات. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationDeviceCodeTitle => 'كود الجهاز';
+
+  @override
+  String get activationDeviceCodeSubtitle =>
+      'أرسل هذا الكود للحصول على رمز تفعيل خاص بهذا الجهاز فقط.';
+
+  @override
+  String get activationDeviceCodeCopy => 'نسخ';
+
+  @override
+  String get activationDeviceCodeCopied => 'تم نسخ كود الجهاز';
+
+  @override
+  String get activationAccountsQuota => 'الحسابات';
+
+  @override
+  String get activationFeatureUnlimitedBookmarks => 'إشارات مرجعية غير محدودة';
+
+  @override
+  String get activationFeatureUnlimitedCollections => 'مجموعات غير محدودة';
+
+  @override
+  String get activationFeatureDocumentExport => 'تصدير المستندات';
+
+  @override
+  String get activationFeatureCloudSync => 'المزامنة السحابية';
+
+  @override
+  String get activationFeatureMultiAccount => 'تعدد حسابات غير محدود';
+
+  @override
+  String get activationPasteButton => 'لصق';
 }

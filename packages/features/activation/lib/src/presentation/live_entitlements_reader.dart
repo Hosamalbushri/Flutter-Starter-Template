@@ -26,6 +26,7 @@ class LiveEntitlementsReader extends ChangeNotifier
 
   EntitlementsSnapshot _snapshot = EntitlementsSnapshot.freeDefaults();
   final Map<String, int> _localUsageOverrides = {};
+  String? _activeUserId;
 
   bool get _isExpired {
     final exp = _snapshot.expiresAt;
@@ -33,16 +34,23 @@ class LiveEntitlementsReader extends ChangeNotifier
   }
 
   /// Replaces the in-memory snapshot immediately (e.g. after license redeem)
-  /// and notifies all listeners.
-  void updateSnapshot(EntitlementsSnapshot snapshot) {
+  /// and notifies all listeners. Local usage overrides are preserved for the
+  /// same account and cleared only when switching accounts.
+  void updateSnapshot(EntitlementsSnapshot snapshot, {String? userId}) {
+    if (userId != null && _activeUserId != null && userId != _activeUserId) {
+      _localUsageOverrides.clear();
+    }
+    if (userId != null) {
+      _activeUserId = userId;
+    }
     _snapshot = snapshot;
-    _localUsageOverrides.clear();
     notifyListeners();
   }
 
   /// Resets to free defaults when no user is signed in.
   void resetToFree() {
     _snapshot = EntitlementsSnapshot.freeDefaults();
+    _activeUserId = null;
     _localUsageOverrides.clear();
     notifyListeners();
   }
@@ -118,7 +126,7 @@ class LiveEntitlementsReader extends ChangeNotifier
     final userId = _tokenStore.activeAccountId ?? 'guest';
     final result = await _getEntitlements(userId);
     if (result case Ok<EntitlementsSnapshot>(:final value)) {
-      updateSnapshot(value);
+      updateSnapshot(value, userId: userId);
     }
   }
 

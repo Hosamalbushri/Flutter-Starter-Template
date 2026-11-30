@@ -198,4 +198,26 @@ extension EntitlementsGuard on EntitlementsReader {
     }
     return const Ok<void>(null);
   }
+
+  /// Maximum number of simultaneous accounts allowed on the free plan.
+  static const int freeMaxAccounts = 2;
+
+  /// Returns `true` if another account can be added given [currentAccountCount].
+  bool canAddAccount(int currentAccountCount) =>
+      hasFeature(PaidFeature.multiAccount) ||
+      currentAccountCount < freeMaxAccounts;
+
+  /// Returns `Ok(null)` if another account can be added given
+  /// [currentAccountCount], or `Err(FeatureLockedFailure)` otherwise.
+  Result<void> guardAddAccount(int currentAccountCount) {
+    if (!canAddAccount(currentAccountCount)) {
+      return Err(
+        FeatureLockedFailure(
+          featureId: PaidFeature.multiAccount.id,
+          requiredPlan: SubscriptionPlan.pro.id,
+        ),
+      );
+    }
+    return const Ok<void>(null);
+  }
 }

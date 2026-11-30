@@ -90,6 +90,12 @@ class _SwitchAccountTile extends StatelessWidget {
         confirmSignOutLabel: context.l10n.commonSignOut,
         cancelLabel: context.l10n.commonCancel,
         onAddAccount: () => context.push<void>('/login?mode=add'),
+        limitReachedTitle: context.l10n.activationUsageLimits,
+        limitReachedMessage: context.l10n.activationMultiAccountLimit(
+          EntitlementsGuard.freeMaxAccounts,
+        ),
+        upgradeLabel: context.l10n.activationUpgradeButton,
+        onUpgradeTap: () => context.push<void>('/activation'),
       ),
     );
   }

@@ -75,6 +75,12 @@ class _HomeBodyState extends State<HomeBody> {
             confirmSignOutLabel: context.l10n.commonSignOut,
             cancelLabel: context.l10n.commonCancel,
             onAddAccount: () => context.push('/login?mode=add'),
+            limitReachedTitle: context.l10n.activationUsageLimits,
+            limitReachedMessage: context.l10n.activationMultiAccountLimit(
+              EntitlementsGuard.freeMaxAccounts,
+            ),
+            upgradeLabel: context.l10n.activationUpgradeButton,
+            onUpgradeTap: () => context.push('/activation'),
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(

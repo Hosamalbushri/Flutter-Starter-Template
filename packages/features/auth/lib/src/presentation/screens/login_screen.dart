@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../auth_routes.dart';
 import '../bloc/auth_bloc.dart';
@@ -58,6 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String _localizeFailure(Failure failure) => switch (failure) {
     InvalidCredentialsFailure() => context.l10n.errorInvalidCredentials,
+    FeatureLockedFailure() => context.l10n.activationMultiAccountLimit(
+      EntitlementsGuard.freeMaxAccounts,
+    ),
     _ => context.l10n.errorUnknown,
   };
 

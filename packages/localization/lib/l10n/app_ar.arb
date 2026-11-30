@@ -438,5 +438,17 @@
   "activationRedeemInvalid": "مفتاح التفعيل غير صالح أو مستخدم مسبقاً.",
   "activationUpgradeButton": "ترقية",
   "activationQuotaExceeded": "لقد وصلت إلى الحد الأقصى ({limit}) في باقتك الحالية. قم بالترقية لإضافة المزيد.",
-  "activationRefresh": "تحديث الحالة"
+  "activationRefresh": "تحديث الحالة",
+  "activationMultiAccountLimit": "تسمح الباقة المجانية بحد أقصى {limit} حسابات. قم بالترقية لإضافة المزيد.",
+  "activationDeviceCodeTitle": "كود الجهاز",
+  "activationDeviceCodeSubtitle": "أرسل هذا الكود للحصول على رمز تفعيل خاص بهذا الجهاز فقط.",
+  "activationDeviceCodeCopy": "نسخ",
+  "activationDeviceCodeCopied": "تم نسخ كود الجهاز",
+  "activationAccountsQuota": "الحسابات",
+  "activationFeatureUnlimitedBookmarks": "إشارات مرجعية غير محدودة",
+  "activationFeatureUnlimitedCollections": "مجموعات غير محدودة",
+  "activationFeatureDocumentExport": "تصدير المستندات",
+  "activationFeatureCloudSync": "المزامنة السحابية",
+  "activationFeatureMultiAccount": "تعدد حسابات غير محدود",
+  "activationPasteButton": "لصق"
 }

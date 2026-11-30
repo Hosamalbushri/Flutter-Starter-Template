@@ -6,6 +6,7 @@ import '../../domain/entities/activation.dart';
 import '../../domain/repositories/activation_repository.dart';
 import '../datasources/activation_local_data_source.dart';
 import '../datasources/activation_remote_data_source.dart';
+import '../datasources/device_fingerprint_service.dart';
 import '../datasources/offline_license_verifier.dart';
 import '../models/activation_dto.dart';
 
@@ -13,26 +14,39 @@ import '../models/activation_dto.dart';
 class ActivationRepositoryImpl implements ActivationRepository {
   ActivationRepositoryImpl(
     this._local,
-    this._offlineVerifier, [
+    this._offlineVerifier,
+    this._deviceFingerprint, [
     Dio? dio,
   ]) : _remote = dio == null ? null : ActivationRemoteDataSource(dio);
 
   final ActivationLocalDataSource _local;
   final OfflineLicenseVerifier _offlineVerifier;
+  final DeviceFingerprintService _deviceFingerprint;
   final ActivationRemoteDataSource? _remote;
 
   @override
   Future<Result<EntitlementsSnapshot>> getEntitlements({
     required String userId,
   }) async {
+    final deviceId = await _deviceFingerprint.getRawDeviceId();
     final remote = _remote;
     if (remote != null) {
       try {
         final dto = await remote.getEntitlements();
-        await _local.save(userId: userId, dto: dto);
+        if (dto.plan == 'free') {
+          final offlineLicense = await _local.readValidOfflineLicense(
+            userId: userId,
+            deviceId: deviceId,
+          );
+          if (offlineLicense != null) return Ok(offlineLicense);
+        }
+        await _local.save(userId: userId, dto: dto, deviceId: deviceId);
         return Ok(dto.toDomain());
       } on DioException catch (error) {
-        final cached = await _local.readValidCache(userId: userId);
+        final cached = await _local.readValidCache(
+          userId: userId,
+          deviceId: deviceId,
+        );
         if (cached != null) return Ok(cached);
         return Err(_mapDioFailure(error));
       }
@@ -40,6 +54,7 @@ class ActivationRepositoryImpl implements ActivationRepository {
 
     final localCached = await _local.readValidCache(
       userId: userId,
+      deviceId: deviceId,
       ignoreGracePeriod: true,
     );
     return Ok(localCached ?? EntitlementsSnapshot.freeDefaults());
@@ -50,9 +65,29 @@ class ActivationRepositoryImpl implements ActivationRepository {
     required String userId,
     required String licenseKey,
   }) async {
-    final offlineDto = _offlineVerifier.verify(licenseKey);
+    final deviceId = await _deviceFingerprint.getRawDeviceId();
+    final offlineDto = await _offlineVerifier.verify(
+      licenseKey,
+      currentDeviceId: deviceId,
+    );
     if (offlineDto != null) {
-      await _local.save(userId: userId, dto: offlineDto);
+      final claimed = await _local.claimOfflineLicenseKey(
+        userId: userId,
+        licenseKey: licenseKey,
+      );
+      if (!claimed) {
+        return const Err(
+          InvalidLicenseKeyFailure(
+            'This license key has already been redeemed by another account.',
+          ),
+        );
+      }
+      await _local.save(
+        userId: userId,
+        dto: offlineDto,
+        deviceId: deviceId,
+        isOfflineLicense: true,
+      );
       return Ok(offlineDto.toDomain());
     }
 
@@ -62,7 +97,7 @@ class ActivationRepositoryImpl implements ActivationRepository {
         final dto = await remote.redeemLicenseKey(
           RedeemLicenseRequestDto(licenseKey: licenseKey),
         );
-        await _local.save(userId: userId, dto: dto);
+        await _local.save(userId: userId, dto: dto, deviceId: deviceId);
         return Ok(dto.toDomain());
       } on DioException catch (error) {
         return Err(_mapDioFailure(error, isRedeem: true));

@@ -78,8 +78,29 @@ class _CollectionsListScreenState extends State<CollectionsListScreen> {
           child: const FaIcon(FontAwesomeIcons.plus),
         ),
       ),
-      body: CollectionsListView(
-        key: ValueKey('collections-list-$_contentGeneration'),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            child: QuotaUsageBanner(
+              quotaKey: QuotaKey.collections,
+              label: context.l10n.activationCollectionsQuota,
+              unlimitedLabel: context.l10n.activationUnlimited,
+              upgradeLabel: context.l10n.activationUpgradeButton,
+              onUpgradeTap: () => context.push<void>('/activation'),
+            ),
+          ),
+          Expanded(
+            child: CollectionsListView(
+              key: ValueKey('collections-list-$_contentGeneration'),
+            ),
+          ),
+        ],
       ),
     );
   }

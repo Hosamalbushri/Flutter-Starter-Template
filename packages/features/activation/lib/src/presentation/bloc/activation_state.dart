@@ -8,6 +8,7 @@ import '../../domain/entities/activation.dart';
 class ActivationState {
   ActivationState({
     EntitlementsSnapshot? snapshot,
+    this.deviceCode,
     this.isLoading = false,
     this.isRedeeming = false,
     this.redeemSucceeded = false,
@@ -15,6 +16,7 @@ class ActivationState {
   }) : snapshot = snapshot ?? EntitlementsSnapshot.freeDefaults();
 
   final EntitlementsSnapshot snapshot;
+  final String? deviceCode;
   final bool isLoading;
   final bool isRedeeming;
   final bool redeemSucceeded;
@@ -22,6 +24,7 @@ class ActivationState {
 
   ActivationState copyWith({
     EntitlementsSnapshot? snapshot,
+    String? deviceCode,
     bool? isLoading,
     bool? isRedeeming,
     bool? redeemSucceeded,
@@ -29,6 +32,7 @@ class ActivationState {
     bool clearFailure = false,
   }) => ActivationState(
     snapshot: snapshot ?? this.snapshot,
+    deviceCode: deviceCode ?? this.deviceCode,
     isLoading: isLoading ?? this.isLoading,
     isRedeeming: isRedeeming ?? this.isRedeeming,
     redeemSucceeded: redeemSucceeded ?? false,
@@ -40,6 +44,7 @@ class ActivationState {
       identical(this, other) ||
       other is ActivationState &&
           other.snapshot == snapshot &&
+          other.deviceCode == deviceCode &&
           other.isLoading == isLoading &&
           other.isRedeeming == isRedeeming &&
           other.redeemSucceeded == redeemSucceeded &&
@@ -48,6 +53,7 @@ class ActivationState {
   @override
   int get hashCode => Object.hash(
     snapshot,
+    deviceCode,
     isLoading,
     isRedeeming,
     redeemSucceeded,

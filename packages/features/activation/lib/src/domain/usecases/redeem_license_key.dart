@@ -27,9 +27,12 @@ class RedeemLicenseKeyUseCase
     if (trimmed.isEmpty || trimmed.length < 4) {
       return Future.value(const Err(InvalidLicenseKeyFailure()));
     }
-    final normalized = trimmed.toUpperCase().startsWith('FST1.')
+    final upper = trimmed.toUpperCase();
+    final normalized = upper.startsWith('FST1.')
         ? 'FST1.${trimmed.substring(5)}'
-        : trimmed.toUpperCase();
+        : upper.startsWith('FST2.')
+        ? 'FST2.${trimmed.substring(5)}'
+        : upper;
     return runResultGuarded(
       () => _repository.redeemLicenseKey(
         userId: param.userId,

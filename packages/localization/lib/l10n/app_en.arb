@@ -761,5 +761,24 @@
       }
     }
   },
-  "activationRefresh": "Refresh status"
+  "activationRefresh": "Refresh status",
+  "activationMultiAccountLimit": "Free plan allows up to {limit} accounts. Upgrade to add more.",
+  "@activationMultiAccountLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "activationDeviceCodeTitle": "Device Code",
+  "activationDeviceCodeSubtitle": "Send this code to receive a single-device license key.",
+  "activationDeviceCodeCopy": "Copy",
+  "activationDeviceCodeCopied": "Device code copied",
+  "activationAccountsQuota": "Accounts",
+  "activationFeatureUnlimitedBookmarks": "Unlimited bookmarks",
+  "activationFeatureUnlimitedCollections": "Unlimited collections",
+  "activationFeatureDocumentExport": "Document export",
+  "activationFeatureCloudSync": "Cloud sync",
+  "activationFeatureMultiAccount": "Unlimited accounts",
+  "activationPasteButton": "Paste"
 }

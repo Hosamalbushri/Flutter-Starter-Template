@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 
+import 'entitlements_scope.dart';
+import 'feature_gate.dart';
 import 'session_scope.dart';
 
 /// Shows a modal bottom sheet listing all signed-in accounts so the user can
@@ -18,6 +20,11 @@ Future<void> showAccountSwitcherSheet(
   required String confirmSignOutLabel,
   required String cancelLabel,
   required VoidCallback onAddAccount,
+  VoidCallback? onUpgradeTap,
+  String limitReachedTitle = 'Limit reached',
+  String limitReachedMessage =
+      'Free plan allows up to 2 accounts. Upgrade to add more.',
+  String upgradeLabel = 'Upgrade',
 }) {
   final session = SessionScope.maybeOf(context);
   if (session == null) return Future<void>.value();
@@ -28,6 +35,7 @@ Future<void> showAccountSwitcherSheet(
     isScrollControlled: true,
     builder: (sheetContext) => _AccountSwitcherContent(
       session: session,
+      entitlements: EntitlementsScope.maybeOf(context),
       title: title,
       activeLabel: activeLabel,
       addAccountLabel: addAccountLabel,
@@ -40,6 +48,18 @@ Future<void> showAccountSwitcherSheet(
         Navigator.of(sheetContext).pop();
         onAddAccount();
       },
+      onLimitReached: () {
+        Navigator.of(sheetContext).pop();
+        if (!context.mounted) return;
+        showEntitlementLimitSheet(
+          context,
+          title: limitReachedTitle,
+          message: limitReachedMessage,
+          upgradeLabel: upgradeLabel,
+          cancelLabel: cancelLabel,
+          onUpgradeTap: onUpgradeTap,
+        );
+      },
     ),
   );
 }
@@ -47,6 +67,7 @@ Future<void> showAccountSwitcherSheet(
 class _AccountSwitcherContent extends StatelessWidget {
   const _AccountSwitcherContent({
     required this.session,
+    required this.entitlements,
     required this.title,
     required this.activeLabel,
     required this.addAccountLabel,
@@ -56,9 +77,11 @@ class _AccountSwitcherContent extends StatelessWidget {
     required this.confirmSignOutLabel,
     required this.cancelLabel,
     required this.onAddAccount,
+    required this.onLimitReached,
   });
 
   final Session session;
+  final EntitlementsReader? entitlements;
   final String title;
   final String activeLabel;
   final String addAccountLabel;
@@ -68,18 +91,26 @@ class _AccountSwitcherContent extends StatelessWidget {
   final String confirmSignOutLabel;
   final String cancelLabel;
   final VoidCallback onAddAccount;
+  final VoidCallback onLimitReached;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final listenables = <Listenable>[
+      session,
+      ?entitlements,
+    ];
 
     return SafeArea(
       child: ListenableBuilder(
-        listenable: session,
+        listenable: Listenable.merge(listenables),
         builder: (context, _) {
           final accounts = session.accounts;
           final currentId = session.currentUser?.id;
+          final canAddAccount =
+              entitlements == null ||
+              entitlements!.canAddAccount(accounts.length);
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -200,8 +231,13 @@ class _AccountSwitcherContent extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 OutlinedButton.icon(
                   key: const ValueKey('accountSwitcherAddButton'),
-                  onPressed: onAddAccount,
-                  icon: const FaIcon(FontAwesomeIcons.userPlus, size: 16),
+                  onPressed: canAddAccount ? onAddAccount : onLimitReached,
+                  icon: FaIcon(
+                    canAddAccount
+                        ? FontAwesomeIcons.userPlus
+                        : FontAwesomeIcons.lock,
+                    size: 16,
+                  ),
                   label: Text(addAccountLabel),
                 ),
               ],

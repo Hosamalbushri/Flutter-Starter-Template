@@ -1447,4 +1447,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activationRefresh => 'Refresh status';
+
+  @override
+  String activationMultiAccountLimit(int limit) {
+    return 'Free plan allows up to $limit accounts. Upgrade to add more.';
+  }
+
+  @override
+  String get activationDeviceCodeTitle => 'Device Code';
+
+  @override
+  String get activationDeviceCodeSubtitle =>
+      'Send this code to receive a single-device license key.';
+
+  @override
+  String get activationDeviceCodeCopy => 'Copy';
+
+  @override
+  String get activationDeviceCodeCopied => 'Device code copied';
+
+  @override
+  String get activationAccountsQuota => 'Accounts';
+
+  @override
+  String get activationFeatureUnlimitedBookmarks => 'Unlimited bookmarks';
+
+  @override
+  String get activationFeatureUnlimitedCollections => 'Unlimited collections';
+
+  @override
+  String get activationFeatureDocumentExport => 'Document export';
+
+  @override
+  String get activationFeatureCloudSync => 'Cloud sync';
+
+  @override
+  String get activationFeatureMultiAccount => 'Unlimited accounts';
+
+  @override
+  String get activationPasteButton => 'Paste';
 }

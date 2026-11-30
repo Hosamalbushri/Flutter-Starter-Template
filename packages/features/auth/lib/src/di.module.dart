@@ -30,6 +30,7 @@ import 'package:feature_auth/src/presentation/bloc/delete_account_cubit.dart'
     as _i1061;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:network/network.dart' as _i372;
+import 'package:shared_contracts/shared_contracts.dart' as _i856;
 import 'package:storage/storage.dart' as _i431;
 
 class FeatureAuthPackageModule extends _i526.MicroPackageModule {
@@ -63,17 +64,23 @@ class FeatureAuthPackageModule extends _i526.MicroPackageModule {
     gh.factory<_i493.ExpireSessionUseCase>(
       () => _i493.ExpireSessionUseCase(gh<_i1063.AuthRepository>()),
     );
-    gh.factory<_i821.RegisterUseCase>(
-      () => _i821.RegisterUseCase(gh<_i1063.AuthRepository>()),
-    );
     gh.factory<_i63.RestoreSessionUseCase>(
       () => _i63.RestoreSessionUseCase(gh<_i1063.AuthRepository>()),
     );
-    gh.factory<_i147.SignInUseCase>(
-      () => _i147.SignInUseCase(gh<_i1063.AuthRepository>()),
-    );
     gh.factory<_i1002.SignOutUseCase>(
       () => _i1002.SignOutUseCase(gh<_i1063.AuthRepository>()),
+    );
+    gh.factory<_i821.RegisterUseCase>(
+      () => _i821.RegisterUseCase(
+        gh<_i1063.AuthRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
+    gh.factory<_i147.SignInUseCase>(
+      () => _i147.SignInUseCase(
+        gh<_i1063.AuthRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
     );
     gh.factory<_i1061.DeleteAccountCubit>(
       () => _i1061.DeleteAccountCubit(
