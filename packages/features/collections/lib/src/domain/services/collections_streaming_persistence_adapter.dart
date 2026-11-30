@@ -1,10 +1,10 @@
-import 'package:clock/clock.dart';
 import 'package:architecture/architecture.dart';
+import 'package:clock/clock.dart';
 import 'package:database/database.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:rev_sync/rev_sync.dart';
-import 'package:uuid/uuid.dart';
 import 'package:shared_contracts/shared_contracts.dart';
+import 'package:uuid/uuid.dart';
 
 import '../entities/collection.dart';
 import '../repositories/collections_repository.dart';

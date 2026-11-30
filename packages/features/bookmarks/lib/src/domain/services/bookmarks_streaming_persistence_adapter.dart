@@ -1,5 +1,5 @@
-import 'package:clock/clock.dart';
 import 'package:architecture/architecture.dart';
+import 'package:clock/clock.dart';
 import 'package:database/database.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:feature_collections/feature_collections.dart';
@@ -560,7 +560,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
         (_externalToInternalCollectionIdMap[collectionRef] == null
             ? null
             : _collectionsById[_externalToInternalCollectionIdMap[collectionRef]!]);
-    CollectionEntity? collectionEntity = collection == null
+    var collectionEntity = collection == null
         ? null
         : _collectionEntitiesById[collection.id];
     if (collection == null) {

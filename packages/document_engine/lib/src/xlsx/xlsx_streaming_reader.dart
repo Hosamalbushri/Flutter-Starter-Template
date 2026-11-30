@@ -394,7 +394,7 @@ class _XlsxReader {
       }
       final target = relation.getAttribute('Target');
       if (target == null) break;
-      final normalized = target.replaceAll('\\', '/');
+      final normalized = target.replaceAll(r'\', '/');
       if (normalized.startsWith('/')) return normalized.substring(1);
       return normalized.startsWith('xl/') ? normalized : 'xl/$normalized';
     }
@@ -405,8 +405,9 @@ class _XlsxReader {
 
   static File _extract(Archive archive, String name, Directory directory) {
     final entry = archive.findFile(name);
-    if (entry == null)
+    if (entry == null) {
       throw DocumentParseFailure('XLSX workbook is missing $name.');
+    }
     final file = File('${directory.path}/${name.replaceAll('/', '_')}');
     final output = OutputFileStream(file.path, bufferSize: 64 * 1024);
     output.open();
@@ -501,10 +502,10 @@ class _XlsxReader {
     };
     for (final entry in customFormats.entries) {
       final format = entry.value
-          .replaceAll(RegExp(r'"[^"]*"'), '')
+          .replaceAll(RegExp('"[^"]*"'), '')
           .replaceAll(RegExp(r'\\.'), '')
           .replaceAll(RegExp(r'\[[^\]]*\]'), '');
-      if (RegExp(r'[ymdhHs]').hasMatch(format)) dateFormatIds.add(entry.key);
+      if (RegExp('[ymdhHs]').hasMatch(format)) dateFormatIds.add(entry.key);
     }
     final xfs = document.descendants
         .whereType<XmlElement>()

@@ -156,7 +156,7 @@ void main() {
       'emits loading then updated snapshot on load()',
       build: () {
         when(() => repo.getEntitlements(userId: 'u1')).thenAnswer(
-          (_) async => Ok(proSnapshot),
+          (_) async => const Ok(proSnapshot),
         );
         return ActivationCubit(
           GetEntitlementsUseCase(repo),

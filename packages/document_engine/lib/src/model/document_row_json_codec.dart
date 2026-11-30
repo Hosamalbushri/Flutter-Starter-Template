@@ -23,8 +23,8 @@ class DocumentRowJsonCodec {
 
   static Object? _encode(Object? value) => switch (value) {
     null || num() || bool() || String() => value,
-    DecimalNumber() => {'\$type': 'decimal', 'value': value.toString()},
-    DateTime() => {'\$type': 'dateTime', 'value': value.toIso8601String()},
+    DecimalNumber() => {r'$type': 'decimal', 'value': value.toString()},
+    DateTime() => {r'$type': 'dateTime', 'value': value.toIso8601String()},
     List() => value.map(_encode).toList(growable: false),
     Map() => value.map((key, item) => MapEntry(key.toString(), _encode(item))),
     _ => value.toString(),
@@ -33,7 +33,7 @@ class DocumentRowJsonCodec {
   static Object? _decode(Object? value) {
     if (value is List) return value.map(_decode).toList(growable: false);
     if (value is! Map<String, dynamic>) return value;
-    return switch (value['\$type']) {
+    return switch (value[r'$type']) {
       'decimal' => DecimalNumber.parse(value['value']! as String),
       'dateTime' => DateTime.parse(value['value']! as String),
       _ => value.map((key, item) => MapEntry(key, _decode(item))),

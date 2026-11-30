@@ -3,10 +3,10 @@ import 'package:bloc_test/bloc_test.dart';
 // fst:feature:notifications:end
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
-import 'package:shared_contracts/shared_contracts.dart';
 // fst:auth:end
 // fst:feature:notifications:start
 import 'package:feature_notifications/feature_notifications.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 // fst:feature:notifications:end
 // fst:auth:start
 import 'package:test_utils/test_utils.dart';

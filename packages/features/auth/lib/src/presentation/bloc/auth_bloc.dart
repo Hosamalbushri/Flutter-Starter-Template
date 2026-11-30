@@ -24,9 +24,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this._restoreSession,
     required this._expireSession,
     required this._analytics,
-    AuthRepository? repository,
-  }) : _repository = repository,
-       super(const AuthState.initial()) {
+    this._repository,
+  }) : super(const AuthState.initial()) {
     on<AuthSessionRestoreRequested>(
       _onSessionRestoreRequested,
       transformer: droppable(),

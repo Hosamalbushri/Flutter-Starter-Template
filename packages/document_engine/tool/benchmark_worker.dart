@@ -1,3 +1,6 @@
+// CLI benchmark tool prints worker timings directly to stdout.
+// ignore_for_file: avoid_print
+
 import 'dart:async';
 import 'dart:io';
 

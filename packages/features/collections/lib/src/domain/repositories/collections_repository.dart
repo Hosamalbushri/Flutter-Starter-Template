@@ -24,6 +24,7 @@ abstract interface class CollectionsImportBatchRepository {
 
 /// Optional signal for import paths that write target entities in one native
 /// transaction instead of calling repository CRUD methods.
+// ignore: one_member_abstracts
 abstract interface class CollectionsImportDirtyMarker {
   void markImportDirty();
 }

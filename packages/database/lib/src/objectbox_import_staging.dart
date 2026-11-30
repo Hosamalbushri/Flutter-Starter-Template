@@ -11,10 +11,9 @@ import 'entities/import_staged_row_entity.dart';
 class ObjectBoxImportStaging {
   ObjectBoxImportStaging({
     required Store store,
-    required AtomicWriteCoordinator atomic,
+    required this._atomic,
     required this.jobId,
-  }) : _atomic = atomic,
-       _box = store.box<ImportStagedRowEntity>();
+  }) : _box = store.box<ImportStagedRowEntity>();
 
   final AtomicWriteCoordinator _atomic;
   final Box<ImportStagedRowEntity> _box;

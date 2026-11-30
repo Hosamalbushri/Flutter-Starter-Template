@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 class _FakeLockController extends ChangeNotifier {
-  _FakeLockController({bool locked = true}) : _locked = locked;
+  _FakeLockController({this._locked = true});
 
   bool _locked;
   bool get locked => _locked;
