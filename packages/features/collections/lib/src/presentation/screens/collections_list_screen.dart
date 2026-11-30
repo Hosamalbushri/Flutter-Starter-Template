@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../collections_routes.dart';
 // fst:document:engine:start
@@ -35,18 +37,46 @@ class _CollectionsListScreenState extends State<CollectionsListScreen> {
       padding: EdgeInsets.zero,
       // fst:document:engine:start
       actions: [
-        IconButton(
-          icon: const Icon(Icons.file_upload_outlined),
-          tooltip: context.l10n.collectionsImportAction,
+        QuotaActionGate(
+          quotaKey: QuotaKey.collections,
+          limitReachedTitle: context.l10n.activationUsageLimits,
+          limitReachedMessage: context.l10n.activationQuotaExceeded(
+            EntitlementsScope.maybeOf(
+                  context,
+                )?.quotaFor(QuotaKey.collections).limit ??
+                0,
+          ),
+          upgradeLabel: context.l10n.activationUpgradeButton,
+          cancelLabel: context.l10n.commonCancel,
+          onUpgradeTap: () => context.push<void>('/activation'),
           onPressed: () => CollectionsImportSheet.show(context),
+          builder: (context, gatedOnPressed) => IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: context.l10n.collectionsImportAction,
+            onPressed: gatedOnPressed,
+          ),
         ),
       ],
       // fst:document:engine:end
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'collections-add-fab',
-        tooltip: context.l10n.collectionsCreate,
+      floatingActionButton: QuotaActionGate(
+        quotaKey: QuotaKey.collections,
+        limitReachedTitle: context.l10n.activationUsageLimits,
+        limitReachedMessage: context.l10n.activationQuotaExceeded(
+          EntitlementsScope.maybeOf(
+                context,
+              )?.quotaFor(QuotaKey.collections).limit ??
+              0,
+        ),
+        upgradeLabel: context.l10n.activationUpgradeButton,
+        cancelLabel: context.l10n.commonCancel,
+        onUpgradeTap: () => context.push<void>('/activation'),
         onPressed: _createCollection,
-        child: const FaIcon(FontAwesomeIcons.plus),
+        builder: (context, gatedOnPressed) => FloatingActionButton(
+          heroTag: 'collections-add-fab',
+          tooltip: context.l10n.collectionsCreate,
+          onPressed: gatedOnPressed,
+          child: const FaIcon(FontAwesomeIcons.plus),
+        ),
       ),
       body: CollectionsListView(
         key: ValueKey('collections-list-$_contentGeneration'),

@@ -5,6 +5,9 @@ import 'package:database/database.dart';
 // fst:document:engine:start
 import 'package:document_engine/document_engine.dart';
 // fst:document:engine:end
+// fst:network:start
+import 'package:feature_activation/feature_activation.dart';
+// fst:network:end
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
@@ -87,6 +90,9 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     // fst:document:center:start
     ExternalModule(FeatureDocumentCenterPackageModule),
     // fst:document:center:end
+    // fst:network:start
+    ExternalModule(FeatureActivationPackageModule),
+    // fst:network:end
     // fst:feature-modules — `fst add-feature` inserts new feature modules above
   ],
 )
@@ -118,7 +124,7 @@ Future<void> switchAccountScope(String? accountId) async {
   final gh = GetItHelper(getIt);
   final objectBox = await ObjectBox.open(accountId: accountId);
   getIt
-    ..registerSingleton<ObjectBox>(objectBox)
+    ..registerSingleton<ObjectBox>(objectBox, dispose: (ob) => ob.close())
     ..registerSingleton<Store>(objectBox.store)
     ..registerLazySingleton<SyncCursorStore>(
       () => ObjectBoxSyncCursorStore(getIt<Store>()),
@@ -141,6 +147,9 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:document:center:start
   await FeatureDocumentCenterPackageModule().init(gh);
   // fst:document:center:end
+  // fst:network:start
+  await FeatureActivationPackageModule().init(gh);
+  // fst:network:end
 
   registerReaderFallbacks(getIt);
   // fst:document:engine:start

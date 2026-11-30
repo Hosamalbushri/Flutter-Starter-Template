@@ -26,6 +26,7 @@ import 'package:theme/theme.dart';
 
 import '../core/extensions/build_context_extensions.dart';
 import 'di/injection.dart';
+import 'di/reader_fallbacks.dart';
 import 'feature_module.dart';
 import 'features.dart';
 import 'router.dart';
@@ -42,6 +43,7 @@ class App extends StatefulWidget {
     this.navigatorObservers,
     this.videoPlayerService,
     this.appLockStore,
+    this.entitlementsReader,
   });
 
   // fst:auth:start
@@ -56,6 +58,7 @@ class App extends StatefulWidget {
   final List<NavigatorObserver>? navigatorObservers;
   final VideoPlayerService? videoPlayerService;
   final AppLockStore? appLockStore;
+  final EntitlementsReader? entitlementsReader;
 
   @override
   State<App> createState() => _AppState();
@@ -78,6 +81,7 @@ class _AppState extends State<App> {
   late List<FeatureSyncController> _syncControllers;
   late final VideoPlayerService _videoPlayerService;
   late final AppLockStore? _appLockStore;
+  late final EntitlementsReader _entitlementsReader;
   late List<FeatureModule> _features;
   String? _activeUserId;
   Set<String> _knownAccountIds = const {};
@@ -111,6 +115,12 @@ class _AppState extends State<App> {
     _appLockStore =
         widget.appLockStore ??
         (getIt.isRegistered<AppLockStore>() ? getIt<AppLockStore>() : null);
+    _entitlementsReader =
+        widget.entitlementsReader ??
+        (getIt.isRegistered<EntitlementsReader>()
+            ? getIt<EntitlementsReader>()
+            : DefaultFreeEntitlementsReader());
+    unawaited(_entitlementsReader.refresh());
     final session = _session;
     if (session != null) {
       session.addListener(_onSessionChanged);
@@ -161,21 +171,34 @@ class _AppState extends State<App> {
         (session.currentUser != null && !session.isSigningOut);
 
     if (nextUserId != _activeUserId) {
-      // 1. Stop all running syncs for the previous account.
+      // 1. Cancel in-flight authenticated HTTP requests and stop running syncs
+      //    for the previous account before touching any store or DI scope.
+      if (getIt.isRegistered<SessionRequestCanceller>()) {
+        getIt<SessionRequestCanceller>().cancelAndReset();
+      }
       await _stopAllSync();
 
-      // 2. Switch the account-scoped DI + ObjectBox store when ObjectBox is
+      // 2. Clear in-memory image cache so previous account media never leaks.
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+
+      // 3. Switch the account-scoped DI + ObjectBox store when ObjectBox is
       //    registered (skipped in lightweight widget tests without DI).
       if (getIt.isRegistered<ObjectBox>()) {
         await switchAccountScope(nextUserId);
         _syncControllers = _resolveSyncControllers(_features);
       }
 
-      // 3. Delete ObjectBox directories for any accounts that were removed.
+      // 4. Refresh entitlements for the newly active account.
+      unawaited(_entitlementsReader.refresh());
+
+      // 5. Delete ObjectBox directories and cached entitlements for removed accounts.
       for (final removedId in removedAccountIds) {
         if (getIt.isRegistered<ObjectBox>()) {
           await ObjectBox.deleteAccountStore(removedId).catchError((_) {});
         }
+        unawaited(_entitlementsReader.clearAccountCache(removedId));
       }
 
       final wasSignedInSwitch = _activeUserId != null && nextUserId != null;
@@ -339,6 +362,7 @@ class _AppState extends State<App> {
       app = SessionScope(session: _session!, child: app);
     }
     // fst:auth:end
+    app = EntitlementsScope(entitlements: _entitlementsReader, child: app);
     return AccountScope(
       accountId: _activeUserId,
       child: DeepLinkScope(deepLink: _deepLink, child: app),

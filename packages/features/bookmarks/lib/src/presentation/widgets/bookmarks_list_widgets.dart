@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import '../../domain/entities/bookmark.dart';
 import '../../domain/services/bookmarks_sync_controller.dart';
@@ -84,12 +86,26 @@ class _BookmarksListViewState extends State<BookmarksListView> {
       padding: EdgeInsets.zero,
       actions: [
         // fst:document:engine:start
-        IconButton(
-          icon: const Icon(Icons.file_upload_outlined),
-          tooltip: context.l10n.bookmarksImportAction,
+        QuotaActionGate(
+          quotaKey: QuotaKey.bookmarks,
+          limitReachedTitle: context.l10n.activationUsageLimits,
+          limitReachedMessage: context.l10n.activationQuotaExceeded(
+            EntitlementsScope.maybeOf(
+                  context,
+                )?.quotaFor(QuotaKey.bookmarks).limit ??
+                0,
+          ),
+          upgradeLabel: context.l10n.activationUpgradeButton,
+          cancelLabel: context.l10n.commonCancel,
+          onUpgradeTap: () => context.push<void>('/activation'),
           onPressed: () => BookmarksImportSheet.show(
             context,
             onImportCompleted: _reload,
+          ),
+          builder: (context, gatedOnPressed) => IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: context.l10n.bookmarksImportAction,
+            onPressed: gatedOnPressed,
           ),
         ),
         // fst:document:engine:end
@@ -109,15 +125,29 @@ class _BookmarksListViewState extends State<BookmarksListView> {
               ? 32 + MediaQuery.paddingOf(context).bottom
               : 0,
         ),
-        child: FloatingActionButton(
-          // This action has no shared-element counterpart on the form route.
-          // Keeping a fixed Hero tag makes retained shell subtrees collide
-          // when more than one bookmarks branch is briefly mounted.
-          heroTag: null,
+        child: QuotaActionGate(
+          quotaKey: QuotaKey.bookmarks,
+          limitReachedTitle: context.l10n.activationUsageLimits,
+          limitReachedMessage: context.l10n.activationQuotaExceeded(
+            EntitlementsScope.maybeOf(
+                  context,
+                )?.quotaFor(QuotaKey.bookmarks).limit ??
+                0,
+          ),
+          upgradeLabel: context.l10n.activationUpgradeButton,
+          cancelLabel: context.l10n.commonCancel,
+          onUpgradeTap: () => context.push<void>('/activation'),
           onPressed: _openNew,
-          tooltip: context.l10n.bookmarksAddTooltip,
-          child: const FaIcon(FontAwesomeIcons.plus),
-        ).animateScale(delay: 300.ms),
+          builder: (context, gatedOnPressed) => FloatingActionButton(
+            // This action has no shared-element counterpart on the form route.
+            // Keeping a fixed Hero tag makes retained shell subtrees collide
+            // when more than one bookmarks branch is briefly mounted.
+            heroTag: null,
+            onPressed: gatedOnPressed,
+            tooltip: context.l10n.bookmarksAddTooltip,
+            child: const FaIcon(FontAwesomeIcons.plus),
+          ).animateScale(delay: 300.ms),
+        ),
       ),
       body: BookmarksListMaster(
         searchController: _searchController,

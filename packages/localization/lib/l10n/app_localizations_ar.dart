@@ -1413,4 +1413,79 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appLockDisabledBadge => 'معطّل';
+
+  @override
+  String get activationTitle => 'الاشتراك والتفعيل';
+
+  @override
+  String get activationSubtitle =>
+      'إدارة الباقة، حدود الاستخدام، ومفاتيح التفعيل';
+
+  @override
+  String get activationCurrentPlan => 'الباقة الحالية';
+
+  @override
+  String get activationPlanFree => 'مجانية';
+
+  @override
+  String get activationPlanPro => 'احترافية (Pro)';
+
+  @override
+  String get activationPlanEnterprise => 'مؤسسات (Enterprise)';
+
+  @override
+  String activationExpiresOn(String date) {
+    return 'تنتهي في $date';
+  }
+
+  @override
+  String get activationLifetime => 'مدى الحياة / بدون انتهاء';
+
+  @override
+  String get activationOfflineGrace => 'وضع السماح بدون إنترنت مفعّل';
+
+  @override
+  String get activationUsageLimits => 'حدود الاستخدام';
+
+  @override
+  String get activationBookmarksQuota => 'الإشارات المرجعية';
+
+  @override
+  String get activationCollectionsQuota => 'المجموعات';
+
+  @override
+  String get activationDocumentsQuota => 'المستندات';
+
+  @override
+  String get activationUnlimited => 'غير محدود';
+
+  @override
+  String get activationPaidFeatures => 'الميزات المشمولة';
+
+  @override
+  String get activationRedeemTitle => 'التفعيل باستخدام مفتاح رخصة';
+
+  @override
+  String get activationRedeemHint => 'أدخل مفتاح التفعيل (مثال: PRO-2026-DEMO)';
+
+  @override
+  String get activationRedeemButton => 'تفعيل';
+
+  @override
+  String get activationRedeemSuccess => 'تم تفعيل الباقة بنجاح!';
+
+  @override
+  String get activationRedeemInvalid =>
+      'مفتاح التفعيل غير صالح أو مستخدم مسبقاً.';
+
+  @override
+  String get activationUpgradeButton => 'ترقية';
+
+  @override
+  String activationQuotaExceeded(int limit) {
+    return 'لقد وصلت إلى الحد الأقصى ($limit) في باقتك الحالية. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationRefresh => 'تحديث الحالة';
 }

@@ -1373,4 +1373,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockDisabledBadge => 'Off';
+
+  @override
+  String get activationTitle => 'Subscription & Activation';
+
+  @override
+  String get activationSubtitle =>
+      'Manage your plan, usage limits, and license keys';
+
+  @override
+  String get activationCurrentPlan => 'Current plan';
+
+  @override
+  String get activationPlanFree => 'Free';
+
+  @override
+  String get activationPlanPro => 'Pro';
+
+  @override
+  String get activationPlanEnterprise => 'Enterprise';
+
+  @override
+  String activationExpiresOn(String date) {
+    return 'Expires on $date';
+  }
+
+  @override
+  String get activationLifetime => 'Lifetime / No expiration';
+
+  @override
+  String get activationOfflineGrace => 'Offline grace mode active';
+
+  @override
+  String get activationUsageLimits => 'Usage limits';
+
+  @override
+  String get activationBookmarksQuota => 'Bookmarks';
+
+  @override
+  String get activationCollectionsQuota => 'Collections';
+
+  @override
+  String get activationDocumentsQuota => 'Documents';
+
+  @override
+  String get activationUnlimited => 'Unlimited';
+
+  @override
+  String get activationPaidFeatures => 'Included features';
+
+  @override
+  String get activationRedeemTitle => 'Activate with license key';
+
+  @override
+  String get activationRedeemHint => 'Enter license key (e.g. PRO-2026-DEMO)';
+
+  @override
+  String get activationRedeemButton => 'Activate';
+
+  @override
+  String get activationRedeemSuccess => 'Plan activated successfully!';
+
+  @override
+  String get activationRedeemInvalid => 'Invalid or already used license key.';
+
+  @override
+  String get activationUpgradeButton => 'Upgrade';
+
+  @override
+  String activationQuotaExceeded(int limit) {
+    return 'You reached the $limit limit on your current plan. Upgrade to add more.';
+  }
+
+  @override
+  String get activationRefresh => 'Refresh status';
 }

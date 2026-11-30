@@ -89,11 +89,13 @@ class FeatureBookmarksPackageModule extends _i526.MicroPackageModule {
         gh<_i544.CollectionsMembershipService>(),
       ),
     );
-    gh.factory<_i806.CreateBookmarkUseCase>(
-      () => _i806.CreateBookmarkUseCase(gh<_i263.BookmarksRepository>()),
-    );
-    gh.factory<_i135.DeleteBookmarkUseCase>(
-      () => _i135.DeleteBookmarkUseCase(gh<_i263.BookmarksRepository>()),
+    gh.lazySingleton<_i1031.BookmarksImportDelegate>(
+      () => _i1031.BookmarksImportDelegate(
+        gh<_i263.BookmarksRepository>(),
+        gh<_i252.AtomicWriteCoordinator>(),
+        gh<_i544.CollectionsMembershipService>(),
+        gh<_i252.Store>(),
+      ),
     );
     gh.factory<_i118.GetBookmarkUseCase>(
       () => _i118.GetBookmarkUseCase(gh<_i263.BookmarksRepository>()),
@@ -101,11 +103,49 @@ class FeatureBookmarksPackageModule extends _i526.MicroPackageModule {
     gh.factory<_i416.ListBookmarksUseCase>(
       () => _i416.ListBookmarksUseCase(gh<_i263.BookmarksRepository>()),
     );
-    gh.factory<_i1010.ListLocalBookmarksUseCase>(
-      () => _i1010.ListLocalBookmarksUseCase(gh<_i263.BookmarksRepository>()),
-    );
     gh.factory<_i310.UpdateBookmarkUseCase>(
       () => _i310.UpdateBookmarkUseCase(gh<_i263.BookmarksRepository>()),
+    );
+    gh.lazySingleton<_i856.BookmarkStatsReader>(
+      () => _i808.BookmarkStatsService(gh<_i416.ListBookmarksUseCase>()),
+    );
+    gh.factory<_i806.CreateBookmarkUseCase>(
+      () => _i806.CreateBookmarkUseCase(
+        gh<_i263.BookmarksRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
+    gh.factory<_i135.DeleteBookmarkUseCase>(
+      () => _i135.DeleteBookmarkUseCase(
+        gh<_i263.BookmarksRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
+    gh.factory<_i1010.ListLocalBookmarksUseCase>(
+      () => _i1010.ListLocalBookmarksUseCase(
+        gh<_i263.BookmarksRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
+    gh.lazySingleton<_i856.BookmarkSummariesReader>(
+      () => _i976.BookmarkSummariesService(gh<_i416.ListBookmarksUseCase>()),
+    );
+    gh.factory<_i278.BookmarkFormBloc>(
+      () => _i278.BookmarkFormBloc(
+        gh<_i118.GetBookmarkUseCase>(),
+        gh<_i806.CreateBookmarkUseCase>(),
+        gh<_i310.UpdateBookmarkUseCase>(),
+        gh<_i548.AnalyticsService>(),
+        gh<_i199.ImagePickerService>(),
+        gh<_i199.PermissionService>(),
+        gh<_i856.ActivityNotifier>(),
+      ),
+    );
+    gh.factory<_i0.ImportBookmarksUseCase>(
+      () => _i0.ImportBookmarksUseCase(
+        gh<_i1031.BookmarksImportDelegate>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
     );
     gh.factory<_i1005.BookmarkDetailBloc>(
       () => _i1005.BookmarkDetailBloc(
@@ -123,34 +163,6 @@ class FeatureBookmarksPackageModule extends _i526.MicroPackageModule {
         gh<_i699.BookmarksSyncController>(),
         gh<_i548.AnalyticsService>(),
         gh<_i199.ShareService>(),
-      ),
-    );
-    gh.lazySingleton<_i856.BookmarkStatsReader>(
-      () => _i808.BookmarkStatsService(gh<_i416.ListBookmarksUseCase>()),
-    );
-    gh.lazySingleton<_i856.BookmarkSummariesReader>(
-      () => _i976.BookmarkSummariesService(gh<_i416.ListBookmarksUseCase>()),
-    );
-    gh.lazySingleton<_i1031.BookmarksImportDelegate>(
-      () => _i1031.BookmarksImportDelegate(
-        gh<_i263.BookmarksRepository>(),
-        gh<_i252.AtomicWriteCoordinator>(),
-        gh<_i544.CollectionsMembershipService>(),
-        gh<_i252.Store>(),
-      ),
-    );
-    gh.factory<_i0.ImportBookmarksUseCase>(
-      () => _i0.ImportBookmarksUseCase(gh<_i1031.BookmarksImportDelegate>()),
-    );
-    gh.factory<_i278.BookmarkFormBloc>(
-      () => _i278.BookmarkFormBloc(
-        gh<_i118.GetBookmarkUseCase>(),
-        gh<_i806.CreateBookmarkUseCase>(),
-        gh<_i310.UpdateBookmarkUseCase>(),
-        gh<_i548.AnalyticsService>(),
-        gh<_i199.ImagePickerService>(),
-        gh<_i199.PermissionService>(),
-        gh<_i856.ActivityNotifier>(),
       ),
     );
   }

@@ -457,7 +457,9 @@ class _AppPasscodeScreenState extends State<AppPasscodeScreen>
                         textAlign: TextAlign.center,
                       ),
                       SizedBox(
-                        height: isCompactHeight ? AppSpacing.lg : AppSpacing.xxl,
+                        height: isCompactHeight
+                            ? AppSpacing.lg
+                            : AppSpacing.xxl,
                       ),
                       AnimatedBuilder(
                         animation: _shakeController,

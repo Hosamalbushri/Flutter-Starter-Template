@@ -724,5 +724,42 @@
   "appLockBiometricsSubtitle": "Use device biometrics for faster unlock",
   "appLockBiometricsReason": "Authenticate to unlock the app",
   "appLockEnabledBadge": "On",
-  "appLockDisabledBadge": "Off"
+  "appLockDisabledBadge": "Off",
+  "activationTitle": "Subscription & Activation",
+  "activationSubtitle": "Manage your plan, usage limits, and license keys",
+  "activationCurrentPlan": "Current plan",
+  "activationPlanFree": "Free",
+  "activationPlanPro": "Pro",
+  "activationPlanEnterprise": "Enterprise",
+  "activationExpiresOn": "Expires on {date}",
+  "@activationExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "activationLifetime": "Lifetime / No expiration",
+  "activationOfflineGrace": "Offline grace mode active",
+  "activationUsageLimits": "Usage limits",
+  "activationBookmarksQuota": "Bookmarks",
+  "activationCollectionsQuota": "Collections",
+  "activationDocumentsQuota": "Documents",
+  "activationUnlimited": "Unlimited",
+  "activationPaidFeatures": "Included features",
+  "activationRedeemTitle": "Activate with license key",
+  "activationRedeemHint": "Enter license key (e.g. PRO-2026-DEMO)",
+  "activationRedeemButton": "Activate",
+  "activationRedeemSuccess": "Plan activated successfully!",
+  "activationRedeemInvalid": "Invalid or already used license key.",
+  "activationUpgradeButton": "Upgrade",
+  "activationQuotaExceeded": "You reached the {limit} limit on your current plan. Upgrade to add more.",
+  "@activationQuotaExceeded": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "activationRefresh": "Refresh status"
 }

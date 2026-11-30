@@ -18,6 +18,7 @@ dependencies:
   architecture: ^0.1.0
   analytics: ^0.1.0
   app_ui: ^0.1.0
+  shared_contracts: ^0.1.0
   # fst:auth:start
   shared_ui: ^0.1.0
   # fst:auth:end

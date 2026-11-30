@@ -581,7 +581,10 @@ class _TopBarTitle extends StatelessWidget {
                       ? 2
                       : maxLines;
                   final effectiveFontSize = isLongTitle
-                      ? math.max<double>(13.5, (baseStyle?.fontSize ?? 16) - 1.5)
+                      ? math.max<double>(
+                          13.5,
+                          (baseStyle?.fontSize ?? 16) - 1.5,
+                        )
                       : baseStyle?.fontSize;
 
                   return Column(

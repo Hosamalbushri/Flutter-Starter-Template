@@ -4,17 +4,21 @@ import 'package:document_engine/document_engine.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import 'document_center_state.dart';
 
 /// Manages state and workflows for Document Center (import, export, reports, printing).
 @injectable
 class DocumentCenterCubit extends Cubit<DocumentCenterState> {
-  DocumentCenterCubit([DocumentFormatRegistry? registry])
-    : registry = registry ?? DocumentFormatRegistry.standard(),
-      super(const DocumentCenterState());
+  DocumentCenterCubit([
+    DocumentFormatRegistry? registry,
+    this._entitlements,
+  ]) : registry = registry ?? DocumentFormatRegistry.standard(),
+       super(const DocumentCenterState());
 
   final DocumentFormatRegistry registry;
+  final EntitlementsReader? _entitlements;
   final InMemoryThermalTransport thermalTransport = InMemoryThermalTransport();
   final MemoryImportPersistenceAdapter persistenceAdapter =
       MemoryImportPersistenceAdapter();
@@ -186,6 +190,15 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
     final plan = state.importPlan;
     if (plan == null || !plan.canCommit) return;
 
+    final quotaKey = state.selectedImportDataset;
+    final entitlements = _entitlements;
+    if (entitlements != null &&
+        plan.validCount > 0 &&
+        !entitlements.canConsumeKey(quotaKey, amount: plan.validCount)) {
+      emit(state.copyWith(importFailure: DocumentCenterFailure.importCommit));
+      return;
+    }
+
     _activeImportToken?.cancel();
     final token = CancellationToken();
     _activeImportToken = token;
@@ -209,6 +222,12 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
           cancellationToken: token,
         );
         if (!identical(_activeImportToken, token)) return;
+        if (report.createdIds.isNotEmpty) {
+          entitlements?.adjustLocalUsageKey(
+            quotaKey,
+            report.createdIds.length,
+          );
+        }
         emit(
           state.copyWith(
             isImporting: false,

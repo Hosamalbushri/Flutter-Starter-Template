@@ -86,21 +86,37 @@ class FeatureCollectionsPackageModule extends _i526.MicroPackageModule {
         gh<_i252.AtomicWriteCoordinator>(),
       ),
     );
+    gh.lazySingleton<_i373.CollectionsImportDelegate>(
+      () => _i373.CollectionsImportDelegate(
+        gh<_i709.CollectionsRepository>(),
+        gh<_i856.BookmarkSummariesReader>(),
+        gh<_i252.AtomicWriteCoordinator>(),
+        gh<_i252.Store>(),
+      ),
+    );
     gh.factory<_i227.CreateCollectionUseCase>(
-      () => _i227.CreateCollectionUseCase(gh<_i709.CollectionsRepository>()),
+      () => _i227.CreateCollectionUseCase(
+        gh<_i709.CollectionsRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
     );
     gh.factory<_i67.DeleteCollectionUseCase>(
-      () => _i67.DeleteCollectionUseCase(gh<_i709.CollectionsRepository>()),
+      () => _i67.DeleteCollectionUseCase(
+        gh<_i709.CollectionsRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
+    gh.factory<_i878.ListLocalCollectionsUseCase>(
+      () => _i878.ListLocalCollectionsUseCase(
+        gh<_i709.CollectionsRepository>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
     );
     gh.factory<_i562.GetCollectionUseCase>(
       () => _i562.GetCollectionUseCase(gh<_i709.CollectionsRepository>()),
     );
     gh.factory<_i300.ListCollectionsUseCase>(
       () => _i300.ListCollectionsUseCase(gh<_i709.CollectionsRepository>()),
-    );
-    gh.factory<_i878.ListLocalCollectionsUseCase>(
-      () =>
-          _i878.ListLocalCollectionsUseCase(gh<_i709.CollectionsRepository>()),
     );
     gh.factory<_i200.UpdateCollectionUseCase>(
       () => _i200.UpdateCollectionUseCase(gh<_i709.CollectionsRepository>()),
@@ -122,16 +138,14 @@ class FeatureCollectionsPackageModule extends _i526.MicroPackageModule {
         gh<_i200.UpdateCollectionUseCase>(),
       ),
     );
+    gh.factory<_i891.ImportCollectionsUseCase>(
+      () => _i891.ImportCollectionsUseCase(
+        gh<_i373.CollectionsImportDelegate>(),
+        gh<_i856.EntitlementsReader>(),
+      ),
+    );
     gh.lazySingleton<_i856.CollectionsReader>(
       () => _i228.CollectionsSummaryService(gh<_i300.ListCollectionsUseCase>()),
-    );
-    gh.lazySingleton<_i373.CollectionsImportDelegate>(
-      () => _i373.CollectionsImportDelegate(
-        gh<_i709.CollectionsRepository>(),
-        gh<_i856.BookmarkSummariesReader>(),
-        gh<_i252.AtomicWriteCoordinator>(),
-        gh<_i252.Store>(),
-      ),
     );
     gh.factory<_i352.CollectionsListBloc>(
       () => _i352.CollectionsListBloc(
@@ -148,10 +162,6 @@ class FeatureCollectionsPackageModule extends _i526.MicroPackageModule {
         gh<_i67.DeleteCollectionUseCase>(),
         gh<_i856.BookmarkSummariesReader>(),
       ),
-    );
-    gh.factory<_i891.ImportCollectionsUseCase>(
-      () =>
-          _i891.ImportCollectionsUseCase(gh<_i373.CollectionsImportDelegate>()),
     );
   }
 }

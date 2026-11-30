@@ -2485,6 +2485,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get appLockDisabledBadge;
+
+  /// No description provided for @activationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & Activation'**
+  String get activationTitle;
+
+  /// No description provided for @activationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your plan, usage limits, and license keys'**
+  String get activationSubtitle;
+
+  /// No description provided for @activationCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get activationCurrentPlan;
+
+  /// No description provided for @activationPlanFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get activationPlanFree;
+
+  /// No description provided for @activationPlanPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get activationPlanPro;
+
+  /// No description provided for @activationPlanEnterprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise'**
+  String get activationPlanEnterprise;
+
+  /// No description provided for @activationExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date}'**
+  String activationExpiresOn(String date);
+
+  /// No description provided for @activationLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime / No expiration'**
+  String get activationLifetime;
+
+  /// No description provided for @activationOfflineGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline grace mode active'**
+  String get activationOfflineGrace;
+
+  /// No description provided for @activationUsageLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limits'**
+  String get activationUsageLimits;
+
+  /// No description provided for @activationBookmarksQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get activationBookmarksQuota;
+
+  /// No description provided for @activationCollectionsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get activationCollectionsQuota;
+
+  /// No description provided for @activationDocumentsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get activationDocumentsQuota;
+
+  /// No description provided for @activationUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get activationUnlimited;
+
+  /// No description provided for @activationPaidFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Included features'**
+  String get activationPaidFeatures;
+
+  /// No description provided for @activationRedeemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate with license key'**
+  String get activationRedeemTitle;
+
+  /// No description provided for @activationRedeemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter license key (e.g. PRO-2026-DEMO)'**
+  String get activationRedeemHint;
+
+  /// No description provided for @activationRedeemButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activationRedeemButton;
+
+  /// No description provided for @activationRedeemSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan activated successfully!'**
+  String get activationRedeemSuccess;
+
+  /// No description provided for @activationRedeemInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or already used license key.'**
+  String get activationRedeemInvalid;
+
+  /// No description provided for @activationUpgradeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get activationUpgradeButton;
+
+  /// No description provided for @activationQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached the {limit} limit on your current plan. Upgrade to add more.'**
+  String activationQuotaExceeded(int limit);
+
+  /// No description provided for @activationRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get activationRefresh;
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,8 @@ class _AccountCard extends StatelessWidget {
     return const Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _ActivationTile(),
+        _SettingsDivider(),
         _SwitchAccountTile(),
         _SettingsDivider(),
         _AppLockTile(),
@@ -16,6 +18,44 @@ class _AccountCard extends StatelessWidget {
         _SettingsDivider(),
         _DeleteAccountTile(),
       ],
+    );
+  }
+}
+
+class _ActivationTile extends StatelessWidget {
+  const _ActivationTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final l10n = context.l10n;
+    final entitlements = EntitlementsScope.maybeOf(context);
+
+    String planLabel(SubscriptionPlan plan) => switch (plan) {
+      SubscriptionPlan.free => l10n.activationPlanFree,
+      SubscriptionPlan.pro => l10n.activationPlanPro,
+      SubscriptionPlan.enterprise => l10n.activationPlanEnterprise,
+    };
+
+    Widget buildTile(SubscriptionPlan plan) => ProfileSettingsTile(
+      key: const ValueKey('profileActivationTile'),
+      icon: FontAwesomeIcons.crown,
+      badgeColor: Colors.amber.shade700,
+      title: l10n.activationTitle,
+      subtitle: '${l10n.activationCurrentPlan}: ${planLabel(plan)}',
+      trailing: FaIcon(
+        isRtl ? FontAwesomeIcons.chevronLeft : FontAwesomeIcons.chevronRight,
+        size: 14,
+        color: context.semanticColors.mutedForeground,
+      ),
+      onTap: () => context.push<void>('/activation'),
+    );
+
+    if (entitlements == null) return buildTile(SubscriptionPlan.free);
+
+    return ListenableBuilder(
+      listenable: entitlements,
+      builder: (context, _) => buildTile(entitlements.currentPlan),
     );
   }
 }
