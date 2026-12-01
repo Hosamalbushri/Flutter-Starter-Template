@@ -1492,4 +1492,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookmarksPrintEmpty => 'No bookmarks to print';
+
+  @override
+  String get barcodeQrScannerTitle => 'Scan Code';
+
+  @override
+  String get barcodeQrBatchScannerTitle => 'Batch Scan';
+
+  @override
+  String get barcodeQrScanHint =>
+      'Align the barcode or QR code inside the frame';
+
+  @override
+  String get barcodeQrInvalidData =>
+      'Invalid data for selected barcode format.';
+
+  @override
+  String get barcodeQrGeneratorContentLabel => 'Content';
+
+  @override
+  String get barcodeQrGeneratorFormatLabel => 'Format';
+
+  @override
+  String get barcodeQrGeneratorEmptyHint => 'Enter content to generate a code.';
+
+  @override
+  String get barcodeQrCopyAction => 'Copy';
+
+  @override
+  String get barcodeQrSharePngAction => 'Share PNG';
+
+  @override
+  String get barcodeQrShareSvgAction => 'Share SVG';
+
+  @override
+  String get barcodeQrCameraPermissionTitle => 'Camera Permission Required';
+
+  @override
+  String get barcodeQrCameraPermissionMessage =>
+      'Grant camera access to scan barcodes and QR codes.';
+
+  @override
+  String get barcodeQrOpenSettingsAction => 'Open Settings';
+
+  @override
+  String get barcodeQrPickGalleryAction => 'Scan from Gallery';
+
+  @override
+  String barcodeQrBatchDoneAction(int count) {
+    return 'Done ($count)';
+  }
+
+  @override
+  String get barcodeQrBatchEmptyHint =>
+      'Scan codes continuously to add them to the list.';
+
+  @override
+  String get barcodeQrScanFieldTooltip => 'Scan barcode or QR code';
+
+  @override
+  String get barcodeQrShowQrTooltip => 'Show QR code';
 }

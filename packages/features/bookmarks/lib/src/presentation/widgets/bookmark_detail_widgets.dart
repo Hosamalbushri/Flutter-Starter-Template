@@ -1,4 +1,5 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:barcode_qr/barcode_qr.dart';
 // capability: collections widgets surfaced inside bookmarks (single consumer).
 // If a second feature needs these, promote to shared_ui per CLAUDE.md.
 import 'package:feature_collections/feature_collections.dart';
@@ -90,54 +91,65 @@ class BookmarkDetailView extends StatelessWidget {
             builder: (context, state) {
               if (state is! BookmarkDetailReady) return const SizedBox.shrink();
               final l10n = context.l10n;
-              return PopupMenuButton<_DetailAction>(
-                icon: const FaIcon(FontAwesomeIcons.ellipsisVertical),
-                onSelected: (action) {
-                  switch (action) {
-                    case _DetailAction.share:
-                      context.read<BookmarkDetailBloc>().add(
-                        BookmarkDetailShareRequested(state.bookmark),
-                      );
-                    case _DetailAction.addToCollection:
-                      AddToCollectionSheet.show(
-                        context,
-                        bookmarkId: state.bookmark.id,
-                      );
-                    case _DetailAction.edit:
-                      _openEditor(context);
-                    case _DetailAction.delete:
-                      _confirmAndDelete(context, state.bookmark);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: _DetailAction.share,
-                    child: _MenuItem(
-                      icon: FontAwesomeIcons.shareNodes,
-                      label: l10n.commonShare,
-                    ),
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.barcodeQrShowQrTooltip,
+                    icon: const Icon(Icons.qr_code_2),
+                    onPressed: () =>
+                        _showBookmarkQrSheet(context, state.bookmark),
                   ),
-                  PopupMenuItem(
-                    value: _DetailAction.addToCollection,
-                    child: _MenuItem(
-                      icon: FontAwesomeIcons.layerGroup,
-                      label: l10n.addToCollectionTitle,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: _DetailAction.edit,
-                    child: _MenuItem(
-                      icon: FontAwesomeIcons.pen,
-                      label: l10n.commonEdit,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: _DetailAction.delete,
-                    child: _MenuItem(
-                      icon: FontAwesomeIcons.trashCan,
-                      label: l10n.commonDelete,
-                      color: context.colorScheme.error,
-                    ),
+                  PopupMenuButton<_DetailAction>(
+                    icon: const FaIcon(FontAwesomeIcons.ellipsisVertical),
+                    onSelected: (action) {
+                      switch (action) {
+                        case _DetailAction.share:
+                          context.read<BookmarkDetailBloc>().add(
+                            BookmarkDetailShareRequested(state.bookmark),
+                          );
+                        case _DetailAction.addToCollection:
+                          AddToCollectionSheet.show(
+                            context,
+                            bookmarkId: state.bookmark.id,
+                          );
+                        case _DetailAction.edit:
+                          _openEditor(context);
+                        case _DetailAction.delete:
+                          _confirmAndDelete(context, state.bookmark);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: _DetailAction.share,
+                        child: _MenuItem(
+                          icon: FontAwesomeIcons.shareNodes,
+                          label: l10n.commonShare,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: _DetailAction.addToCollection,
+                        child: _MenuItem(
+                          icon: FontAwesomeIcons.layerGroup,
+                          label: l10n.addToCollectionTitle,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: _DetailAction.edit,
+                        child: _MenuItem(
+                          icon: FontAwesomeIcons.pen,
+                          label: l10n.commonEdit,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: _DetailAction.delete,
+                        child: _MenuItem(
+                          icon: FontAwesomeIcons.trashCan,
+                          label: l10n.commonDelete,
+                          color: context.colorScheme.error,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               );
@@ -162,6 +174,74 @@ class BookmarkDetailView extends StatelessWidget {
               BookmarkDetailDeleted() => const AppLoading(),
             };
           },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showBookmarkQrSheet(
+    BuildContext context,
+    Bookmark bookmark,
+  ) {
+    final l10n = context.l10n;
+    final boundaryKey = GlobalKey();
+    return showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                bookmark.title,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppQrCodeView(
+                data: bookmark.url,
+                size: 220,
+                boundaryKey: boundaryKey,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: () async {
+                      final bytes = await BarcodeExportService.capturePng(
+                        boundaryKey,
+                      );
+                      if (bytes != null) {
+                        await BarcodeExportService.sharePng(
+                          bytes,
+                          fileName: '${bookmark.id}_qr.png',
+                          subject: bookmark.title,
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(l10n.barcodeQrSharePngAction),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  FilledButton.tonalIcon(
+                    onPressed: () async {
+                      final svg = BarcodeExportService.toSvg(bookmark.url);
+                      await BarcodeExportService.shareSvg(
+                        svg,
+                        fileName: '${bookmark.id}_qr.svg',
+                        subject: bookmark.title,
+                      );
+                    },
+                    icon: const Icon(Icons.code_outlined),
+                    label: Text(l10n.barcodeQrShareSvgAction),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

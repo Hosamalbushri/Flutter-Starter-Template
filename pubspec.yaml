@@ -63,6 +63,7 @@ workspace:
   # fst:document:engine:start
   - packages/document_engine
   # fst:document:engine:end
+  - packages/barcode_qr
   # fst:packages — `fst create-package` inserts reusable packages above this line
   # fst:document:center:start
   - packages/features/document_center

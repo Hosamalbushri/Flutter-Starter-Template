@@ -782,5 +782,30 @@
   "activationFeatureMultiAccount": "Unlimited accounts",
   "activationPasteButton": "Paste",
   "bookmarksPrintAction": "Print bookmarks",
-  "bookmarksPrintEmpty": "No bookmarks to print"
+  "bookmarksPrintEmpty": "No bookmarks to print",
+  "barcodeQrScannerTitle": "Scan Code",
+  "barcodeQrBatchScannerTitle": "Batch Scan",
+  "barcodeQrScanHint": "Align the barcode or QR code inside the frame",
+  "barcodeQrInvalidData": "Invalid data for selected barcode format.",
+  "barcodeQrGeneratorContentLabel": "Content",
+  "barcodeQrGeneratorFormatLabel": "Format",
+  "barcodeQrGeneratorEmptyHint": "Enter content to generate a code.",
+  "barcodeQrCopyAction": "Copy",
+  "barcodeQrSharePngAction": "Share PNG",
+  "barcodeQrShareSvgAction": "Share SVG",
+  "barcodeQrCameraPermissionTitle": "Camera Permission Required",
+  "barcodeQrCameraPermissionMessage": "Grant camera access to scan barcodes and QR codes.",
+  "barcodeQrOpenSettingsAction": "Open Settings",
+  "barcodeQrPickGalleryAction": "Scan from Gallery",
+  "barcodeQrBatchDoneAction": "Done ({count})",
+  "@barcodeQrBatchDoneAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "barcodeQrBatchEmptyHint": "Scan codes continuously to add them to the list.",
+  "barcodeQrScanFieldTooltip": "Scan barcode or QR code",
+  "barcodeQrShowQrTooltip": "Show QR code"
 }

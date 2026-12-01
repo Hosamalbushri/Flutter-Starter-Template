@@ -105,6 +105,7 @@ const Map<String, PackageCategory> _nonFeatureCategories = {
   // fst:document:engine:start
   'document_engine': PackageCategory.infrastructureService,
   // fst:document:engine:end
+  'barcode_qr': PackageCategory.uiDesignSystem,
   // fst:package-categories — `fst create-package` inserts categories above
 };
 
@@ -161,6 +162,7 @@ const _layers = <String, int>{
   // fst:document:engine:start
   'document_engine': 1,
   // fst:document:engine:end
+  'barcode_qr': 2,
   // fst:package-layers — `fst create-package` inserts package layers above
   // fst:document:center:start
   'feature_document_center': 4,

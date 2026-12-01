@@ -1533,4 +1533,64 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bookmarksPrintEmpty => 'لا توجد إشارات مرجعية للطباعة';
+
+  @override
+  String get barcodeQrScannerTitle => 'مسح الرمز';
+
+  @override
+  String get barcodeQrBatchScannerTitle => 'المسح المتعدد';
+
+  @override
+  String get barcodeQrScanHint =>
+      'وجّه الكاميرا نحو الباركود أو رمز QR داخل الإطار';
+
+  @override
+  String get barcodeQrInvalidData =>
+      'البيانات غير صالحة لصيغة الباركود المحددة.';
+
+  @override
+  String get barcodeQrGeneratorContentLabel => 'المحتوى';
+
+  @override
+  String get barcodeQrGeneratorFormatLabel => 'الصيغة';
+
+  @override
+  String get barcodeQrGeneratorEmptyHint => 'أدخل المحتوى لتوليد الرمز.';
+
+  @override
+  String get barcodeQrCopyAction => 'نسخ';
+
+  @override
+  String get barcodeQrSharePngAction => 'مشاركة PNG';
+
+  @override
+  String get barcodeQrShareSvgAction => 'مشاركة SVG';
+
+  @override
+  String get barcodeQrCameraPermissionTitle => 'مطلوب إذن الكاميرا';
+
+  @override
+  String get barcodeQrCameraPermissionMessage =>
+      'يرجى السماح بالوصول إلى الكاميرا لمسح الباركود ورموز QR.';
+
+  @override
+  String get barcodeQrOpenSettingsAction => 'فتح الإعدادات';
+
+  @override
+  String get barcodeQrPickGalleryAction => 'المسح من المعرض';
+
+  @override
+  String barcodeQrBatchDoneAction(int count) {
+    return 'تم ($count)';
+  }
+
+  @override
+  String get barcodeQrBatchEmptyHint =>
+      'امسح الرموز تباعًا لإضافتها إلى القائمة.';
+
+  @override
+  String get barcodeQrScanFieldTooltip => 'مسح باركود أو QR';
+
+  @override
+  String get barcodeQrShowQrTooltip => 'عرض رمز QR';
 }

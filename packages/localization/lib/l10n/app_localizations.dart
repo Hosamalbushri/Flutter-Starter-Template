@@ -2707,6 +2707,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No bookmarks to print'**
   String get bookmarksPrintEmpty;
+
+  /// No description provided for @barcodeQrScannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Code'**
+  String get barcodeQrScannerTitle;
+
+  /// No description provided for @barcodeQrBatchScannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch Scan'**
+  String get barcodeQrBatchScannerTitle;
+
+  /// No description provided for @barcodeQrScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Align the barcode or QR code inside the frame'**
+  String get barcodeQrScanHint;
+
+  /// No description provided for @barcodeQrInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid data for selected barcode format.'**
+  String get barcodeQrInvalidData;
+
+  /// No description provided for @barcodeQrGeneratorContentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get barcodeQrGeneratorContentLabel;
+
+  /// No description provided for @barcodeQrGeneratorFormatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get barcodeQrGeneratorFormatLabel;
+
+  /// No description provided for @barcodeQrGeneratorEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter content to generate a code.'**
+  String get barcodeQrGeneratorEmptyHint;
+
+  /// No description provided for @barcodeQrCopyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get barcodeQrCopyAction;
+
+  /// No description provided for @barcodeQrSharePngAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PNG'**
+  String get barcodeQrSharePngAction;
+
+  /// No description provided for @barcodeQrShareSvgAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share SVG'**
+  String get barcodeQrShareSvgAction;
+
+  /// No description provided for @barcodeQrCameraPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera Permission Required'**
+  String get barcodeQrCameraPermissionTitle;
+
+  /// No description provided for @barcodeQrCameraPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant camera access to scan barcodes and QR codes.'**
+  String get barcodeQrCameraPermissionMessage;
+
+  /// No description provided for @barcodeQrOpenSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get barcodeQrOpenSettingsAction;
+
+  /// No description provided for @barcodeQrPickGalleryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan from Gallery'**
+  String get barcodeQrPickGalleryAction;
+
+  /// No description provided for @barcodeQrBatchDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ({count})'**
+  String barcodeQrBatchDoneAction(int count);
+
+  /// No description provided for @barcodeQrBatchEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan codes continuously to add them to the list.'**
+  String get barcodeQrBatchEmptyHint;
+
+  /// No description provided for @barcodeQrScanFieldTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcode or QR code'**
+  String get barcodeQrScanFieldTooltip;
+
+  /// No description provided for @barcodeQrShowQrTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get barcodeQrShowQrTooltip;
 }
 
 class _AppLocalizationsDelegate

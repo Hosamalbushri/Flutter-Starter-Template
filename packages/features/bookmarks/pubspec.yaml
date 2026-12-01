@@ -25,6 +25,7 @@ dependencies:
   app_ui: ^0.1.0
   shared_contracts: ^0.1.0
   shared_ui: ^0.1.0
+  barcode_qr: ^0.1.0
   localization: ^0.1.0
   # fst:document:engine:start
   document_engine: ^0.1.0

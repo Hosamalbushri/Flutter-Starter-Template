@@ -1,4 +1,5 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:barcode_qr/barcode_qr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -49,6 +50,25 @@ class _UrlInput extends StatelessWidget {
   final TextEditingController controller;
   final String? Function(String?) validateUrl;
 
+  Future<void> _scanUrl(BuildContext context) async {
+    final result = await BarcodeScannerHelper.openScanner(
+      context,
+      config: BarcodeScanConfig(
+        allowedFormats: const [BarcodeCodeFormat.qrCode],
+        title: context.l10n.barcodeQrScannerTitle,
+        hintText: context.l10n.barcodeQrScanHint,
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    final parsed = BarcodePayloadParser.parse(result.rawValue);
+    final urlText = switch (parsed) {
+      UrlPayload(:final uri) => uri.toString(),
+      _ => result.rawValue.trim(),
+    };
+    controller.text = urlText;
+    context.read<BookmarkFormBloc>().add(BookmarkFormUrlChanged(urlText));
+  }
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -69,23 +89,37 @@ class _UrlInput extends StatelessWidget {
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            if (value.text.isEmpty) return const SizedBox.shrink();
-            return IconButton(
-              tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-              icon: const FaIcon(FontAwesomeIcons.xmark, size: 14),
-              style: IconButton.styleFrom(
-                backgroundColor: _BookmarkFieldColors.surfaceHigh(context),
-                foregroundColor: _BookmarkFieldColors.mutedText(context),
-                fixedSize: const Size(28, 28),
-                minimumSize: const Size(28, 28),
-                padding: EdgeInsets.zero,
-              ),
-              onPressed: () {
-                controller.clear();
-                context.read<BookmarkFormBloc>().add(
-                  const BookmarkFormUrlChanged(''),
-                );
-              },
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (value.text.isNotEmpty)
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).deleteButtonTooltip,
+                    icon: const FaIcon(FontAwesomeIcons.xmark, size: 14),
+                    style: IconButton.styleFrom(
+                      backgroundColor: _BookmarkFieldColors.surfaceHigh(
+                        context,
+                      ),
+                      foregroundColor: _BookmarkFieldColors.mutedText(context),
+                      fixedSize: const Size(28, 28),
+                      minimumSize: const Size(28, 28),
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () {
+                      controller.clear();
+                      context.read<BookmarkFormBloc>().add(
+                        const BookmarkFormUrlChanged(''),
+                      );
+                    },
+                  ),
+                IconButton(
+                  tooltip: context.l10n.barcodeQrScanFieldTooltip,
+                  icon: const Icon(Icons.qr_code_scanner, size: 20),
+                  onPressed: () => _scanUrl(context),
+                ),
+              ],
             );
           },
         ),
