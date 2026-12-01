@@ -81,6 +81,10 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
     this._localAuth,
   }) : _now = now ?? DateTime.now;
 
+  @factoryMethod
+  factory SecureAppLockStore.fromDi(FlutterSecureStorage storage) =>
+      SecureAppLockStore(storage);
+
   final FlutterSecureStorage _storage;
   final DateTime Function() _now;
   final LocalAuthentication? _localAuth;
