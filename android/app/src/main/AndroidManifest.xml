@@ -46,7 +46,6 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" android:host="yourdomain.com" />
                 <data android:scheme="https" android:host="yourdomain.com" />
             </intent-filter>
         </activity>

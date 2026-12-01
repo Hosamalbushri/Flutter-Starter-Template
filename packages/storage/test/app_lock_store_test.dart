@@ -125,4 +125,21 @@ void main() {
     expect(storage.data.containsKey('app_lock.hash'), isFalse);
     expect(storage.data.containsKey('app_lock.salt'), isFalse);
   });
+
+  test('persists failed attempts and lockout across reloads', () async {
+    await store.setPasscode('2580');
+    store.lock();
+
+    for (var i = 0; i < 5; i++) {
+      expect(store.unlock('9999'), isFalse);
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    final reloaded = SecureAppLockStore(storage, now: () => currentTime);
+    await reloaded.load();
+
+    expect(reloaded.failedAttempts, 5);
+    expect(reloaded.lockoutUntil, isNotNull);
+    expect(reloaded.unlock('2580'), isFalse);
+  });
 }

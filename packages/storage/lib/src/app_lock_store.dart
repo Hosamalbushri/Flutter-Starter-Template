@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -72,6 +73,8 @@ const _kBiometricKey = 'app_lock.biometric_enabled';
 const _kSaltKey = 'app_lock.salt';
 const _kHashKey = 'app_lock.hash';
 const _kTimeoutKey = 'app_lock.timeout_seconds';
+const _kFailedAttemptsKey = 'app_lock.failed_attempts';
+const _kLockoutUntilKey = 'app_lock.lockout_until_ms';
 
 @LazySingleton(as: AppLockStore)
 class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
@@ -134,6 +137,21 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
     if (timeoutSeconds != null && timeoutSeconds >= 0) {
       _timeoutDuration = Duration(seconds: timeoutSeconds);
     }
+    final failedAttempts = int.tryParse(values[_kFailedAttemptsKey] ?? '');
+    if (failedAttempts != null && failedAttempts > 0) {
+      _failedAttempts = failedAttempts;
+    }
+    final lockoutUntilMs = int.tryParse(values[_kLockoutUntilKey] ?? '');
+    if (lockoutUntilMs != null) {
+      final restoredLockout = DateTime.fromMillisecondsSinceEpoch(
+        lockoutUntilMs,
+      );
+      if (_now().isBefore(restoredLockout)) {
+        _lockoutUntil = restoredLockout;
+      } else {
+        unawaited(_storage.delete(key: _kLockoutUntilKey));
+      }
+    }
     _isLocked = _isEnabled;
     _loaded = true;
     notifyListeners();
@@ -155,6 +173,8 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
       _storage.write(key: _kEnabledKey, value: 'true'),
       _storage.write(key: _kSaltKey, value: salt),
       _storage.write(key: _kHashKey, value: hash),
+      _storage.delete(key: _kFailedAttemptsKey),
+      _storage.delete(key: _kLockoutUntilKey),
     ]);
     notifyListeners();
   }
@@ -179,6 +199,7 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
       _failedAttempts = 0;
       _lockoutUntil = null;
       _backgroundedAt = null;
+      _persistLockoutState();
       notifyListeners();
       return true;
     }
@@ -186,8 +207,33 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
     if (_failedAttempts >= 5) {
       _lockoutUntil = _now().add(const Duration(seconds: 30));
     }
+    _persistLockoutState();
     notifyListeners();
     return false;
+  }
+
+  void _persistLockoutState() {
+    if (_failedAttempts <= 0) {
+      unawaited(_storage.delete(key: _kFailedAttemptsKey));
+    } else {
+      unawaited(
+        _storage.write(
+          key: _kFailedAttemptsKey,
+          value: _failedAttempts.toString(),
+        ),
+      );
+    }
+    final lockout = _lockoutUntil;
+    if (lockout == null) {
+      unawaited(_storage.delete(key: _kLockoutUntilKey));
+    } else {
+      unawaited(
+        _storage.write(
+          key: _kLockoutUntilKey,
+          value: lockout.millisecondsSinceEpoch.toString(),
+        ),
+      );
+    }
   }
 
   @override
@@ -213,6 +259,8 @@ class SecureAppLockStore extends ChangeNotifier implements AppLockStore {
       _storage.delete(key: _kBiometricKey),
       _storage.delete(key: _kSaltKey),
       _storage.delete(key: _kHashKey),
+      _storage.delete(key: _kFailedAttemptsKey),
+      _storage.delete(key: _kLockoutUntilKey),
     ]);
     notifyListeners();
   }

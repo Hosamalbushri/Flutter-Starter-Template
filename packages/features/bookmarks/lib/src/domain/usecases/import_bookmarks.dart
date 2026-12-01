@@ -4,19 +4,25 @@ import 'package:injectable/injectable.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 
 import '../services/bookmarks_import_delegate.dart';
+import '../services/bookmarks_streaming_persistence_adapter.dart';
 
 /// Parameters for [ImportBookmarksUseCase].
 class ImportBookmarksParams {
   const ImportBookmarksParams({
-    required this.bytes,
+    this.bytes,
+    this.filePath,
     required this.format,
     this.duplicatePolicy = DuplicatePolicy.skip,
     this.cancellationToken,
     this.onProgress,
     this.registry,
-  });
+  }) : assert(
+         bytes != null || filePath != null,
+         'Either bytes or filePath must be provided.',
+       );
 
-  final List<int> bytes;
+  final List<int>? bytes;
+  final String? filePath;
   final String format;
   final DuplicatePolicy duplicatePolicy;
   final CancellationToken? cancellationToken;
@@ -37,10 +43,30 @@ class ImportBookmarksUseCase
   Future<Result<ImportResultReport>> call(ImportBookmarksParams param) async {
     try {
       final registry = param.registry ?? DocumentFormatRegistry.standard();
+      final entitlements = _entitlements;
+
+      final filePath = param.filePath;
+      if (filePath != null &&
+          (param.format == 'csv' || param.format == 'json')) {
+        return _executeStreamingImport(
+          filePath: filePath,
+          param: param,
+          registry: registry,
+          entitlements: entitlements,
+        );
+      }
+
+      final bytes = param.bytes;
+      if (bytes == null) {
+        return const Err(
+          ValidationFailure('Import bytes are required for this format.'),
+        );
+      }
+
       final adapter = registry.getImportAdapter(param.format);
 
       final plan = await adapter.preparePlan(
-        param.bytes,
+        bytes,
         _delegate.importDefinition,
         cancellationToken: param.cancellationToken,
         onProgress: param.onProgress,
@@ -67,7 +93,6 @@ class ImportBookmarksUseCase
         );
       }
 
-      final entitlements = _entitlements;
       if (entitlements != null && plan.validCount > 0) {
         final guard = entitlements.guardQuota(
           QuotaKey.bookmarks,
@@ -126,6 +151,73 @@ class ImportBookmarksUseCase
       );
     } on Object catch (error) {
       return Err(UnknownFailure(error.toString()));
+    }
+  }
+
+  Future<Result<ImportResultReport>> _executeStreamingImport({
+    required String filePath,
+    required ImportBookmarksParams param,
+    required DocumentFormatRegistry registry,
+    required EntitlementsReader? entitlements,
+  }) async {
+    int? maxNewCreates;
+    QuotaStatus? quotaStatus;
+    if (entitlements != null) {
+      final guard = entitlements.guardQuota(QuotaKey.bookmarks);
+      if (guard case Err<void>(:final failure)) {
+        return Err(failure);
+      }
+      quotaStatus = entitlements.quotaFor(QuotaKey.bookmarks);
+      maxNewCreates = quotaStatus.isUnlimited ? null : quotaStatus.remaining;
+    }
+
+    final persistence =
+        _delegate.createStreamingPersistenceAdapter(
+              duplicatePolicy: param.duplicatePolicy,
+              maxNewCreates: maxNewCreates,
+            )
+            as BookmarksStreamingPersistenceAdapter;
+    try {
+      final streamResult = await const StreamingImportPipeline().execute(
+        source: FileStreamingImportSource(filePath),
+        adapter: registry.getStreamingImportAdapter(param.format),
+        definition: _delegate.importDefinition,
+        duplicateTracker: await FileStreamingDuplicateTracker.create(),
+        persistence: persistence,
+        cancellationToken: param.cancellationToken,
+        onProgress: param.onProgress,
+      );
+      if (persistence.createdIds.isNotEmpty) {
+        entitlements?.adjustLocalUsage(
+          QuotaKey.bookmarks,
+          persistence.createdIds.length,
+        );
+      }
+      return Ok(
+        ImportResultReport(
+          totalRead: streamResult.totalRows,
+          validCount: streamResult.validCount,
+          invalidCount: streamResult.invalidCount,
+          duplicateCount: streamResult.duplicateCount,
+          importedCount: streamResult.persistedCount,
+          failedCount: streamResult.invalidCount,
+          createdIds: persistence.createdIds,
+          updatedIds: persistence.updatedIds,
+          skippedIds: persistence.skippedIds,
+          errors: streamResult.issues.map((i) => i.message).toList(),
+        ),
+      );
+    } on DocumentPersistenceFailure catch (error) {
+      if (quotaStatus != null && error.message.startsWith('Quota exceeded:')) {
+        return Err(
+          QuotaExceededFailure(
+            quotaKey: QuotaKey.bookmarks.id,
+            limit: quotaStatus.limit,
+            used: quotaStatus.used,
+          ),
+        );
+      }
+      return Err(UnknownFailure(error.message));
     }
   }
 }

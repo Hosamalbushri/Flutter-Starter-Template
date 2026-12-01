@@ -5,7 +5,6 @@ import 'package:localization/localization.dart';
 import 'package:shared_ui/shared_ui.dart';
 
 import '../../domain/services/collections_import_delegate.dart';
-import '../../domain/services/collections_streaming_persistence_adapter.dart';
 import '../../domain/usecases/import_collections.dart';
 import '../../locator.dart';
 
@@ -67,41 +66,11 @@ class CollectionsImportSheet extends StatelessWidget {
             required cancellationToken,
             required onProgress,
           }) async {
-            if (filePath != null && (format == 'csv' || format == 'json')) {
-              final persistence =
-                  delegate.createStreamingPersistenceAdapter(
-                        duplicatePolicy: duplicatePolicy,
-                      )
-                      as CollectionsStreamingPersistenceAdapter;
-              final streamResult = await const StreamingImportPipeline()
-                  .execute(
-                    source: FileStreamingImportSource(filePath),
-                    adapter: registry.getStreamingImportAdapter(format),
-                    definition: delegate.importDefinition,
-                    duplicateTracker:
-                        await FileStreamingDuplicateTracker.create(),
-                    persistence: persistence,
-                    cancellationToken: cancellationToken,
-                    onProgress: onProgress,
-                  );
-              return ImportResultReport(
-                totalRead: streamResult.totalRows,
-                validCount: streamResult.validCount,
-                invalidCount: streamResult.invalidCount,
-                duplicateCount: streamResult.duplicateCount,
-                importedCount: streamResult.persistedCount,
-                failedCount: streamResult.invalidCount,
-                createdIds: persistence.createdIds,
-                updatedIds: persistence.updatedIds,
-                skippedIds: persistence.skippedIds,
-                errors: streamResult.issues.map((i) => i.message).toList(),
-              );
-            }
-
             final useCase = getIt<ImportCollectionsUseCase>();
             final result = await useCase(
               ImportCollectionsParams(
-                bytes: bytes!,
+                bytes: bytes,
+                filePath: filePath,
                 format: format,
                 duplicatePolicy: duplicatePolicy,
                 registry: registry,

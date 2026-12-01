@@ -50,6 +50,7 @@ class BookmarksImportDelegate implements StreamingDocumentImportDelegate {
     required DuplicatePolicy duplicatePolicy,
     Map<String, String> columnMappings = const {},
     String? jobId,
+    int? maxNewCreates,
   }) => BookmarksStreamingPersistenceAdapter(
     repository: _repository,
     atomic: _atomic,
@@ -58,6 +59,7 @@ class BookmarksImportDelegate implements StreamingDocumentImportDelegate {
     columnMappings: columnMappings,
     store: _store,
     jobId: jobId,
+    maxNewCreates: maxNewCreates,
   );
 
   @override

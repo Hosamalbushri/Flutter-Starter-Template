@@ -20,6 +20,7 @@ class CollectionsStreamingPersistenceAdapter
     this.columnMappings = const {},
     this.store,
     this.jobId,
+    this.maxNewCreates,
   });
 
   final CollectionsRepository repository;
@@ -29,6 +30,7 @@ class CollectionsStreamingPersistenceAdapter
   final Map<String, String> columnMappings;
   final Store? store;
   final String? jobId;
+  final int? maxNewCreates;
 
   bool _inTransaction = false;
   Map<String, Collection> _existingByName = {};
@@ -52,6 +54,16 @@ class CollectionsStreamingPersistenceAdapter
   List<String> get errors => List.unmodifiable(_errors);
   int get persistedCount => _persistedCount;
   int get duplicateCount => _duplicateCount;
+
+  void _assertCanCreate() {
+    final cap = maxNewCreates;
+    if (cap != null && _createdIds.length >= cap) {
+      throw DocumentPersistenceFailure(
+        'Quota exceeded: at most $cap new collections can be created.',
+        rolledBack: false,
+      );
+    }
+  }
 
   @override
   Future<void> beginTransaction() async {
@@ -192,6 +204,7 @@ class CollectionsStreamingPersistenceAdapter
               }
 
             case DuplicatePolicy.create:
+              _assertCanCreate();
               final createResult = await repository.create(
                 CollectionInput(
                   name: name,
@@ -215,6 +228,7 @@ class CollectionsStreamingPersistenceAdapter
           }
         } else {
           // New collection
+          _assertCanCreate();
           final createResult = await repository.create(
             CollectionInput(
               name: name,
@@ -393,6 +407,7 @@ class CollectionsStreamingPersistenceAdapter
       _updatedIds.add(updated.id);
       _durableMutationOccurred = true;
     } else {
+      _assertCanCreate();
       final now = clock.now().toUtc();
       entity = CollectionEntity(
         uuid: const Uuid().v4(),

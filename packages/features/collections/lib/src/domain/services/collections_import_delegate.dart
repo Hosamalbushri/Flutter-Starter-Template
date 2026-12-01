@@ -48,6 +48,7 @@ class CollectionsImportDelegate implements StreamingDocumentImportDelegate {
     required DuplicatePolicy duplicatePolicy,
     Map<String, String> columnMappings = const {},
     String? jobId,
+    int? maxNewCreates,
   }) => CollectionsStreamingPersistenceAdapter(
     repository: _repository,
     bookmarkSummaries: _bookmarkSummaries,
@@ -56,6 +57,7 @@ class CollectionsImportDelegate implements StreamingDocumentImportDelegate {
     columnMappings: columnMappings,
     store: _store,
     jobId: jobId,
+    maxNewCreates: maxNewCreates,
   );
 
   @override

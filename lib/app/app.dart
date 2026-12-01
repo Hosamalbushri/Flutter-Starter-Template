@@ -121,13 +121,12 @@ class _AppState extends State<App> {
             ? getIt<EntitlementsReader>()
             : DefaultFreeEntitlementsReader());
     unawaited(_entitlementsReader.refresh());
+    _entitlementsReader.addListener(_onEntitlementsChanged);
     final session = _session;
     if (session != null) {
       session.addListener(_onSessionChanged);
-    } else {
-      // No auth pillar: nothing gates sync, so run it for the whole app.
-      _setSyncActive(active: true);
     }
+    _setSyncActive(active: _canSync);
   }
 
   GoRouter _createRouter({String? initialLocation}) => buildRouterWithDeepLink(
@@ -155,6 +154,18 @@ class _AppState extends State<App> {
       .whereType<FeatureSyncController>()
       .toList(growable: false);
 
+  bool get _canSync {
+    final session = _session;
+    final hasSession =
+        session == null ||
+        (session.currentUser != null && !session.isSigningOut);
+    return hasSession && _entitlementsReader.hasFeature(PaidFeature.cloudSync);
+  }
+
+  void _onEntitlementsChanged() {
+    _setSyncActive(active: _canSync);
+  }
+
   void _onSessionChanged() {
     _accountTransition = _accountTransition.then((_) => _handleSessionChange());
   }
@@ -166,9 +177,6 @@ class _AppState extends State<App> {
       for (final a in session?.accounts ?? const <AuthUser>[]) a.id,
     };
     final removedAccountIds = _knownAccountIds.difference(nextAccountIds);
-    final shouldBeActive =
-        session == null ||
-        (session.currentUser != null && !session.isSigningOut);
 
     if (nextUserId != _activeUserId) {
       // 1. Cancel in-flight authenticated HTTP requests and stop running syncs
@@ -218,7 +226,7 @@ class _AppState extends State<App> {
       _knownAccountIds = nextAccountIds;
     }
 
-    _setSyncActive(active: shouldBeActive);
+    _setSyncActive(active: _canSync);
     // Notify GoRouter ONLY after the new ObjectBox store and DI scope are
     // ready so newly mounted routes never touch a closing/closed store.
     _routerRefresh.value++;
@@ -260,6 +268,7 @@ class _AppState extends State<App> {
 
   @override
   void dispose() {
+    _entitlementsReader.removeListener(_onEntitlementsChanged);
     _session?.removeListener(_onSessionChanged);
     for (final c in _syncControllers) {
       unawaited(

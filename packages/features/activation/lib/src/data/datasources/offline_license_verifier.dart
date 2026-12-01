@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart' hide Hmac;
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_contracts/shared_contracts.dart';
 
@@ -64,7 +65,9 @@ class OfflineLicenseVerifier {
       );
     }
 
-    if (version == prefix) {
+    // Legacy FST1 uses a symmetric HMAC secret; disable in release builds so
+    // only asymmetric Ed25519 (FST2) keys are accepted in production.
+    if (!kReleaseMode && version == prefix) {
       final expectedSig = _signHmac('$prefix.$payloadB64');
       if (sigPart.toLowerCase() != expectedSig) return null;
       return _decodePayload(

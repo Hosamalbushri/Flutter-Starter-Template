@@ -201,11 +201,14 @@ class _UnifiedReportPreviewScreenState
 
   Future<void> _printPdf() async {
     if (_isBusy) return;
+    final entitlements = EntitlementsScope.maybeOf(context);
+    if (entitlements != null && !entitlements.canConsume(QuotaKey.documents)) {
+      return;
+    }
     setState(() => _isPrinting = true);
     try {
       final bytes = await _buildFullPdfBytes();
       if (bytes == null || !mounted) return;
-      final entitlements = EntitlementsScope.maybeOf(context);
       final printed = await Printing.layoutPdf(
         name: widget.config.title,
         onLayout: (_) async => bytes,
@@ -222,11 +225,14 @@ class _UnifiedReportPreviewScreenState
 
   Future<void> _sharePdf() async {
     if (_isBusy) return;
+    final entitlements = EntitlementsScope.maybeOf(context);
+    if (entitlements != null && !entitlements.canConsume(QuotaKey.documents)) {
+      return;
+    }
     setState(() => _isPrinting = true);
     try {
       final bytes = await _buildFullPdfBytes();
       if (bytes == null || !mounted) return;
-      final entitlements = EntitlementsScope.maybeOf(context);
       final shared = await Printing.sharePdf(
         bytes: bytes,
         filename: '${widget.config.safeFileNamePrefix}.pdf',
@@ -243,6 +249,10 @@ class _UnifiedReportPreviewScreenState
 
   Future<void> _printThermal() async {
     if (_isBusy) return;
+    final entitlements = EntitlementsScope.maybeOf(context);
+    if (entitlements != null && !entitlements.canConsume(QuotaKey.documents)) {
+      return;
+    }
     final l10n = context.l10n;
     setState(() => _isPrinting = true);
     try {
@@ -259,6 +269,7 @@ class _UnifiedReportPreviewScreenState
       if (widget.config.onThermalPrintBytes != null) {
         await widget.config.onThermalPrintBytes!(bytes);
       }
+      entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.documentThermalSuccessBytes(bytes.length))),
@@ -277,8 +288,13 @@ class _UnifiedReportPreviewScreenState
 
   Future<void> _exportAs(String format) async {
     if (_isExporting) return;
-    final l10n = context.l10n;
     final entitlements = EntitlementsScope.maybeOf(context);
+    if (entitlements != null &&
+        (!entitlements.hasFeature(PaidFeature.documentExport) ||
+            !entitlements.canConsume(QuotaKey.documents))) {
+      return;
+    }
+    final l10n = context.l10n;
     setState(() => _isExporting = true);
     try {
       final dataset = _dataset ?? await widget.config.resolveDataset();
@@ -895,4 +911,5 @@ class ReportPreviewActionBar extends StatelessWidget {
     );
   }
 }
+
 // fst:document:engine:end

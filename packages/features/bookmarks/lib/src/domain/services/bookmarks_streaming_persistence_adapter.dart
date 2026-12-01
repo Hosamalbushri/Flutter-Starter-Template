@@ -20,6 +20,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
     this.columnMappings = const {},
     this.store,
     this.jobId,
+    this.maxNewCreates,
   });
 
   final BookmarksRepository repository;
@@ -29,6 +30,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
   final Map<String, String> columnMappings;
   final Store? store;
   final String? jobId;
+  final int? maxNewCreates;
 
   bool _inTransaction = false;
   Map<String, Bookmark> _existingByUrl = {};
@@ -57,6 +59,16 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
   List<String> get errors => List.unmodifiable(_errors);
   int get persistedCount => _persistedCount;
   int get duplicateCount => _duplicateCount;
+
+  void _assertCanCreate() {
+    final cap = maxNewCreates;
+    if (cap != null && _createdIds.length >= cap) {
+      throw DocumentPersistenceFailure(
+        'Quota exceeded: at most $cap new bookmarks can be created.',
+        rolledBack: false,
+      );
+    }
+  }
 
   @override
   Future<void> beginTransaction() async {
@@ -206,6 +218,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
               }
 
             case DuplicatePolicy.create:
+              _assertCanCreate();
               final createResult = await repository.create(
                 BookmarkInput(
                   title: title,
@@ -232,6 +245,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
           }
         } else {
           // New bookmark
+          _assertCanCreate();
           final createResult = await repository.create(
             BookmarkInput(
               title: title,
@@ -516,6 +530,7 @@ class BookmarksStreamingPersistenceAdapter implements ImportPersistenceAdapter {
       bookmarkId = updated.id;
       _durableMutationOccurred = true;
     } else {
+      _assertCanCreate();
       final now = clock.now().toUtc();
       final entity = BookmarkEntity(
         uuid: const Uuid().v4(),
