@@ -37,3 +37,4 @@ export 'src/widgets/app_tab_refresh_scope.dart';
 export 'src/widgets/app_text_field.dart';
 export 'src/widgets/app_top_bar.dart';
 export 'src/widgets/app_ui_showcase.dart';
+export 'src/widgets/feature_hub_entry.dart';

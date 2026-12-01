@@ -439,11 +439,25 @@ class _FloatingBottomBar extends StatelessWidget {
       hasCenter: hasCenter,
     );
 
+    final count = destinations.length;
+    const idealSlotWidth = 76.0;
+    const innerHorizontalPadding = 24.0;
+    final computedMaxWidth = count >= 4
+        ? _floatingBarMaxWidth
+        : math.min(
+            _floatingBarMaxWidth,
+            (count * idealSlotWidth) +
+                (hasCenter ? _centerActionSlotWidth : 0.0) +
+                innerHorizontalPadding +
+                metrics.startInset +
+                metrics.endInset,
+          );
+
     return Align(
       alignment: Alignment.bottomCenter,
       heightFactor: 1,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _floatingBarMaxWidth),
+        constraints: BoxConstraints(maxWidth: computedMaxWidth),
         child: SizedBox(
           height: metrics.totalHeight,
           child: Stack(

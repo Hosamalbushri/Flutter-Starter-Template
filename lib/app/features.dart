@@ -1,3 +1,5 @@
+import 'package:app_ui/app_ui.dart';
+import 'package:barcode_qr/barcode_qr.dart';
 import 'package:feature_activation/feature_activation.dart';
 // fst:document:center:start
 import 'package:feature_document_center/feature_document_center.dart';
@@ -29,6 +31,12 @@ const List<FeatureModule> enabledFeatures = [
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
+/// Hub entries contributed by enabled feature modules and built-in packages.
+List<FeatureHubEntry> get enabledHubEntries => [
+  barcodeQrHubEntry,
+  for (final module in enabledFeatures) ...module.hubEntries,
+];
+
 // fst:feature:notifications:start
 final class _NotificationsModule extends FeatureModule {
   const _NotificationsModule();
@@ -54,6 +62,9 @@ final class _NotificationsModule extends FeatureModule {
   // feature left after `fst create --exclude-feature bookmarks,collections`.
   @override
   Iterable<RouteBase> get routes => const <RouteBase>[];
+
+  @override
+  List<FeatureHubEntry> get hubEntries => [notificationsHubEntry];
 }
 // fst:feature:notifications:end
 
@@ -66,6 +77,9 @@ final class _DocumentCenterModule extends FeatureModule {
 
   @override
   Iterable<RouteBase> get routes => documentCenterRoutes;
+
+  @override
+  List<FeatureHubEntry> get hubEntries => [documentCenterHubEntry];
 }
 // fst:document:center:end
 

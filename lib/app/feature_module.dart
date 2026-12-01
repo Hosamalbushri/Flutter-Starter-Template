@@ -1,3 +1,4 @@
+import 'package:app_ui/app_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Lifecycle interface for an optional feature's background sync.
@@ -66,6 +67,9 @@ abstract class FeatureModule {
   ///
   /// Empty for features that only contribute a shell tab (e.g. notifications).
   Iterable<RouteBase> get routes => const [];
+
+  /// Optional cards or embedded tabs contributed to the fixed Workspace Hub.
+  List<FeatureHubEntry> get hubEntries => const [];
 }
 
 /// A startup failure attributed to a specific optional feature.

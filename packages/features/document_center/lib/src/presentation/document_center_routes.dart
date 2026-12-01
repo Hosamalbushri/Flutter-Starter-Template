@@ -1,4 +1,7 @@
+import 'package:app_ui/app_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:localization/localization.dart';
 
 import 'screens/document_center_details_screen.dart';
 import 'screens/document_center_screen.dart';
@@ -20,6 +23,15 @@ abstract final class DocumentCenterRoutes {
   /// Absolute location for imperative navigation and deep links.
   static const details = '$root/$detailsSegment';
 }
+
+/// Hub card contributed by the document_center feature to the Workspace Hub tab.
+final FeatureHubEntry documentCenterHubEntry = FeatureHubEntry(
+  id: 'document_center',
+  icon: Icons.description_outlined,
+  titleBuilder: (context) => context.l10n.documentCenterTitle,
+  routePath: DocumentCenterRoutes.root,
+  order: 40,
+);
 
 /// The document_center feature's routes, mounted by the host app.
 List<RouteBase> get documentCenterRoutes => [

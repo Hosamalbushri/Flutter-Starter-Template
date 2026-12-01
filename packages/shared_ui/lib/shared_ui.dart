@@ -12,4 +12,6 @@ export 'src/session_scope.dart';
 // fst:document:engine:start
 export 'src/unified_import_screen.dart';
 export 'src/unified_report_preview_screen.dart';
+
 // fst:document:engine:end
+export 'src/workspace_hub_screen.dart';

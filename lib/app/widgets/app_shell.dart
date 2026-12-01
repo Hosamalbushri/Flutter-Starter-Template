@@ -59,11 +59,17 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
+    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     final destinations = [
       AppDestination(
         icon: FontAwesomeIcons.house,
         selectedIcon: FontAwesomeIcons.solidHouse,
         label: l10n.navHome,
+      ),
+      AppDestination(
+        icon: FontAwesomeIcons.tableCellsLarge,
+        selectedIcon: FontAwesomeIcons.tableCellsLarge,
+        label: isAr ? 'الخدمات' : 'Workspace',
       ),
       AppDestination(
         icon: FontAwesomeIcons.user,
@@ -74,6 +80,7 @@ class _AppShellState extends State<AppShell> {
 
     final tabs = [
       AppShellTab.home,
+      AppShellTab.secondary,
       AppShellTab.profile,
     ];
 

@@ -1,4 +1,7 @@
+import 'package:app_ui/app_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:localization/localization.dart';
 
 import 'screens/collection_detail_screen.dart';
 import 'screens/collection_form_screen.dart';
@@ -29,6 +32,15 @@ abstract final class CollectionsRoutes {
   /// The edit form for the collection with [id].
   static String edit(String id) => '/collections/$id/edit';
 }
+
+/// Hub card contributed by the collections feature to the Workspace Hub tab.
+final FeatureHubEntry collectionsHubEntry = FeatureHubEntry(
+  id: 'collections',
+  icon: Icons.collections_bookmark_outlined,
+  titleBuilder: (context) => context.l10n.collectionsTitle,
+  routePath: CollectionsRoutes.list,
+  order: 20,
+);
 
 /// The collections feature's routes, mounted by the host app.
 ///

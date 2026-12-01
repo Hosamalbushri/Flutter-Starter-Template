@@ -100,6 +100,7 @@ dependencies:
   # fst:document:engine:start
   document_engine: ^0.1.0
   # fst:document:engine:end
+  barcode_qr: ^0.1.0
   # fst:auth:start
   feature_auth: ^0.1.0
   # fst:auth:end

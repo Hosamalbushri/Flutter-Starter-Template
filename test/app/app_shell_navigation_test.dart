@@ -74,6 +74,14 @@ void main() {
               StatefulShellBranch(
                 routes: [
                   GoRoute(
+                    path: '/hub',
+                    builder: (context, state) => _screen('hub-root'),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
                     path: '/profile',
                     builder: (context, state) => _screen('profile-root'),
                   ),
@@ -163,6 +171,14 @@ void main() {
                   GoRoute(
                     path: '/',
                     builder: (context, state) => _screen('home-root'),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/hub',
+                    builder: (context, state) => _screen('hub-root'),
                   ),
                 ],
               ),
@@ -268,6 +284,14 @@ void main() {
               StatefulShellBranch(
                 routes: [
                   GoRoute(
+                    path: '/hub',
+                    builder: (context, state) => _screen('hub-root'),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
                     path: '/profile',
                     builder: (context, state) => _screen('profile-root'),
                   ),
@@ -298,11 +322,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(
+        find.byKey(const ValueKey('bottomNavigationDestination-2')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
         find.byKey(const ValueKey('bottomNavigationDestination-0')),
       );
       await tester.pumpAndSettle();
 
       expect(emittedTabs, const [
+        AppShellTab.secondary,
         AppShellTab.profile,
         AppShellTab.home,
       ]);

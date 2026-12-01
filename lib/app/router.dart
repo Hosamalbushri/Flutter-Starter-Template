@@ -13,8 +13,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 import 'package:shared_contracts/shared_contracts.dart';
+import 'package:shared_ui/shared_ui.dart';
 
 import 'di/injection.dart';
+import 'features.dart';
 import 'widgets/app_shell.dart';
 
 part 'router.g.dart';
@@ -28,6 +30,11 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
     TypedStatefulShellBranch<HomeBranchData>(
       routes: <TypedRoute<RouteData>>[
         TypedGoRoute<HomeRoute>(path: '/', name: 'home'),
+      ],
+    ),
+    TypedStatefulShellBranch<HubBranchData>(
+      routes: <TypedRoute<RouteData>>[
+        TypedGoRoute<WorkspaceHubRoute>(path: '/hub', name: 'hub'),
       ],
     ),
     TypedStatefulShellBranch<ProfileBranchData>(
@@ -68,6 +75,7 @@ class AppShellRouteData extends StatefulShellRouteData {
     final accountId = AccountScope.maybeOf(context) ?? activeStoreAccountId;
     final topLevelPaths = <String>{
       const HomeRoute().location,
+      const WorkspaceHubRoute().location,
       const ProfileRoute().location,
     };
     final hideBottomNavigation = !topLevelPaths.contains(state.uri.path);
@@ -81,6 +89,10 @@ class AppShellRouteData extends StatefulShellRouteData {
 
 class HomeBranchData extends StatefulShellBranchData {
   const HomeBranchData();
+}
+
+class HubBranchData extends StatefulShellBranchData {
+  const HubBranchData();
 }
 
 class ProfileBranchData extends StatefulShellBranchData {
@@ -105,6 +117,31 @@ class HomeRoute extends GoRouteData with $HomeRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => const HomeScreen();
+}
+
+class WorkspaceHubRoute extends GoRouteData with $WorkspaceHubRoute {
+  const WorkspaceHubRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    return WorkspaceHubScreen(
+      entries: enabledHubEntries,
+      title: isAr ? 'الخدمات' : 'Workspace',
+      allTabLabel: isAr ? 'الكل' : 'All',
+      searchHint: isAr ? 'ابحث في الخدمات...' : 'Search services...',
+      heroTitle: isAr ? 'مركز الخدمات والأدوات' : 'Services & Tools Hub',
+      heroSubtitle: isAr
+          ? 'وصول سريع لجميع الميزات والأدوات المفعّلة في التطبيق'
+          : 'Quick access to all enabled modules and utilities',
+      featuredLabel: isAr ? 'أداة متكاملة' : 'Featured',
+      gridViewTooltip: isAr ? 'عرض كشبكة' : 'Grid view',
+      listViewTooltip: isAr ? 'عرض كقائمة' : 'List view',
+      emptyMessage: isAr
+          ? 'لا توجد ميزات مفعّلة بعد'
+          : 'No features enabled yet',
+    );
+  }
 }
 
 // fst:feature:notifications:start
