@@ -134,10 +134,10 @@ class _HomeBodyState extends State<HomeBody> {
       backgroundColor: context.colorScheme.surfaceContainerLow,
       body: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
-          if (state.isLoading && state.totalBookmarks == 0) {
+          if (state.isLoading && state.totalItems == 0) {
             return const _HomeLoadingState();
           }
-          if (state.failure != null && state.totalBookmarks == 0) {
+          if (state.failure != null && state.totalItems == 0) {
             return AppErrorView(
               title: context.l10n.errorUnknown,
               message: context.l10n.homeLoadError,
@@ -146,6 +146,8 @@ class _HomeBodyState extends State<HomeBody> {
                   context.read<HomeBloc>().add(const HomeLoadRequested()),
             );
           }
+          final isAr =
+              Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
           return LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
@@ -163,9 +165,6 @@ class _HomeBodyState extends State<HomeBody> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // _QuickActions and _WeeklyDigestPanel are outside all
-                        // listeners — their entrance animations are never
-                        // re-triggered by search/filter input.
                         ListenableBuilder(
                           listenable: _searchController,
                           builder: (context, _) => _SearchSection(
@@ -176,15 +175,16 @@ class _HomeBodyState extends State<HomeBody> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                         _QuickActions(
-                          onAdd: () => context.push<void>('/bookmarks/new'),
-                          onLibrary: () => context.push<void>('/bookmarks'),
-                          onTags: () => context.push<void>('/bookmarks'),
+                          onNotifications: () =>
+                              context.push<void>('/notifications'),
+                          onDocuments: () => context.push<void>('/documents'),
+                          onProfile: () => context.go('/profile'),
                         ).animateSlideUp(delay: 160.ms),
                         const SizedBox(height: AppSpacing.md),
                         ListenableBuilder(
                           listenable: _filterListenable,
                           builder: (context, _) {
-                            final filters = _filters(context);
+                            final filters = _filters(isAr);
                             final filteredItems = _filterItems(
                               state.recentItems,
                               filters,
@@ -203,17 +203,19 @@ class _HomeBodyState extends State<HomeBody> {
                                           filter.id,
                                 ).animateFadeIn(delay: 220.ms),
                                 const SizedBox(height: AppSpacing.xl),
-                                _SuggestedBookmarksSection(
+                                _SuggestedItemsSection(
                                   items: filteredItems,
                                 ).animateFadeIn(delay: 320.ms),
+                                if (state.categories.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.xl),
+                                  _FeaturedCategoriesSection(
+                                    categories: state.categories,
+                                  ).animateFadeIn(delay: 380.ms),
+                                ],
                                 const SizedBox(height: AppSpacing.xl),
-                                _FeaturedCollectionsSection(
-                                  collections: state.collections,
-                                ).animateFadeIn(delay: 380.ms),
-                                const SizedBox(height: AppSpacing.xl),
-                                _RecentBookmarksSection(
+                                _RecentItemsSection(
                                   recentItems: filteredItems,
-                                  isEmpty: state.totalBookmarks == 0,
+                                  isEmpty: state.totalItems == 0,
                                   hasMatches:
                                       !hasActiveFilters ||
                                       filteredItems.isNotEmpty,
@@ -224,9 +226,12 @@ class _HomeBodyState extends State<HomeBody> {
                           },
                         ),
                         const SizedBox(height: AppSpacing.xl),
-                        _WeeklyDigestPanel(
-                          recentCount: state.recentBookmarks,
-                          onPressed: () => context.push<void>('/bookmarks'),
+                        _SummaryDigestPanel(
+                          totalCount: state.totalItems,
+                          recentCount: state.recentItemsCount,
+                          onPressed: () => context.read<HomeBloc>().add(
+                            const HomeLoadRequested(),
+                          ),
                         ).animateSlideUp(delay: 520.ms),
                       ],
                     ),
@@ -240,8 +245,8 @@ class _HomeBodyState extends State<HomeBody> {
     );
   }
 
-  List<BookmarkSummary> _filterItems(
-    List<BookmarkSummary> items,
+  List<DashboardItem> _filterItems(
+    List<DashboardItem> items,
     List<_HomeFilter> filters,
   ) {
     final query = _searchController.text.trim().toLowerCase();
@@ -250,12 +255,12 @@ class _HomeBodyState extends State<HomeBody> {
       orElse: () => filters.first,
     );
 
-    return items.where((bookmark) {
+    return items.where((item) {
       final searchable = [
-        bookmark.title,
-        bookmark.url,
-        bookmark.description,
-        ...bookmark.tags,
+        item.title,
+        item.subtitle,
+        item.description,
+        ...item.tags,
       ].join(' ').toLowerCase();
       final matchesSearch = query.isEmpty || searchable.contains(query);
       final matchesFilter =
@@ -265,31 +270,26 @@ class _HomeBodyState extends State<HomeBody> {
     }).toList();
   }
 
-  List<_HomeFilter> _filters(BuildContext context) => [
+  List<_HomeFilter> _filters(bool isAr) => [
     _HomeFilter(
       id: 'all',
-      label: context.l10n.homeFilterAll,
+      label: isAr ? 'الكل' : 'All',
       keywords: const [],
     ),
     _HomeFilter(
-      id: 'design',
-      label: context.l10n.homeFilterDesign,
-      keywords: const ['design', 'ui', 'ux', 'figma'],
+      id: 'recent',
+      label: isAr ? 'الحديثة' : 'Recent',
+      keywords: const ['recent', 'new'],
     ),
     _HomeFilter(
-      id: 'articles',
-      label: context.l10n.homeFilterArticles,
-      keywords: const ['article', 'blog', 'medium', 'read'],
-    ),
-    _HomeFilter(
-      id: 'inspiration',
-      label: context.l10n.homeFilterInspiration,
-      keywords: const ['inspiration', 'idea', 'creative', 'gallery'],
+      id: 'featured',
+      label: isAr ? 'المميزة' : 'Featured',
+      keywords: const ['featured', 'important'],
     ),
     _HomeFilter(
       id: 'tools',
-      label: context.l10n.homeFilterTools,
-      keywords: const ['tool', 'app', 'extension', 'package'],
+      label: isAr ? 'الأدوات' : 'Tools',
+      keywords: const ['tool', 'app', 'utility'],
     ),
   ];
 }

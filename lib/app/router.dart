@@ -2,9 +2,6 @@ import 'package:app_ui/app_ui.dart';
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
-// fst:feature:bookmarks:start
-import 'package:feature_bookmarks/feature_bookmarks.dart';
-// fst:feature:bookmarks:end
 import 'package:feature_home/feature_home.dart';
 // fst:feature:notifications:start
 import 'package:feature_notifications/feature_notifications.dart';
@@ -33,16 +30,6 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
         TypedGoRoute<HomeRoute>(path: '/', name: 'home'),
       ],
     ),
-    // fst:feature:bookmarks:start
-    TypedStatefulShellBranch<BookmarksBranchData>(
-      routes: <TypedRoute<RouteData>>[
-        TypedGoRoute<BookmarksListRoute>(
-          path: '/bookmarks',
-          name: 'bookmarks',
-        ),
-      ],
-    ),
-    // fst:feature:bookmarks:end
     TypedStatefulShellBranch<ProfileBranchData>(
       routes: <TypedRoute<RouteData>>[
         TypedGoRoute<ProfileRoute>(
@@ -81,9 +68,6 @@ class AppShellRouteData extends StatefulShellRouteData {
     final accountId = AccountScope.maybeOf(context) ?? activeStoreAccountId;
     final topLevelPaths = <String>{
       const HomeRoute().location,
-      // fst:feature:bookmarks:start
-      const BookmarksListRoute().location,
-      // fst:feature:bookmarks:end
       const ProfileRoute().location,
     };
     final hideBottomNavigation = !topLevelPaths.contains(state.uri.path);
@@ -98,12 +82,6 @@ class AppShellRouteData extends StatefulShellRouteData {
 class HomeBranchData extends StatefulShellBranchData {
   const HomeBranchData();
 }
-
-// fst:feature:bookmarks:start
-class BookmarksBranchData extends StatefulShellBranchData {
-  const BookmarksBranchData();
-}
-// fst:feature:bookmarks:end
 
 class ProfileBranchData extends StatefulShellBranchData {
   const ProfileBranchData();
@@ -179,16 +157,6 @@ class AppLockSettingsRoute extends GoRouteData with $AppLockSettingsRoute {
   Widget build(BuildContext context, GoRouterState state) =>
       const AppLockSettingsScreen();
 }
-
-// fst:feature:bookmarks:start
-class BookmarksListRoute extends GoRouteData with $BookmarksListRoute {
-  const BookmarksListRoute();
-
-  @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const BookmarksListScreen();
-}
-// fst:feature:bookmarks:end
 
 /// Tracks deep-link targets and splash-screen completion so the redirect can
 /// capture cold-start URIs and replay them after auth resolves.

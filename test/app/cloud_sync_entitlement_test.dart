@@ -136,13 +136,11 @@ void main() {
     );
     themeBloc = ThemeBloc(await SharedPreferences.getInstance(), analytics);
 
-    final bookmarkStats = MockBookmarkStatsReader();
-    when(bookmarkStats.call).thenAnswer((_) async => const Ok(BookmarkStats()));
-    final collectionsReader = MockCollectionsReader();
+    final dashboardReader = MockDashboardDataReader();
     when(
-      collectionsReader.call,
-    ).thenAnswer((_) async => const Ok<List<CollectionSummary>>([]));
-    homeBloc = HomeBloc(bookmarkStats, collectionsReader);
+      dashboardReader.call,
+    ).thenAnswer((_) async => const Ok(DashboardStats()));
+    homeBloc = HomeBloc(dashboardReader);
     getIt.registerFactory<HomeBloc>(() => homeBloc);
 
     final notificationsBloc = MockNotificationsBloc();

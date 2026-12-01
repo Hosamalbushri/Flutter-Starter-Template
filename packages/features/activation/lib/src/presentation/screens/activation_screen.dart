@@ -271,15 +271,10 @@ class _UsageLimitsCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             QuotaUsageBanner(
-              quotaKey: QuotaKey.bookmarks,
-              label: l10n.activationBookmarksQuota,
-              unlimitedLabel: l10n.activationUnlimited,
-              upgradeLabel: l10n.activationUpgradeButton,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            QuotaUsageBanner(
-              quotaKey: QuotaKey.collections,
-              label: l10n.activationCollectionsQuota,
+              quotaKey: QuotaKey.items,
+              label: Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
+                  ? 'العناصر'
+                  : 'Items',
               unlimitedLabel: l10n.activationUnlimited,
               upgradeLabel: l10n.activationUpgradeButton,
             ),
@@ -425,6 +420,7 @@ class _PaidFeaturesCard extends StatelessWidget {
   }
 
   static IconData _iconFor(PaidFeature feature) => switch (feature) {
+    PaidFeature.unlimitedItems => Icons.all_inclusive_outlined,
     PaidFeature.unlimitedBookmarks => Icons.bookmarks_outlined,
     PaidFeature.unlimitedCollections => Icons.folder_special_outlined,
     PaidFeature.documentExport => Icons.file_download_outlined,
@@ -434,6 +430,7 @@ class _PaidFeaturesCard extends StatelessWidget {
 
   static String _labelFor(AppLocalizations l10n, PaidFeature feature) =>
       switch (feature) {
+        PaidFeature.unlimitedItems => l10n.activationUnlimited,
         PaidFeature.unlimitedBookmarks =>
           l10n.activationFeatureUnlimitedBookmarks,
         PaidFeature.unlimitedCollections =>

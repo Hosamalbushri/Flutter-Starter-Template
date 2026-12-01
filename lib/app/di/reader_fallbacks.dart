@@ -13,6 +13,11 @@ import 'package:shared_contracts/shared_contracts.dart';
 /// failing to resolve the readers. Each registers only if the owning feature
 /// didn't — when the feature is present, its real reader wins.
 void registerReaderFallbacks(GetIt getIt) {
+  if (!getIt.isRegistered<DashboardDataReader>()) {
+    getIt.registerLazySingleton<DashboardDataReader>(
+      NoOpDashboardDataReader.new,
+    );
+  }
   if (!getIt.isRegistered<BookmarkStatsReader>()) {
     getIt.registerLazySingleton<BookmarkStatsReader>(
       NoOpBookmarkStatsReader.new,
@@ -31,6 +36,15 @@ void registerReaderFallbacks(GetIt getIt) {
       DefaultFreeEntitlementsReader.new,
     );
   }
+}
+
+/// A [DashboardDataReader] that reports an empty dashboard.
+class NoOpDashboardDataReader extends DashboardDataReader {
+  const NoOpDashboardDataReader();
+
+  @override
+  Future<Result<DashboardStats>> call([NoParams param = noParams]) async =>
+      const Ok(DashboardStats());
 }
 
 /// A [BookmarkStatsReader] that reports no bookmarks.

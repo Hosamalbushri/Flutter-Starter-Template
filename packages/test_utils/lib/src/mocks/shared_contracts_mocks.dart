@@ -10,6 +10,8 @@ import 'package:shared_contracts/shared_contracts.dart';
 
 class MockActivityNotifier extends Mock implements ActivityNotifier {}
 
+class MockDashboardDataReader extends Mock implements DashboardDataReader {}
+
 class MockBookmarkStatsReader extends Mock implements BookmarkStatsReader {}
 
 class MockCollectionsReader extends Mock implements CollectionsReader {}

@@ -1,14 +1,6 @@
 import 'dart:async';
 
 import 'package:app_ui/app_ui.dart';
-// fst:feature:bookmarks:start
-import 'package:feature_bookmarks/feature_bookmarks.dart';
-// fst:feature:bookmarks:end
-// fst:feature:bookmarks:start
-// fst:feature:collections:start
-import 'package:feature_collections/feature_collections.dart';
-// fst:feature:collections:end
-// fst:feature:bookmarks:end
 // fst:feature:notifications:start
 import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:notifications:end
@@ -73,13 +65,6 @@ class _AppShellState extends State<AppShell> {
         selectedIcon: FontAwesomeIcons.solidHouse,
         label: l10n.navHome,
       ),
-      // fst:feature:bookmarks:start
-      AppDestination(
-        icon: FontAwesomeIcons.bookmark,
-        selectedIcon: FontAwesomeIcons.solidBookmark,
-        label: l10n.navBookmarks,
-      ),
-      // fst:feature:bookmarks:end
       AppDestination(
         icon: FontAwesomeIcons.user,
         selectedIcon: FontAwesomeIcons.solidUser,
@@ -89,9 +74,6 @@ class _AppShellState extends State<AppShell> {
 
     final tabs = [
       AppShellTab.home,
-      // fst:feature:bookmarks:start
-      AppShellTab.bookmarks,
-      // fst:feature:bookmarks:end
       AppShellTab.profile,
     ];
 
@@ -119,35 +101,6 @@ class _AppShellState extends State<AppShell> {
             _tabRefreshController.add(tabs[index]);
           }
         },
-        // fst:feature:bookmarks:start
-        centerAction: AppCenterAction(
-          icon: FontAwesomeIcons.plus,
-          label: l10n.bookmarksAddTooltip,
-          tooltip: l10n.bookmarksAddTooltip,
-          onPressed: () => context.push(BookmarksRoutes.create),
-          menuLabel: l10n.quickActionsTitle,
-          quickActions: [
-            AppQuickAction(
-              icon: FontAwesomeIcons.link,
-              label: l10n.homeQuickAdd,
-              onPressed: () => context.push(BookmarksRoutes.create),
-            ),
-            AppQuickAction(
-              icon: FontAwesomeIcons.layerGroup,
-              label: l10n.homeCreateCollection,
-              onPressed: () => context.push(CollectionsRoutes.create),
-            ),
-            AppQuickAction(
-              icon: FontAwesomeIcons.bookmark,
-              label: l10n.homeQuickLibrary,
-              onPressed: () {
-                widget.navigationShell.goBranch(1);
-                _tabRefreshController.add(AppShellTab.bookmarks);
-              },
-            ),
-          ],
-        ),
-        // fst:feature:bookmarks:end
         body: AppTabRefreshScope(
           onTabSelected: _tabRefreshController.stream,
           child: NotificationListener<NavigationNotification>(

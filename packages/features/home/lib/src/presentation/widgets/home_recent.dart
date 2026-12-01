@@ -1,25 +1,28 @@
 part of 'home_widgets.dart';
 
-class _RecentBookmarksSection extends StatelessWidget {
-  const _RecentBookmarksSection({
+class _RecentItemsSection extends StatelessWidget {
+  const _RecentItemsSection({
     required this.recentItems,
     required this.isEmpty,
     required this.hasMatches,
     required this.animationDelay,
   });
 
-  final List<BookmarkSummary> recentItems;
+  final List<DashboardItem> recentItems;
   final bool isEmpty;
   final bool hasMatches;
   final Duration animationDelay;
 
   @override
   Widget build(BuildContext context) {
+    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     if (isEmpty || !hasMatches) {
-      return _EmptyBookmarksPanel(
+      return _EmptyItemsPanel(
         message: isEmpty
-            ? context.l10n.homeNoBookmarks
-            : context.l10n.homeNoMatches,
+            ? (isAr
+                  ? 'لا توجد عناصر بعد. ابدأ بإضافة محتوى من ميزاتك.'
+                  : 'No items yet. Start adding content from your features.')
+            : (isAr ? 'لا توجد نتائج مطابقة.' : 'No matching items.'),
       ).animateFadeIn(delay: animationDelay);
     }
 
@@ -27,7 +30,7 @@ class _RecentBookmarksSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionHeader(
-          title: context.l10n.homeRecentBookmarks,
+          title: isAr ? 'أحدث العناصر' : 'Recent Items',
         ).animateFadeIn(delay: animationDelay),
         const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
@@ -38,8 +41,8 @@ class _RecentBookmarksSection extends StatelessWidget {
                 children: [
                   for (final (index, item) in recentItems.indexed) ...[
                     if (index > 0) const SizedBox(height: AppSpacing.md),
-                    _BookmarkFeedCard(
-                      bookmark: item,
+                    _DashboardFeedCard(
+                      item: item,
                       featured: index == 0,
                     ),
                   ],
@@ -56,8 +59,8 @@ class _RecentBookmarksSection extends StatelessWidget {
                     width: index == 0
                         ? constraints.maxWidth
                         : (constraints.maxWidth - AppSpacing.md) / 2,
-                    child: _BookmarkFeedCard(
-                      bookmark: item,
+                    child: _DashboardFeedCard(
+                      item: item,
                       featured: index == 0,
                     ),
                   ),
@@ -70,8 +73,8 @@ class _RecentBookmarksSection extends StatelessWidget {
   }
 }
 
-class _EmptyBookmarksPanel extends StatelessWidget {
-  const _EmptyBookmarksPanel({required this.message});
+class _EmptyItemsPanel extends StatelessWidget {
+  const _EmptyItemsPanel({required this.message});
 
   final String message;
 
@@ -83,7 +86,7 @@ class _EmptyBookmarksPanel extends StatelessWidget {
         child: Row(
           children: [
             FaIcon(
-              FontAwesomeIcons.bookmark,
+              FontAwesomeIcons.shapes,
               color: context.colorScheme.outline,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -102,37 +105,40 @@ class _EmptyBookmarksPanel extends StatelessWidget {
   }
 }
 
-class _BookmarkFeedCard extends StatelessWidget {
-  const _BookmarkFeedCard({
-    required this.bookmark,
+class _DashboardFeedCard extends StatelessWidget {
+  const _DashboardFeedCard({
+    required this.item,
     required this.featured,
   });
 
-  final BookmarkSummary bookmark;
+  final DashboardItem item;
   final bool featured;
 
   @override
   Widget build(BuildContext context) {
-    final visibleTags = bookmark.tags.take(3).toList();
-    final hiddenCount = bookmark.tags.length - visibleTags.length;
+    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final visibleTags = item.tags.take(3).toList();
+    final hiddenCount = item.tags.length - visibleTags.length;
     final tagLabel = visibleTags.isNotEmpty
         ? visibleTags.first
-        : context.l10n.homeBookmarkVisualFallback;
+        : (isAr ? 'عنصر' : 'Item');
 
     return _ElevatedSurface(
       child: InkWell(
-        onTap: () => context.push<void>('/bookmarks/${bookmark.id}'),
+        onTap: item.routePath == null
+            ? null
+            : () => context.push<void>(item.routePath!),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _BookmarkVisual(
+            _ItemVisual(
               icon: featured
-                  ? FontAwesomeIcons.bookOpenReader
-                  : FontAwesomeIcons.link,
+                  ? FontAwesomeIcons.layerGroup
+                  : FontAwesomeIcons.cube,
               label: tagLabel,
               height: featured ? 192 : 144,
-              linkUrl: bookmark.url,
-              fallbackImageUrl: bookmark.fallbackThumbnailUrl,
+              linkUrl: item.subtitle,
+              fallbackImageUrl: item.fallbackThumbnailUrl,
               colors: featured
                   ? [
                       context.colorScheme.primaryContainer,
@@ -149,7 +155,7 @@ class _BookmarkFeedCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bookmark.title,
+                    item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style:
@@ -161,40 +167,30 @@ class _BookmarkFeedCard extends StatelessWidget {
                               color: context.colorScheme.onSurface,
                             ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    bookmark.description.isNotEmpty
-                        ? bookmark.description
-                        : context.l10n.homeNoDescription,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      height: 1.4,
+                  if (item.description.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      item.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      FaIcon(
-                        FontAwesomeIcons.link,
-                        size: AppIconSize.sm,
+                  ],
+                  if (item.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      item.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
                         color: context.colorScheme.outline,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          bookmark.url,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.labelSmall?.copyWith(
-                            color: context.colorScheme.outline,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                   if (visibleTags.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
                     Wrap(

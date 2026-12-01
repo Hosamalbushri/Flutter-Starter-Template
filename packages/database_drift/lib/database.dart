@@ -15,12 +15,6 @@ export 'src/atomic_write_coordinator.dart';
 // fst:feature:notifications:start
 export 'src/entities/activity_entity.dart';
 // fst:feature:notifications:end
-// fst:feature:bookmarks:start
-export 'src/entities/bookmark_entity.dart';
-// fst:feature:bookmarks:end
-// fst:feature:collections:start
-export 'src/entities/collection_entity.dart';
-// fst:feature:collections:end
 // fst:feature:notifications:start
 export 'src/entities/notification_entity.dart';
 // fst:feature:notifications:end

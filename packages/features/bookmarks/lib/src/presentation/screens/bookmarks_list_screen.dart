@@ -34,7 +34,7 @@ class _BookmarksListScreenState extends State<BookmarksListScreen> {
           });
     }
     _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((tab) {
-      if (tab == AppShellTab.bookmarks && !_bloc.isClosed) {
+      if (tab == AppShellTab.secondary && !_bloc.isClosed) {
         _bloc.add(const BookmarksListLoadRequested());
       }
     });

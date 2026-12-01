@@ -213,14 +213,12 @@ class OfflineLicenseVerifier {
       switch (plan) {
         SubscriptionPlan.free => const [],
         SubscriptionPlan.pro => const [
-          'unlimited_bookmarks',
-          'unlimited_collections',
+          'unlimited_items',
           'document_export',
           'cloud_sync',
         ],
         SubscriptionPlan.enterprise => const [
-          'unlimited_bookmarks',
-          'unlimited_collections',
+          'unlimited_items',
           'document_export',
           'cloud_sync',
           'multi_account',
@@ -231,18 +229,15 @@ class OfflineLicenseVerifier {
     SubscriptionPlan plan,
   ) => switch (plan) {
     SubscriptionPlan.free => const {
-      'bookmarks': QuotaStatusDto(limit: 20, used: 0),
-      'collections': QuotaStatusDto(limit: 5, used: 0),
+      'items': QuotaStatusDto(limit: 50, used: 0),
       'documents': QuotaStatusDto(limit: 10, used: 0),
     },
     SubscriptionPlan.pro => const {
-      'bookmarks': QuotaStatusDto(limit: -1, used: 0),
-      'collections': QuotaStatusDto(limit: -1, used: 0),
+      'items': QuotaStatusDto(limit: -1, used: 0),
       'documents': QuotaStatusDto(limit: 500, used: 0),
     },
     SubscriptionPlan.enterprise => const {
-      'bookmarks': QuotaStatusDto(limit: -1, used: 0),
-      'collections': QuotaStatusDto(limit: -1, used: 0),
+      'items': QuotaStatusDto(limit: -1, used: 0),
       'documents': QuotaStatusDto(limit: -1, used: 0),
     },
   };

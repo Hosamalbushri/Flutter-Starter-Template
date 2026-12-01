@@ -17,7 +17,7 @@ class DocumentCenterState {
   const DocumentCenterState({
     this.isReady = false,
     this.currentTabIndex = 0,
-    this.selectedImportDataset = 'collections',
+    this.selectedImportDataset = 'items',
     this.selectedDuplicatePolicy = DuplicatePolicy.skip,
     this.selectedFileName,
     this.selectedFileBytes,

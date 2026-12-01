@@ -51,12 +51,8 @@ workspace:
   # fst:feature:notifications:start
   - packages/features/notifications
   # fst:feature:notifications:end
-  # fst:feature:collections:start
   - packages/features/collections
-  # fst:feature:collections:end
-  # fst:feature:bookmarks:start
   - packages/features/bookmarks
-  # fst:feature:bookmarks:end
   - packages/features/splash
   - packages/features/home
   - packages/features/profile

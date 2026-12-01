@@ -9,39 +9,39 @@ import '../../support.dart';
 void main() {
   group('HomeBloc', () {
     test('initial state is default', () async {
-      final bloc = HomeBloc(MockBookmarkStatsReader(), _emptyCollections());
+      final bloc = HomeBloc(MockDashboardDataReader());
 
-      expect(bloc.state.totalBookmarks, 0);
-      expect(bloc.state.recentBookmarks, 0);
+      expect(bloc.state.totalItems, 0);
+      expect(bloc.state.recentItemsCount, 0);
       expect(bloc.state.uniqueTags, 0);
       expect(bloc.state.recentItems, isEmpty);
+      expect(bloc.state.categories, isEmpty);
       expect(bloc.state.isLoading, false);
 
       await bloc.close();
     });
 
     test('maps stats into state on load', () async {
-      const stats = BookmarkStats(
-        total: 5,
-        recent: 2,
+      const stats = DashboardStats(
+        totalItems: 5,
+        recentItemsCount: 2,
         uniqueTags: 3,
         recentItems: [
-          BookmarkSummary(
+          DashboardItem(
             id: '1',
             title: 'Flutter',
-            url: 'https://flutter.dev',
-            description: '',
+            subtitle: 'https://flutter.dev',
             tags: ['dev'],
           ),
         ],
       );
-      final bloc = HomeBloc(_reader(const Ok(stats)), _emptyCollections());
+      final bloc = HomeBloc(_reader(const Ok(stats)));
 
       bloc.add(const HomeLoadRequested());
       await bloc.stream.firstWhere((state) => !state.isLoading);
 
-      expect(bloc.state.totalBookmarks, 5);
-      expect(bloc.state.recentBookmarks, 2);
+      expect(bloc.state.totalItems, 5);
+      expect(bloc.state.recentItemsCount, 2);
       expect(bloc.state.uniqueTags, 3);
       expect(bloc.state.recentItems.single.title, 'Flutter');
 
@@ -49,14 +49,11 @@ void main() {
     });
 
     test('handles empty stats', () async {
-      final bloc = HomeBloc(
-        _reader(const Ok(BookmarkStats())),
-        _emptyCollections(),
-      );
+      final bloc = HomeBloc(_reader(const Ok(DashboardStats())));
       bloc.add(const HomeLoadRequested());
       await bloc.stream.firstWhere((state) => !state.isLoading);
 
-      expect(bloc.state.totalBookmarks, 0);
+      expect(bloc.state.totalItems, 0);
       expect(bloc.state.recentItems, isEmpty);
 
       await bloc.close();
@@ -64,7 +61,7 @@ void main() {
 
     test('stores failure when stats load fails', () async {
       const failure = UnknownFailure('Failed');
-      final bloc = HomeBloc(_reader(const Err(failure)), _emptyCollections());
+      final bloc = HomeBloc(_reader(const Err(failure)));
 
       bloc.add(const HomeLoadRequested());
       await bloc.stream.firstWhere((state) => !state.isLoading);
@@ -75,39 +72,26 @@ void main() {
       await bloc.close();
     });
 
-    test('starts independent dashboard reads concurrently', () async {
-      final statsCompleter = Completer<Result<BookmarkStats>>();
-      final collectionsCompleter = Completer<Result<List<CollectionSummary>>>();
-      final stats = MockBookmarkStatsReader();
-      final collections = MockCollectionsReader();
-      when(stats.call).thenAnswer((_) => statsCompleter.future);
-      when(collections.call).thenAnswer((_) => collectionsCompleter.future);
-      final bloc = HomeBloc(stats, collections);
+    test('awaits dashboard read before completing load', () async {
+      final statsCompleter = Completer<Result<DashboardStats>>();
+      final reader = MockDashboardDataReader();
+      when(reader.call).thenAnswer((_) => statsCompleter.future);
+      final bloc = HomeBloc(reader);
 
       bloc.add(const HomeLoadRequested());
       await Future<void>.delayed(Duration.zero);
 
-      verify(stats.call).called(1);
-      verify(collections.call).called(1);
+      verify(reader.call).called(1);
 
-      statsCompleter.complete(const Ok(BookmarkStats()));
-      collectionsCompleter.complete(const Ok([]));
+      statsCompleter.complete(const Ok(DashboardStats()));
       await bloc.stream.firstWhere((state) => !state.isLoading);
       await bloc.close();
     });
   });
 }
 
-MockBookmarkStatsReader _reader(Result<BookmarkStats> result) {
-  final reader = MockBookmarkStatsReader();
+MockDashboardDataReader _reader(Result<DashboardStats> result) {
+  final reader = MockDashboardDataReader();
   when(reader.call).thenAnswer((_) async => result);
-  return reader;
-}
-
-MockCollectionsReader _emptyCollections() {
-  final reader = MockCollectionsReader();
-  when(reader.call).thenAnswer(
-    (_) async => const Ok<List<CollectionSummary>>([]),
-  );
   return reader;
 }

@@ -15,8 +15,7 @@ class EntitlementsSnapshot {
     plan: SubscriptionPlan.free,
     features: <PaidFeature>{},
     quotas: <QuotaKey, QuotaStatus>{
-      QuotaKey.bookmarks: QuotaStatus(limit: 20, used: 0),
-      QuotaKey.collections: QuotaStatus(limit: 5, used: 0),
+      QuotaKey.items: QuotaStatus(limit: 50, used: 0),
       QuotaKey.documents: QuotaStatus(limit: 10, used: 0),
     },
   );

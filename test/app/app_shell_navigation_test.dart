@@ -71,16 +71,6 @@ void main() {
                   ),
                 ],
               ),
-              // fst:feature:bookmarks:start
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: '/bookmarks',
-                    builder: (context, state) => _screen('bookmarks-root'),
-                  ),
-                ],
-              ),
-              // fst:feature:bookmarks:end
               StatefulShellBranch(
                 routes: [
                   GoRoute(
@@ -116,20 +106,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('home-details'), findsOneWidget);
 
-      // fst:feature:bookmarks:start
-      await tester.tap(
-        find.byKey(const ValueKey('bottomNavigationDestination-1')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('bookmarks-root'), findsOneWidget);
-
-      await tester.tap(
-        find.byKey(const ValueKey('bottomNavigationDestination-0')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('home-details'), findsOneWidget);
-      // fst:feature:bookmarks:end
-
       tester.view.physicalSize = const Size(840, 900);
       await tester.pumpAndSettle();
       expect(find.byType(NavigationRail), findsOneWidget);
@@ -141,28 +117,6 @@ void main() {
 
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
-      // fst:feature:bookmarks:start
-      await tester.tap(
-        find.byKey(const ValueKey('bottomNavigationDestination-1')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('bookmarks-root'), findsOneWidget);
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Exit app?'), findsOneWidget);
-      expect(exitCalls, 0);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(exitCalls, 0);
-      expect(find.text('bookmarks-root'), findsOneWidget);
-
-      await tester.tap(
-        find.byKey(const ValueKey('bottomNavigationDestination-0')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('home-root'), findsOneWidget);
-      // fst:feature:bookmarks:end
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -212,16 +166,6 @@ void main() {
                   ),
                 ],
               ),
-              // fst:feature:bookmarks:start
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: '/bookmarks',
-                    builder: (context, state) => _screen('bookmarks-root'),
-                  ),
-                ],
-              ),
-              // fst:feature:bookmarks:end
               StatefulShellBranch(
                 routes: [
                   GoRoute(
@@ -321,16 +265,6 @@ void main() {
                   ),
                 ],
               ),
-              // fst:feature:bookmarks:start
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: '/bookmarks',
-                    builder: (context, state) => _screen('bookmarks-root'),
-                  ),
-                ],
-              ),
-              // fst:feature:bookmarks:end
               StatefulShellBranch(
                 routes: [
                   GoRoute(
@@ -364,16 +298,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const ValueKey('bottomNavigationDestination-2')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
         find.byKey(const ValueKey('bottomNavigationDestination-0')),
       );
       await tester.pumpAndSettle();
 
       expect(emittedTabs, const [
-        AppShellTab.bookmarks,
         AppShellTab.profile,
         AppShellTab.home,
       ]);

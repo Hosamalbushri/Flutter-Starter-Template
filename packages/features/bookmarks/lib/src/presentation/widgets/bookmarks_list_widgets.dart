@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:app_ui/app_ui.dart';
-import 'package:barcode_qr/barcode_qr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -94,30 +93,6 @@ class _BookmarksListViewState extends State<BookmarksListView> {
           actions: [
             if (syncState.syncStatus != BookmarksSyncStatus.idle)
               _SyncStatusIcon(status: syncState.syncStatus),
-            IconButton(
-              tooltip:
-                  Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
-                  ? 'استوديو الباركود و QR'
-                  : 'Barcode & QR Studio',
-              icon: const Icon(Icons.qr_code_2_rounded),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AppBarcodeQrHubScreen(),
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip:
-                  Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
-                  ? 'استوديو الباركود و QR'
-                  : 'Barcode & QR Studio',
-              icon: const Icon(Icons.qr_code_2_rounded),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AppBarcodeQrHubScreen(),
-                ),
-              ),
-            ),
             BlocBuilder<BookmarksListBloc, BookmarksListState>(
               buildWhen: (a, b) => a.sort != b.sort,
               builder: (context, state) => _SortMenuButton(sort: state.sort),

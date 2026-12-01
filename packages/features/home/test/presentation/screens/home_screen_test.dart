@@ -9,18 +9,17 @@ import 'package:shared_contracts/shared_contracts.dart';
 import '../../support.dart';
 
 void main() {
-  late MockBookmarkStatsReader stats;
-  late MockCollectionsReader collections;
+  late MockDashboardDataReader dashboardReader;
   late ActivityNotifier activityNotifier;
 
   setUp(() {
-    stats = MockBookmarkStatsReader();
-    collections = MockCollectionsReader();
+    dashboardReader = MockDashboardDataReader();
     activityNotifier = ActivityNotifier();
-    when(stats.call).thenAnswer((_) async => const Ok(BookmarkStats()));
-    when(collections.call).thenAnswer((_) async => const Ok([]));
+    when(
+      dashboardReader.call,
+    ).thenAnswer((_) async => const Ok(DashboardStats()));
     getIt
-      ..registerFactory<HomeBloc>(() => HomeBloc(stats, collections))
+      ..registerFactory<HomeBloc>(() => HomeBloc(dashboardReader))
       ..registerSingleton<ActivityNotifier>(activityNotifier);
   });
 
@@ -41,14 +40,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    verify(stats.call).called(1);
-    verify(collections.call).called(1);
+    verify(dashboardReader.call).called(1);
 
     activityNotifier.notifyActivityOccurred();
     await tester.pumpAndSettle();
 
-    verify(stats.call).called(1);
-    verify(collections.call).called(1);
+    verify(dashboardReader.call).called(1);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -70,15 +67,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    verify(stats.call).called(3);
-    verify(collections.call).called(3);
-    clearInteractions(stats);
-    clearInteractions(collections);
+    verify(dashboardReader.call).called(3);
+    clearInteractions(dashboardReader);
 
     activityNotifier.notifyActivityOccurred();
     await tester.pumpAndSettle();
 
-    verifyNever(stats.call);
-    verifyNever(collections.call);
+    verifyNever(dashboardReader.call);
   });
 }

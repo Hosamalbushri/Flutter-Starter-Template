@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 /// Semantic identifiers for top-level shell tabs.
 enum AppShellTab {
   home,
-  bookmarks,
+  secondary,
   profile,
 }
 

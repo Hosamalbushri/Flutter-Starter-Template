@@ -23,43 +23,29 @@ import '../../support.dart';
 
 void main() {
   Future<HomeBloc> loadedBloc({
-    BookmarkStats stats = const BookmarkStats(),
-    List<CollectionSummary> collections = const [],
+    DashboardStats stats = const DashboardStats(),
   }) async {
-    final statsReader = MockBookmarkStatsReader();
-    when(statsReader.call).thenAnswer((_) async => Ok(stats));
-    final collectionsReader = MockCollectionsReader();
-    when(collectionsReader.call).thenAnswer((_) async => Ok(collections));
+    final reader = MockDashboardDataReader();
+    when(reader.call).thenAnswer((_) async => Ok(stats));
 
-    final bloc = HomeBloc(statsReader, collectionsReader)
-      ..add(const HomeLoadRequested());
-    // Wait for the load to settle. When collections are expected, also wait for
-    // the (separate) collections emit that follows the stats emit.
-    await bloc.stream.firstWhere(
-      (s) => !s.isLoading && (collections.isEmpty || s.collections.isNotEmpty),
-    );
+    final bloc = HomeBloc(reader)..add(const HomeLoadRequested());
+    await bloc.stream.firstWhere((s) => !s.isLoading);
     return bloc;
   }
 
-  Future<(HomeBloc, Completer<Result<BookmarkStats>>)> loadingBloc() async {
-    final completer = Completer<Result<BookmarkStats>>();
-    final statsReader = MockBookmarkStatsReader();
-    when(statsReader.call).thenAnswer((_) => completer.future);
-    final collectionsReader = MockCollectionsReader();
-    when(collectionsReader.call).thenAnswer((_) async => const Ok([]));
-    final bloc = HomeBloc(statsReader, collectionsReader)
-      ..add(const HomeLoadRequested());
+  Future<(HomeBloc, Completer<Result<DashboardStats>>)> loadingBloc() async {
+    final completer = Completer<Result<DashboardStats>>();
+    final reader = MockDashboardDataReader();
+    when(reader.call).thenAnswer((_) => completer.future);
+    final bloc = HomeBloc(reader)..add(const HomeLoadRequested());
     await bloc.stream.firstWhere((state) => state.isLoading);
     return (bloc, completer);
   }
 
   Future<HomeBloc> failedBloc() async {
-    final statsReader = MockBookmarkStatsReader();
-    when(statsReader.call).thenAnswer((_) async => const Err(testFailure));
-    final collectionsReader = MockCollectionsReader();
-    when(collectionsReader.call).thenAnswer((_) async => const Ok([]));
-    final bloc = HomeBloc(statsReader, collectionsReader)
-      ..add(const HomeLoadRequested());
+    final reader = MockDashboardDataReader();
+    when(reader.call).thenAnswer((_) async => const Err(testFailure));
+    final bloc = HomeBloc(reader)..add(const HomeLoadRequested());
     await bloc.stream.firstWhere((state) => state.failure != null);
     return bloc;
   }
@@ -112,28 +98,32 @@ void main() {
       find.byKey(const ValueKey('home-dashboard-identity')),
       findsOneWidget,
     );
-    expect(find.text('No bookmarks yet. Tap + to add one.'), findsOneWidget);
+    expect(
+      find.text('No items yet. Start adding content from your features.'),
+      findsOneWidget,
+    );
     expect(find.byType(AppLinkPreviewThumbnail), findsNothing);
 
     await bloc.close();
   });
 
-  testWidgets('renders featured collections from state', (tester) async {
+  testWidgets('renders featured categories from state', (tester) async {
     final bloc = await loadedBloc(
-      collections: const [
-        CollectionSummary(
-          id: 'c1',
-          name: 'Reading list',
-          icon: 'book',
-          color: 0xFF2196F3,
-          itemCount: 4,
-        ),
-      ],
+      stats: const DashboardStats(
+        categories: [
+          DashboardCategory(
+            id: 'c1',
+            name: 'Reading list',
+            iconToken: 'book',
+            color: 0xFF2196F3,
+            itemCount: 4,
+          ),
+        ],
+      ),
     );
     await pumpHome(tester, bloc);
 
     expect(find.text('Reading list'), findsOneWidget);
-    // Collection cards are gradient tiles, not link-preview thumbnails.
     expect(find.byType(AppLinkPreviewThumbnail), findsNothing);
 
     await bloc.close();
@@ -146,7 +136,7 @@ void main() {
     expect(find.byType(AppShimmer), findsOneWidget);
     expect(find.byType(AppSkeleton), findsWidgets);
 
-    completer.complete(const Ok(BookmarkStats()));
+    completer.complete(const Ok(DashboardStats()));
     await bloc.stream.firstWhere((state) => !state.isLoading);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));

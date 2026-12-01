@@ -10,45 +10,33 @@ part 'home_event.dart';
 
 @injectable
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
-  HomeBloc(this._bookmarkStats, this._collections) : super(const HomeState()) {
+  HomeBloc(this._dashboardReader) : super(const HomeState()) {
     on<HomeLoadRequested>(_onLoadRequested, transformer: droppable());
   }
 
-  final BookmarkStatsReader _bookmarkStats;
-  final CollectionsReader _collections;
+  final DashboardDataReader _dashboardReader;
 
   Future<void> _onLoadRequested(
     HomeLoadRequested event,
     Emitter<HomeState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, failure: null));
-    // Both dashboard reads are independent. Start them together while still
-    // publishing bookmark stats as soon as they are available.
-    final statsFuture = _bookmarkStats();
-    final collectionsFuture = _collections();
-    final result = await statsFuture;
+    final result = await _dashboardReader();
     switch (result) {
       case Ok(value: final stats):
         emit(
           state.copyWith(
             isLoading: false,
             failure: null,
-            totalBookmarks: stats.total,
-            recentBookmarks: stats.recent,
+            totalItems: stats.totalItems,
+            recentItemsCount: stats.recentItemsCount,
             uniqueTags: stats.uniqueTags,
             recentItems: stats.recentItems,
+            categories: stats.categories,
           ),
         );
       case Err(:final failure):
         emit(state.copyWith(isLoading: false, failure: failure));
-        await collectionsFuture;
-        return;
-    }
-    // Collections are a secondary concern: a failure here shouldn't block the
-    // dashboard, so we only update the row when the read succeeds.
-    final collectionsResult = await collectionsFuture;
-    if (collectionsResult case Ok(value: final collections)) {
-      emit(state.copyWith(collections: collections));
     }
   }
 }

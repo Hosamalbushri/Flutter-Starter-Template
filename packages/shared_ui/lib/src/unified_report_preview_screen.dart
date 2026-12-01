@@ -25,7 +25,10 @@ abstract final class UnifiedPrintHelper {
   }) async {
     final dataset = config.dataset;
     if (dataset != null && dataset.rows.isEmpty) {
-      final message = config.emptyMessage ?? context.l10n.bookmarksPrintEmpty;
+      final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+      final message =
+          config.emptyMessage ??
+          (isAr ? 'لا توجد عناصر للطباعة' : 'No items to print');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -496,7 +499,10 @@ class _UnifiedReportPreviewScreenState
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                widget.config.emptyMessage ?? l10n.bookmarksPrintEmpty,
+                widget.config.emptyMessage ??
+                    (Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
+                        ? 'لا توجد عناصر للطباعة'
+                        : 'No items to print'),
                 textAlign: TextAlign.center,
                 style: context.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -837,7 +843,12 @@ class ReportPreviewActionBar extends StatelessWidget {
                     builder: (context, gatedOnPressed) => FilledButton.icon(
                       onPressed: hasPdf ? gatedOnPressed : null,
                       icon: const Icon(Icons.print_outlined, size: 18),
-                      label: Text(l10n.bookmarksPrintAction),
+                      label: Text(
+                        Localizations.maybeLocaleOf(context)?.languageCode ==
+                                'ar'
+                            ? 'طباعة'
+                            : 'Print',
+                      ),
                     ),
                   ),
                 ),

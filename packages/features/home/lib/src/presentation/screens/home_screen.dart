@@ -18,18 +18,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final HomeBloc _bloc;
-  late final StreamSubscription<void> _activitySubscription;
+  StreamSubscription<void>? _activitySubscription;
   StreamSubscription<AppShellTab>? _tabSubscription;
 
   @override
   void initState() {
     super.initState();
     _bloc = getIt<HomeBloc>()..add(const HomeLoadRequested());
-    _activitySubscription = getIt<ActivityNotifier>().onActivityOccurred.listen(
-      (_) {
-        if (!_bloc.isClosed) _bloc.add(const HomeLoadRequested());
-      },
-    );
+    if (getIt.isRegistered<ActivityNotifier>()) {
+      _activitySubscription = getIt<ActivityNotifier>().onActivityOccurred
+          .listen((_) {
+            if (!_bloc.isClosed) _bloc.add(const HomeLoadRequested());
+          });
+    }
     _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((tab) {
       if (tab == AppShellTab.home && !_bloc.isClosed) {
         _bloc.add(const HomeLoadRequested());
@@ -40,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     unawaited(_tabSubscription?.cancel());
-    unawaited(_activitySubscription.cancel());
+    unawaited(_activitySubscription?.cancel());
     unawaited(_bloc.close());
     super.dispose();
   }

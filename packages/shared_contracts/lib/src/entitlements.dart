@@ -21,6 +21,7 @@ enum SubscriptionPlan {
 
 /// Paid capabilities that can be gated across features and routes.
 enum PaidFeature {
+  unlimitedItems('unlimited_items'),
   unlimitedBookmarks('unlimited_bookmarks'),
   unlimitedCollections('unlimited_collections'),
   documentExport('document_export'),
@@ -41,6 +42,7 @@ enum PaidFeature {
 
 /// Metered resources subject to per-plan usage quotas.
 enum QuotaKey {
+  items('items'),
   bookmarks('bookmarks'),
   collections('collections'),
   documents('documents');
