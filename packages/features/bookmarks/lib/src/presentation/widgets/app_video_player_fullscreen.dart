@@ -1,4 +1,5 @@
 import 'package:app_platform/app_platform.dart';
+import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,7 +14,7 @@ class AppVideoPlayerFullScreenPage extends StatefulWidget {
     BuildContext context,
     AppVideoPlayerController controller,
   ) {
-    return Navigator.of(context).push(
+    return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
         opaque: true,
         pageBuilder: (context, _, _) =>
@@ -52,7 +53,7 @@ class _AppVideoPlayerFullScreenPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: context.semanticColors.mediaBackdrop,
       body: Center(
         child: AppVideoPlayer(
           controller: widget.controller,

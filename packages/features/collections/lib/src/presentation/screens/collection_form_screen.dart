@@ -171,7 +171,11 @@ class _PalettePicker extends StatelessWidget {
                         )
                       : null,
                 ),
-                child: FaIcon(option.icon, color: Colors.white, size: 22),
+                child: FaIcon(
+                  option.icon,
+                  color: context.semanticColors.onMediaBackdrop,
+                  size: 22,
+                ),
               ),
             ),
           ),

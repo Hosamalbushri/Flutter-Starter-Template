@@ -553,8 +553,8 @@ class _ItemVisual extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0),
-                      Colors.black.withValues(alpha: 0.24),
+                      context.colorScheme.scrim.withValues(alpha: 0),
+                      context.colorScheme.scrim.withValues(alpha: 0.24),
                     ],
                   ),
                 ),

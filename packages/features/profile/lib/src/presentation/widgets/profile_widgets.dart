@@ -229,7 +229,11 @@ class ProfileSettingsTile extends StatelessWidget {
                 color: effectiveBadgeColor,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: FaIcon(icon, size: 15, color: Colors.white),
+              child: FaIcon(
+                icon,
+                size: 15,
+                color: context.semanticColors.onMediaBackdrop,
+              ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

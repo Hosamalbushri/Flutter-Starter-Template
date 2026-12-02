@@ -164,14 +164,14 @@ class _MembersList extends StatelessWidget {
               children: [
                 FaIcon(
                   collectionIconFor(icon),
-                  color: Colors.white,
+                  color: context.semanticColors.onMediaBackdrop,
                   size: AppIconSize.lg,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Text(
                   context.l10n.collectionItemsCount(itemCount),
                   style: context.textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
+                    color: context.semanticColors.onMediaBackdrop,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

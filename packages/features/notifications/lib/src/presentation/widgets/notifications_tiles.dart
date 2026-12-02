@@ -72,7 +72,7 @@ class _UnreadNotificationTile extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: context.isDark
-                ? Colors.black.withValues(alpha: 0.32)
+                ? scheme.shadow.withValues(alpha: 0.32)
                 : accent.withValues(alpha: 0.12),
             blurRadius: 20,
             offset: const Offset(0, 4),

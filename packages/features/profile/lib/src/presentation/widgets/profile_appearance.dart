@@ -15,7 +15,7 @@ class _AppearanceCard extends StatelessWidget {
         return ProfileSettingsTile(
           key: const ValueKey('openSystemSettings'),
           icon: FontAwesomeIcons.wandMagicSparkles,
-          badgeColor: Colors.purple.shade500,
+          badgeColor: context.colorScheme.tertiary,
           title: context.l10n.systemSettingsOpen,
           subtitle:
               '${_themeLabel(context, state.mode)} · $locale · '

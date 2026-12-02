@@ -222,7 +222,7 @@ class _SortMenuButton extends StatelessWidget {
       color: colorScheme.surface,
       elevation: AppElevation.lg,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.18),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: colorScheme.surfaceTint.withValues(alpha: 0),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         side: BorderSide(color: colorScheme.outlineVariant),
@@ -293,7 +293,7 @@ class _SortMenuItem extends StatelessWidget {
       ),
       color: selected
           ? colorScheme.primaryContainer.withValues(alpha: 0.38)
-          : Colors.transparent,
+          : null,
       child: Row(
         children: [
           SizedBox(
@@ -384,7 +384,7 @@ class _BookmarksMoreMenu extends StatelessWidget {
       color: colorScheme.surface,
       elevation: AppElevation.lg,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.18),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: colorScheme.surfaceTint.withValues(alpha: 0),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         side: BorderSide(color: colorScheme.outlineVariant),

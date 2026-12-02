@@ -510,7 +510,9 @@ class _AppPasscodeScreenState extends State<AppPasscodeScreen>
                                   shape: BoxShape.circle,
                                   color: i < _pin.length
                                       ? colorScheme.primary
-                                      : Colors.transparent,
+                                      : colorScheme.surface.withValues(
+                                          alpha: 0,
+                                        ),
                                   border: Border.all(
                                     color: widget.errorText != null
                                         ? colorScheme.error

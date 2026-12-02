@@ -172,11 +172,11 @@ class _BookmarkPreviewEditorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _BookmarkFieldColors.surface(context),
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0D0A192F),
+            color: context.colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 20,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -256,15 +256,16 @@ class _PreviewImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 72),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Color(0xFFE8ECEF),
-              Color(0xFFD8E2E8),
-              Color(0xFF9FB6BD),
+              colorScheme.surfaceContainerLow,
+              colorScheme.surfaceContainer,
+              colorScheme.surfaceContainerHigh,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -279,7 +280,7 @@ class _PreviewImagePlaceholder extends StatelessWidget {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Padding(
@@ -298,7 +299,7 @@ class _PreviewImagePlaceholder extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0,
                     ),
@@ -430,15 +431,12 @@ class _FieldPanel extends StatelessWidget {
 }
 
 abstract final class _BookmarkFieldColors {
-  static Color surface(BuildContext context) => context.isDark
-      ? context.colorScheme.surfaceContainerLow
-      : const Color(0xFFFFFFFF);
-  static Color surfaceLow(BuildContext context) => context.isDark
-      ? context.colorScheme.surfaceContainerHigh
-      : const Color(0xFFF2F4F6);
-  static Color surfaceHigh(BuildContext context) => context.isDark
-      ? context.colorScheme.outlineVariant
-      : const Color(0xFFE0E3E5);
+  static Color surface(BuildContext context) =>
+      context.colorScheme.surfaceContainerLowest;
+  static Color surfaceLow(BuildContext context) =>
+      context.colorScheme.surfaceContainerLow;
+  static Color surfaceHigh(BuildContext context) =>
+      context.colorScheme.surfaceContainerHigh;
   static Color primary(BuildContext context) => context.colorScheme.primary;
   static Color text(BuildContext context) => context.colorScheme.onSurface;
   static Color mutedText(BuildContext context) =>

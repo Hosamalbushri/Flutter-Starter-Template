@@ -46,7 +46,7 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
               const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.sliders,
-                badgeColor: Colors.purple.shade500,
+                badgeColor: context.colorScheme.tertiary,
                 title: context.l10n.systemSettingsAppearance,
                 subtitle: context.l10n.systemSettingsAppearanceHint,
                 children: [
@@ -60,7 +60,7 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
               const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.font,
-                badgeColor: Colors.indigo.shade500,
+                badgeColor: context.colorScheme.primary,
                 title: context.l10n.systemSettingsTypography,
                 subtitle: context.l10n.systemSettingsTypographyHint,
                 children: [
@@ -74,7 +74,7 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
               const SizedBox(height: AppSpacing.xl),
               _SettingsSection(
                 icon: FontAwesomeIcons.language,
-                badgeColor: Colors.teal.shade600,
+                badgeColor: context.semanticColors.info,
                 title: context.l10n.profileAppearanceLanguageLabel,
                 subtitle: context.l10n.systemSettingsLanguageHint,
                 contentPadding: EdgeInsets.zero,
@@ -274,7 +274,7 @@ class _SettingsSection extends StatelessWidget {
                 child: FaIcon(
                   icon,
                   size: 13,
-                  color: Colors.white,
+                  color: context.semanticColors.onMediaBackdrop,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -793,7 +793,9 @@ class _SelectionTile extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? colorScheme.primary : Colors.transparent,
+                color: selected
+                    ? colorScheme.primary
+                    : colorScheme.surface.withValues(alpha: 0),
                 border: Border.all(
                   color: selected ? colorScheme.primary : colorScheme.outline,
                   width: selected ? 1.5 : 1.2,
@@ -876,11 +878,11 @@ class _ColorControl extends StatelessWidget {
                         : null,
                   ),
                   child: value == scheme
-                      ? const Center(
+                      ? Center(
                           child: FaIcon(
                             FontAwesomeIcons.check,
                             size: 13,
-                            color: Colors.white,
+                            color: context.semanticColors.onMediaBackdrop,
                           ),
                         )
                       : null,
@@ -892,14 +894,7 @@ class _ColorControl extends StatelessWidget {
     );
   }
 
-  Color _color(FlexScheme scheme) => switch (scheme) {
-    FlexScheme.bahamaBlue => const Color(0xFF006C84),
-    FlexScheme.indigo => const Color(0xFF3F51B5),
-    FlexScheme.green => const Color(0xFF2E7D32),
-    FlexScheme.sakura => const Color(0xFFC2185B),
-    FlexScheme.mango => const Color(0xFFEF6C00),
-    _ => const Color(0xFF6750A4),
-  };
+  Color _color(FlexScheme scheme) => scheme.data.light.primary;
 }
 
 class _ResetSettingsButton extends StatelessWidget {

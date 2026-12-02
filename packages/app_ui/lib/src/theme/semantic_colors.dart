@@ -25,6 +25,9 @@ class SemanticColors extends ThemeExtension<SemanticColors> {
     this.scrim = const Color(0x66000000),
     this.skeletonBase = const Color(0xFFE3E8ED),
     this.skeletonHighlight = const Color(0xFFF7F9FA),
+    this.mediaBackdrop = const Color(0xFF000000),
+    this.onMediaBackdrop = const Color(0xFFFFFFFF),
+    this.paperSurface = const Color(0xFFFFFFFF),
   });
 
   /// Derives component aliases from the active Material color scheme.
@@ -103,6 +106,9 @@ class SemanticColors extends ThemeExtension<SemanticColors> {
   final Color scrim;
   final Color skeletonBase;
   final Color skeletonHighlight;
+  final Color mediaBackdrop;
+  final Color onMediaBackdrop;
+  final Color paperSurface;
 
   @override
   SemanticColors copyWith({
@@ -123,6 +129,9 @@ class SemanticColors extends ThemeExtension<SemanticColors> {
     Color? scrim,
     Color? skeletonBase,
     Color? skeletonHighlight,
+    Color? mediaBackdrop,
+    Color? onMediaBackdrop,
+    Color? paperSurface,
   }) => SemanticColors(
     success: success ?? this.success,
     onSuccess: onSuccess ?? this.onSuccess,
@@ -141,6 +150,9 @@ class SemanticColors extends ThemeExtension<SemanticColors> {
     scrim: scrim ?? this.scrim,
     skeletonBase: skeletonBase ?? this.skeletonBase,
     skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
+    mediaBackdrop: mediaBackdrop ?? this.mediaBackdrop,
+    onMediaBackdrop: onMediaBackdrop ?? this.onMediaBackdrop,
+    paperSurface: paperSurface ?? this.paperSurface,
   );
 
   @override
@@ -168,6 +180,9 @@ class SemanticColors extends ThemeExtension<SemanticColors> {
       scrim: blend(scrim, other.scrim),
       skeletonBase: blend(skeletonBase, other.skeletonBase),
       skeletonHighlight: blend(skeletonHighlight, other.skeletonHighlight),
+      mediaBackdrop: blend(mediaBackdrop, other.mediaBackdrop),
+      onMediaBackdrop: blend(onMediaBackdrop, other.onMediaBackdrop),
+      paperSurface: blend(paperSurface, other.paperSurface),
     );
   }
 }

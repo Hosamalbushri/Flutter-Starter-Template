@@ -82,7 +82,9 @@ class _VideoProgressBar extends StatelessWidget {
           bufferedColor: Theme.of(
             context,
           ).colorScheme.primaryContainer.withValues(alpha: 0.4),
-          backgroundColor: Colors.white24,
+          backgroundColor: context.semanticColors.onMediaBackdrop.withValues(
+            alpha: 0.24,
+          ),
         ),
       ),
     );
@@ -113,6 +115,7 @@ class _ControlsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final foregroundColor = context.semanticColors.onMediaBackdrop;
     return Row(
       children: [
         IconButton(
@@ -120,7 +123,7 @@ class _ControlsRow extends StatelessWidget {
             controller.value.isPlaying
                 ? FontAwesomeIcons.pause
                 : FontAwesomeIcons.play,
-            color: Colors.white,
+            color: foregroundColor,
           ),
           tooltip: controller.value.isPlaying
               ? l10n.videoPlayerPause
@@ -134,7 +137,7 @@ class _ControlsRow extends StatelessWidget {
                 : controller.value.volume < 0.5
                 ? FontAwesomeIcons.volumeLow
                 : FontAwesomeIcons.volumeHigh,
-            color: Colors.white,
+            color: foregroundColor,
           ),
           tooltip: isMuted ? l10n.videoPlayerUnmute : l10n.videoPlayerMute,
           onPressed: onToggleMute,
@@ -145,7 +148,7 @@ class _ControlsRow extends StatelessWidget {
             '${formatVideoDuration(controller.value.duration)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: TextStyle(color: foregroundColor, fontSize: 13),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -157,7 +160,7 @@ class _ControlsRow extends StatelessWidget {
         IconButton(
           icon: FaIcon(
             isFullscreen ? FontAwesomeIcons.compress : FontAwesomeIcons.expand,
-            color: Colors.white,
+            color: foregroundColor,
             size: 28,
           ),
           tooltip: isFullscreen
@@ -193,8 +196,8 @@ class _PlaybackSpeedMenu extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: Text(
           '${playbackSpeed}x',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.semanticColors.onMediaBackdrop,
             fontWeight: FontWeight.bold,
           ),
         ),

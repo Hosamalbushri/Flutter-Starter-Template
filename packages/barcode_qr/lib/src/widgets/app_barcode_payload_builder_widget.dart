@@ -336,10 +336,13 @@ class _AppBarcodePayloadBuilderWidgetState
                 decoration: InputDecoration(
                   labelText: l10n.barcodeQrFieldSecurity,
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'WPA', child: Text('WPA/WPA2')),
-                  DropdownMenuItem(value: 'WEP', child: Text('WEP')),
-                  DropdownMenuItem(value: 'nopass', child: Text('None')),
+                items: [
+                  const DropdownMenuItem(value: 'WPA', child: Text('WPA/WPA2')),
+                  const DropdownMenuItem(value: 'WEP', child: Text('WEP')),
+                  DropdownMenuItem(
+                    value: 'nopass',
+                    child: Text(l10n.barcodeQrSecurityNone),
+                  ),
                 ],
                 onChanged: (v) {
                   if (v != null) setState(() => _wifiEncryption = v);

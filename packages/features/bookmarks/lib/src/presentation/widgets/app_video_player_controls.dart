@@ -31,13 +31,14 @@ class AppVideoPlayerControlsOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final backdrop = context.semanticColors.mediaBackdrop;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Colors.black.withValues(alpha: 0.6),
-            Colors.transparent,
-            Colors.black.withValues(alpha: 0.6),
+            backdrop.withValues(alpha: 0.6),
+            backdrop.withValues(alpha: 0),
+            backdrop.withValues(alpha: 0.6),
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -75,11 +76,13 @@ class _FullscreenBackButton extends StatelessWidget {
       start: AppSpacing.lg,
       child: SafeArea(
         child: CircleAvatar(
-          backgroundColor: Colors.black45,
+          backgroundColor: context.semanticColors.mediaBackdrop.withValues(
+            alpha: 0.45,
+          ),
           child: IconButton(
             icon: FaIcon(
               isRtl ? FontAwesomeIcons.arrowRight : FontAwesomeIcons.arrowLeft,
-              color: Colors.white,
+              color: context.semanticColors.onMediaBackdrop,
             ),
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: () => Navigator.of(context).pop(),
@@ -105,21 +108,23 @@ class _CenterPlayButton extends StatelessWidget {
       child: ExcludeSemantics(
         child:
             Material(
-                  color: Colors.transparent,
+                  type: MaterialType.transparency,
                   child: InkWell(
                     onTap: onPressed,
                     customBorder: const CircleBorder(),
                     child: Container(
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.5),
+                        color: context.semanticColors.mediaBackdrop.withValues(
+                          alpha: 0.5,
+                        ),
                         shape: BoxShape.circle,
                       ),
                       child: FaIcon(
                         controller.value.isPlaying
                             ? FontAwesomeIcons.pause
                             : FontAwesomeIcons.play,
-                        color: Colors.white,
+                        color: context.semanticColors.onMediaBackdrop,
                         size: 48,
                       ),
                     ),

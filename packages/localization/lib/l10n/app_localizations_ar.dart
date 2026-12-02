@@ -1838,6 +1838,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get barcodeQrFieldSecurity => 'التشفير';
 
   @override
+  String get barcodeQrSecurityNone => 'بدون تشفير';
+
+  @override
   String get barcodeQrFieldHidden => 'شبكة مخفية';
 
   @override
@@ -2011,4 +2014,193 @@ class AppLocalizationsAr extends AppLocalizations {
   String barcodeQrPayloadCharCount(int count) {
     return '$count حرف';
   }
+
+  @override
+  String get productsUiSearchHint => 'ابحث بالاسم أو SKU أو الباركود...';
+
+  @override
+  String get productsUiEmptyTitle => 'لا توجد منتجات';
+
+  @override
+  String get productsUiEmptySubtitle => 'جرّب تعديل نص البحث أو الفلاتر.';
+
+  @override
+  String get productsUiInStock => 'متوفر';
+
+  @override
+  String get productsUiLowStock => 'مخزون منخفض';
+
+  @override
+  String get productsUiOutOfStock => 'نفد المخزون';
+
+  @override
+  String get productsUiServiceLabel => 'خدمة';
+
+  @override
+  String get productsUiArchivedLabel => 'مؤرشف';
+
+  @override
+  String productsUiSkuLabel(String sku) {
+    return 'SKU: $sku';
+  }
+
+  @override
+  String productsUiVariantsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count متغير',
+      many: '$count متغيراً',
+      few: '$count متغيرات',
+      two: 'متغيران',
+      one: 'متغير واحد',
+      zero: 'بدون متغيرات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsUiSelectProductTitle => 'اختر منتجاً';
+
+  @override
+  String get inventoryTitle => 'جرد المخزون';
+
+  @override
+  String get inventoryNewSession => 'عملية جرد جديدة';
+
+  @override
+  String get inventoryWarehouseName => 'اسم المخزن';
+
+  @override
+  String get inventoryStocktakeNumber => 'رقم الجرد';
+
+  @override
+  String get inventoryCreateAction => 'إنشاء الجرد';
+
+  @override
+  String get inventoryNoSessionsTitle => 'لا توجد عمليات جرد بعد';
+
+  @override
+  String get inventoryNoSessionsSubtitle => 'أنشئ جلسة جرد مخزني جديدة للبدء.';
+
+  @override
+  String get inventoryImportFile => 'استيراد ملف';
+
+  @override
+  String get inventoryAddCount => 'إضافة عدّ';
+
+  @override
+  String get inventoryApprovePost => 'اعتماد وترحيل';
+
+  @override
+  String get inventoryPrintReport => 'طباعة التقرير';
+
+  @override
+  String get inventoryMainQty => 'الكمية الرئيسية';
+
+  @override
+  String get inventorySubQty => 'الكمية الفرعية';
+
+  @override
+  String get inventoryAnalyticalQty => 'الكمية التحليلية';
+
+  @override
+  String get inventorySubPerMain => 'الفرعية لكل رئيسية';
+
+  @override
+  String get inventoryAnalyticalPerSub => 'التحليلية لكل فرعية';
+
+  @override
+  String get inventoryCounterName => 'اسم الجارد';
+
+  @override
+  String inventoryVarianceLabel(int variance) {
+    return 'الفرق: $variance';
+  }
+
+  @override
+  String get inventoryApprovedSuccess =>
+      'تم اعتماد الجرد وترحيل الفروقات للمخزون.';
+
+  @override
+  String get inventoryItemNumber => 'رقم الصنف';
+
+  @override
+  String get inventoryItemName => 'اسم الصنف';
+
+  @override
+  String get inventoryTotalLabel => 'الإجمالي';
+
+  @override
+  String get inventoryExpectedLabel => 'المتوقع';
+
+  @override
+  String get inventoryVarianceColumn => 'الفرق';
+
+  @override
+  String get inventoryResolveConflict => 'حل التضارب';
+
+  @override
+  String get inventoryHubSubtitle => 'جرد المخازن وتجميع قراءات الجاردين';
+
+  @override
+  String get inventoryScanBarcode => 'مسح باركود';
+
+  @override
+  String inventoryBarcodeNotFound(String barcode) {
+    return 'لا يوجد منتج مطابق للباركود: $barcode';
+  }
+
+  @override
+  String get inventorySearchHint => 'بحث برقم الصنف أو الاسم...';
+
+  @override
+  String get inventoryFilterAll => 'الكل';
+
+  @override
+  String get inventoryFilterMatched => 'متطابق';
+
+  @override
+  String get inventoryFilterVariance => 'به فارق';
+
+  @override
+  String get inventoryFilterConflict => 'متعارض';
+
+  @override
+  String get inventoryFilterUnlinked => 'غير مربوط';
+
+  @override
+  String get inventoryFilterNotCounted => 'لم يتم جرده';
+
+  @override
+  String get inventoryStatusNotCounted => 'لم يتم جرده';
+
+  @override
+  String get inventoryStatusMatched => 'مطابق';
+
+  @override
+  String get inventoryStatusOverage => 'زيادة';
+
+  @override
+  String get inventoryStatusShortage => 'عجز';
+
+  @override
+  String get inventoryStatusConflict => 'تضارب';
+
+  @override
+  String get inventoryStatusUnlinked => 'غير مربوط';
+
+  @override
+  String get inventoryRecount => 'إعادة جرد';
+
+  @override
+  String inventoryStockMovedDuringCount(int expected, int current) {
+    return 'تغير رصيد النظام أثناء الجرد ($expected -> $current)';
+  }
+
+  @override
+  String get inventoryCloseCounting => 'إغلاق العدّ للمراجعة';
+
+  @override
+  String get inventoryCancelSession => 'إلغاء الجلسة';
 }

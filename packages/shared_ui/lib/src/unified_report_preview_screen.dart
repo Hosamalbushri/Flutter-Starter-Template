@@ -555,11 +555,11 @@ class _UnifiedReportPreviewScreenState
         vertical: AppSpacing.sm,
       ),
       pdfPreviewPageDecoration: BoxDecoration(
-        color: Colors.white,
+        color: context.semanticColors.paperSurface,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: colorScheme.shadow.withValues(alpha: 0.08),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -806,7 +806,7 @@ class ReportPreviewActionBar extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

@@ -132,14 +132,16 @@ class _ImageAttachmentTile extends StatelessWidget {
               ),
               child: Container(
                 padding: const EdgeInsets.all(AppSpacing.xxs),
-                decoration: const BoxDecoration(
-                  color: Colors.black54,
+                decoration: BoxDecoration(
+                  color: context.semanticColors.mediaBackdrop.withValues(
+                    alpha: 0.54,
+                  ),
                   shape: BoxShape.circle,
                 ),
-                child: const FaIcon(
+                child: FaIcon(
                   FontAwesomeIcons.xmark,
                   size: AppIconSize.sm,
-                  color: Colors.white,
+                  color: context.semanticColors.onMediaBackdrop,
                 ),
               ),
             ),

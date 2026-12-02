@@ -141,24 +141,28 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   Widget build(BuildContext context) {
     final raw = widget.controller.rawController;
     if (raw == null) {
+      final semanticColors = context.semanticColors;
+      final onBackdropMuted = semanticColors.onMediaBackdrop.withValues(
+        alpha: 0.7,
+      );
       // Return placeholder widget when controller is mocked or stubbed for testing.
       return AspectRatio(
         aspectRatio: widget.aspectRatio ?? 16 / 9,
         child: Container(
-          color: Colors.black87,
+          color: semanticColors.mediaBackdrop.withValues(alpha: 0.87),
           alignment: Alignment.center,
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               FaIcon(
                 FontAwesomeIcons.video,
-                color: Colors.white70,
+                color: onBackdropMuted,
                 size: AppIconSize.xxl,
               ),
-              SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'Mock Video Player View',
-                style: TextStyle(color: Colors.white70),
+                style: TextStyle(color: onBackdropMuted),
               ),
             ],
           ),
@@ -170,7 +174,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
       return AspectRatio(
         aspectRatio: widget.aspectRatio ?? 16 / 9,
         child: Container(
-          color: Colors.black,
+          color: context.semanticColors.mediaBackdrop,
           alignment: Alignment.center,
           child: widget.controller.value.hasError
               ? _buildErrorView(context)
@@ -228,16 +232,21 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const FaIcon(
+        FaIcon(
           FontAwesomeIcons.circleExclamation,
-          color: Colors.redAccent,
+          color: context.colorScheme.error,
           size: AppIconSize.xxxl,
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
           widget.controller.value.errorDescription ??
               context.l10n.videoPlayerLoadFailed,
-          style: const TextStyle(color: Colors.white70, fontSize: 14),
+          style: TextStyle(
+            color: context.semanticColors.onMediaBackdrop.withValues(
+              alpha: 0.7,
+            ),
+            fontSize: 14,
+          ),
           textAlign: TextAlign.center,
         ),
       ],

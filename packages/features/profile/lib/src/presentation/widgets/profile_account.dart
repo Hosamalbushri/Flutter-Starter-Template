@@ -40,7 +40,7 @@ class _ActivationTile extends StatelessWidget {
     Widget buildTile(SubscriptionPlan plan) => ProfileSettingsTile(
       key: const ValueKey('profileActivationTile'),
       icon: FontAwesomeIcons.crown,
-      badgeColor: Colors.amber.shade700,
+      badgeColor: context.semanticColors.warning,
       title: l10n.activationTitle,
       subtitle: '${l10n.activationCurrentPlan}: ${planLabel(plan)}',
       trailing: FaIcon(
@@ -113,7 +113,7 @@ class _AppLockTile extends StatelessWidget {
     Widget buildTile({required bool enabled}) => ProfileSettingsTile(
       key: const ValueKey('profileAppLockTile'),
       icon: FontAwesomeIcons.lock,
-      badgeColor: Colors.orange.shade600,
+      badgeColor: context.semanticColors.warning,
       title: l10n.appLockTitle,
       subtitle: hasStore
           ? (enabled ? l10n.appLockEnabledBadge : l10n.appLockDisabledBadge)
@@ -144,7 +144,7 @@ class _ChangePasswordTile extends StatelessWidget {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return ProfileSettingsTile(
       icon: FontAwesomeIcons.key,
-      badgeColor: Colors.indigo.shade500,
+      badgeColor: context.colorScheme.primary,
       title: context.l10n.profileChangePassword,
       subtitle: context.l10n.profileChangePasswordSubtitle,
       trailing: FaIcon(

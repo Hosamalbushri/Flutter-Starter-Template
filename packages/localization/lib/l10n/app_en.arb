@@ -903,6 +903,7 @@
   "barcodeQrFieldSsidRequired": "Network SSID *",
   "barcodeQrFieldPassword": "Password",
   "barcodeQrFieldSecurity": "Security",
+  "barcodeQrSecurityNone": "None",
   "barcodeQrFieldHidden": "Hidden",
   "barcodeQrFieldFullNameRequired": "Full Name *",
   "barcodeQrFieldOrganization": "Organization",
@@ -973,5 +974,95 @@
         "type": "int"
       }
     }
-  }
+  },
+  "productsUiSearchHint": "Search by name, SKU, or barcode...",
+  "productsUiEmptyTitle": "No products found",
+  "productsUiEmptySubtitle": "Try adjusting your search or filters.",
+  "productsUiInStock": "In stock",
+  "productsUiLowStock": "Low stock",
+  "productsUiOutOfStock": "Out of stock",
+  "productsUiServiceLabel": "Service",
+  "productsUiArchivedLabel": "Archived",
+  "productsUiSkuLabel": "SKU: {sku}",
+  "@productsUiSkuLabel": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "productsUiVariantsCount": "{count, plural, =0{No variants} =1{1 variant} other{{count} variants}}",
+  "@productsUiVariantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsUiSelectProductTitle": "Select product",
+  "inventoryTitle": "Inventory Stocktake",
+  "inventoryNewSession": "New Stocktake",
+  "inventoryWarehouseName": "Warehouse Name",
+  "inventoryStocktakeNumber": "Stocktake Number",
+  "inventoryCreateAction": "Create Session",
+  "inventoryNoSessionsTitle": "No stocktake sessions yet",
+  "inventoryNoSessionsSubtitle": "Create a new warehouse stocktake to begin counting.",
+  "inventoryImportFile": "Import File",
+  "inventoryAddCount": "Add Count",
+  "inventoryApprovePost": "Approve & Post",
+  "inventoryPrintReport": "Print Report",
+  "inventoryMainQty": "Main Qty",
+  "inventorySubQty": "Sub Qty",
+  "inventoryAnalyticalQty": "Analytical Qty",
+  "inventorySubPerMain": "Sub / Main",
+  "inventoryAnalyticalPerSub": "Analytical / Sub",
+  "inventoryCounterName": "Counter Name",
+  "inventoryVarianceLabel": "Variance: {variance}",
+  "@inventoryVarianceLabel": {
+    "placeholders": {
+      "variance": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryApprovedSuccess": "Stocktake approved and posted to inventory.",
+  "inventoryItemNumber": "Item Number",
+  "inventoryItemName": "Item Name",
+  "inventoryTotalLabel": "Total",
+  "inventoryExpectedLabel": "Expected",
+  "inventoryVarianceColumn": "Variance",
+  "inventoryResolveConflict": "Resolve Conflict",
+  "inventoryHubSubtitle": "Warehouse stocktake & multi-counter sync",
+  "inventoryScanBarcode": "Scan Barcode",
+  "inventoryBarcodeNotFound": "No product found for barcode: {barcode}",
+  "@inventoryBarcodeNotFound": {
+    "placeholders": {
+      "barcode": {
+        "type": "String"
+      }
+    }
+  },
+  "inventorySearchHint": "Search by SKU or name...",
+  "inventoryFilterAll": "All",
+  "inventoryFilterMatched": "Matched",
+  "inventoryFilterVariance": "Variance",
+  "inventoryFilterConflict": "Conflict",
+  "inventoryFilterUnlinked": "Unlinked",
+  "inventoryFilterNotCounted": "Not Counted",
+  "inventoryStatusNotCounted": "Not Counted",
+  "inventoryStatusMatched": "Matched",
+  "inventoryStatusOverage": "Overage",
+  "inventoryStatusShortage": "Shortage",
+  "inventoryStatusConflict": "Conflict",
+  "inventoryStatusUnlinked": "Unlinked",
+  "inventoryRecount": "Recount",
+  "inventoryStockMovedDuringCount": "System stock changed during count ({expected} -> {current})",
+  "@inventoryStockMovedDuringCount": {
+    "placeholders": {
+      "expected": { "type": "int" },
+      "current": { "type": "int" }
+    }
+  },
+  "inventoryCloseCounting": "Close Counting",
+  "inventoryCancelSession": "Cancel Session"
 }

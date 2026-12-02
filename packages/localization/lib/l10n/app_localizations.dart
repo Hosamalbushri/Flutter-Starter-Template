@@ -3284,6 +3284,12 @@ abstract class AppLocalizations {
   /// **'Security'**
   String get barcodeQrFieldSecurity;
 
+  /// No description provided for @barcodeQrSecurityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get barcodeQrSecurityNone;
+
   /// No description provided for @barcodeQrFieldHidden.
   ///
   /// In en, this message translates to:
@@ -3625,6 +3631,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} chars'**
   String barcodeQrPayloadCharCount(int count);
+
+  /// No description provided for @productsUiSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, SKU, or barcode...'**
+  String get productsUiSearchHint;
+
+  /// No description provided for @productsUiEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No products found'**
+  String get productsUiEmptyTitle;
+
+  /// No description provided for @productsUiEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try adjusting your search or filters.'**
+  String get productsUiEmptySubtitle;
+
+  /// No description provided for @productsUiInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get productsUiInStock;
+
+  /// No description provided for @productsUiLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get productsUiLowStock;
+
+  /// No description provided for @productsUiOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get productsUiOutOfStock;
+
+  /// No description provided for @productsUiServiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get productsUiServiceLabel;
+
+  /// No description provided for @productsUiArchivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get productsUiArchivedLabel;
+
+  /// No description provided for @productsUiSkuLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SKU: {sku}'**
+  String productsUiSkuLabel(String sku);
+
+  /// No description provided for @productsUiVariantsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No variants} =1{1 variant} other{{count} variants}}'**
+  String productsUiVariantsCount(int count);
+
+  /// No description provided for @productsUiSelectProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select product'**
+  String get productsUiSelectProductTitle;
+
+  /// No description provided for @inventoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory Stocktake'**
+  String get inventoryTitle;
+
+  /// No description provided for @inventoryNewSession.
+  ///
+  /// In en, this message translates to:
+  /// **'New Stocktake'**
+  String get inventoryNewSession;
+
+  /// No description provided for @inventoryWarehouseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse Name'**
+  String get inventoryWarehouseName;
+
+  /// No description provided for @inventoryStocktakeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake Number'**
+  String get inventoryStocktakeNumber;
+
+  /// No description provided for @inventoryCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Session'**
+  String get inventoryCreateAction;
+
+  /// No description provided for @inventoryNoSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No stocktake sessions yet'**
+  String get inventoryNoSessionsTitle;
+
+  /// No description provided for @inventoryNoSessionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new warehouse stocktake to begin counting.'**
+  String get inventoryNoSessionsSubtitle;
+
+  /// No description provided for @inventoryImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import File'**
+  String get inventoryImportFile;
+
+  /// No description provided for @inventoryAddCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Count'**
+  String get inventoryAddCount;
+
+  /// No description provided for @inventoryApprovePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve & Post'**
+  String get inventoryApprovePost;
+
+  /// No description provided for @inventoryPrintReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Print Report'**
+  String get inventoryPrintReport;
+
+  /// No description provided for @inventoryMainQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Qty'**
+  String get inventoryMainQty;
+
+  /// No description provided for @inventorySubQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Qty'**
+  String get inventorySubQty;
+
+  /// No description provided for @inventoryAnalyticalQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytical Qty'**
+  String get inventoryAnalyticalQty;
+
+  /// No description provided for @inventorySubPerMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub / Main'**
+  String get inventorySubPerMain;
+
+  /// No description provided for @inventoryAnalyticalPerSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytical / Sub'**
+  String get inventoryAnalyticalPerSub;
+
+  /// No description provided for @inventoryCounterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter Name'**
+  String get inventoryCounterName;
+
+  /// No description provided for @inventoryVarianceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance: {variance}'**
+  String inventoryVarianceLabel(int variance);
+
+  /// No description provided for @inventoryApprovedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake approved and posted to inventory.'**
+  String get inventoryApprovedSuccess;
+
+  /// No description provided for @inventoryItemNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Number'**
+  String get inventoryItemNumber;
+
+  /// No description provided for @inventoryItemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Name'**
+  String get inventoryItemName;
+
+  /// No description provided for @inventoryTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get inventoryTotalLabel;
+
+  /// No description provided for @inventoryExpectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get inventoryExpectedLabel;
+
+  /// No description provided for @inventoryVarianceColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get inventoryVarianceColumn;
+
+  /// No description provided for @inventoryResolveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve Conflict'**
+  String get inventoryResolveConflict;
+
+  /// No description provided for @inventoryHubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse stocktake & multi-counter sync'**
+  String get inventoryHubSubtitle;
+
+  /// No description provided for @inventoryScanBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Barcode'**
+  String get inventoryScanBarcode;
+
+  /// No description provided for @inventoryBarcodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No product found for barcode: {barcode}'**
+  String inventoryBarcodeNotFound(String barcode);
+
+  /// No description provided for @inventorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by SKU or name...'**
+  String get inventorySearchHint;
+
+  /// No description provided for @inventoryFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get inventoryFilterAll;
+
+  /// No description provided for @inventoryFilterMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get inventoryFilterMatched;
+
+  /// No description provided for @inventoryFilterVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get inventoryFilterVariance;
+
+  /// No description provided for @inventoryFilterConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict'**
+  String get inventoryFilterConflict;
+
+  /// No description provided for @inventoryFilterUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked'**
+  String get inventoryFilterUnlinked;
+
+  /// No description provided for @inventoryFilterNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Counted'**
+  String get inventoryFilterNotCounted;
+
+  /// No description provided for @inventoryStatusNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Counted'**
+  String get inventoryStatusNotCounted;
+
+  /// No description provided for @inventoryStatusMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get inventoryStatusMatched;
+
+  /// No description provided for @inventoryStatusOverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Overage'**
+  String get inventoryStatusOverage;
+
+  /// No description provided for @inventoryStatusShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortage'**
+  String get inventoryStatusShortage;
+
+  /// No description provided for @inventoryStatusConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict'**
+  String get inventoryStatusConflict;
+
+  /// No description provided for @inventoryStatusUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked'**
+  String get inventoryStatusUnlinked;
+
+  /// No description provided for @inventoryRecount.
+  ///
+  /// In en, this message translates to:
+  /// **'Recount'**
+  String get inventoryRecount;
+
+  /// No description provided for @inventoryStockMovedDuringCount.
+  ///
+  /// In en, this message translates to:
+  /// **'System stock changed during count ({expected} -> {current})'**
+  String inventoryStockMovedDuringCount(int expected, int current);
+
+  /// No description provided for @inventoryCloseCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Counting'**
+  String get inventoryCloseCounting;
+
+  /// No description provided for @inventoryCancelSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Session'**
+  String get inventoryCancelSession;
 }
 
 class _AppLocalizationsDelegate

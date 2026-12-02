@@ -19,7 +19,7 @@ class _AppInfoTile extends StatelessWidget {
         final info = state.packageInfo;
         return ProfileSettingsTile(
           icon: FontAwesomeIcons.mobileScreenButton,
-          badgeColor: Colors.teal.shade600,
+          badgeColor: context.semanticColors.info,
           title: info?.appName ?? '—',
           subtitle: info == null
               ? context.l10n.commonLoading

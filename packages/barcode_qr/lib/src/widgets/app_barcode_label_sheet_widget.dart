@@ -138,11 +138,9 @@ class _AppBarcodeLabelSheetWidgetState
                 decoration: InputDecoration(
                   labelText: l10n.barcodeQrColumnsLabel,
                 ),
-                items: const [
-                  DropdownMenuItem(value: 1, child: Text('1')),
-                  DropdownMenuItem(value: 2, child: Text('2')),
-                  DropdownMenuItem(value: 3, child: Text('3')),
-                  DropdownMenuItem(value: 4, child: Text('4')),
+                items: [
+                  for (final col in [1, 2, 3, 4])
+                    DropdownMenuItem(value: col, child: Text('$col')),
                 ],
                 onChanged: (next) {
                   if (next != null) setState(() => _columns = next);

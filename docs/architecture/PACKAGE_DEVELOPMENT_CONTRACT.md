@@ -87,7 +87,7 @@ All 5 historical architectural gaps identified in the Foundation Audit have been
 - **Specification:**
   - Every workspace package exposes exactly one top-level file in `lib/`: `lib/<package_name>.dart`.
   - All implementation files must reside in `lib/src/`.
-  - Allowed exceptions: `packages/database/lib/objectbox.g.dart`, `packages/localization/lib/l10n/`.
+  - Allowed exceptions: `packages/database/lib/objectbox.g.dart`, `packages/database_drift/lib/database.dart` (template swap barrel for `--database drift`), `packages/localization/lib/l10n/`.
 - **Verification:** `public_api_contracts_test.dart` (`validatePackageLibStructure`).
 
 ### RULE-03: Feature Barrel Export Restrictions

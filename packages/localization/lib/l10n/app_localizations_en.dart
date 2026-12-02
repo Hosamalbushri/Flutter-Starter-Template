@@ -1798,6 +1798,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barcodeQrFieldSecurity => 'Security';
 
   @override
+  String get barcodeQrSecurityNone => 'None';
+
+  @override
   String get barcodeQrFieldHidden => 'Hidden';
 
   @override
@@ -1971,4 +1974,191 @@ class AppLocalizationsEn extends AppLocalizations {
   String barcodeQrPayloadCharCount(int count) {
     return '$count chars';
   }
+
+  @override
+  String get productsUiSearchHint => 'Search by name, SKU, or barcode...';
+
+  @override
+  String get productsUiEmptyTitle => 'No products found';
+
+  @override
+  String get productsUiEmptySubtitle => 'Try adjusting your search or filters.';
+
+  @override
+  String get productsUiInStock => 'In stock';
+
+  @override
+  String get productsUiLowStock => 'Low stock';
+
+  @override
+  String get productsUiOutOfStock => 'Out of stock';
+
+  @override
+  String get productsUiServiceLabel => 'Service';
+
+  @override
+  String get productsUiArchivedLabel => 'Archived';
+
+  @override
+  String productsUiSkuLabel(String sku) {
+    return 'SKU: $sku';
+  }
+
+  @override
+  String productsUiVariantsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count variants',
+      one: '1 variant',
+      zero: 'No variants',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsUiSelectProductTitle => 'Select product';
+
+  @override
+  String get inventoryTitle => 'Inventory Stocktake';
+
+  @override
+  String get inventoryNewSession => 'New Stocktake';
+
+  @override
+  String get inventoryWarehouseName => 'Warehouse Name';
+
+  @override
+  String get inventoryStocktakeNumber => 'Stocktake Number';
+
+  @override
+  String get inventoryCreateAction => 'Create Session';
+
+  @override
+  String get inventoryNoSessionsTitle => 'No stocktake sessions yet';
+
+  @override
+  String get inventoryNoSessionsSubtitle =>
+      'Create a new warehouse stocktake to begin counting.';
+
+  @override
+  String get inventoryImportFile => 'Import File';
+
+  @override
+  String get inventoryAddCount => 'Add Count';
+
+  @override
+  String get inventoryApprovePost => 'Approve & Post';
+
+  @override
+  String get inventoryPrintReport => 'Print Report';
+
+  @override
+  String get inventoryMainQty => 'Main Qty';
+
+  @override
+  String get inventorySubQty => 'Sub Qty';
+
+  @override
+  String get inventoryAnalyticalQty => 'Analytical Qty';
+
+  @override
+  String get inventorySubPerMain => 'Sub / Main';
+
+  @override
+  String get inventoryAnalyticalPerSub => 'Analytical / Sub';
+
+  @override
+  String get inventoryCounterName => 'Counter Name';
+
+  @override
+  String inventoryVarianceLabel(int variance) {
+    return 'Variance: $variance';
+  }
+
+  @override
+  String get inventoryApprovedSuccess =>
+      'Stocktake approved and posted to inventory.';
+
+  @override
+  String get inventoryItemNumber => 'Item Number';
+
+  @override
+  String get inventoryItemName => 'Item Name';
+
+  @override
+  String get inventoryTotalLabel => 'Total';
+
+  @override
+  String get inventoryExpectedLabel => 'Expected';
+
+  @override
+  String get inventoryVarianceColumn => 'Variance';
+
+  @override
+  String get inventoryResolveConflict => 'Resolve Conflict';
+
+  @override
+  String get inventoryHubSubtitle => 'Warehouse stocktake & multi-counter sync';
+
+  @override
+  String get inventoryScanBarcode => 'Scan Barcode';
+
+  @override
+  String inventoryBarcodeNotFound(String barcode) {
+    return 'No product found for barcode: $barcode';
+  }
+
+  @override
+  String get inventorySearchHint => 'Search by SKU or name...';
+
+  @override
+  String get inventoryFilterAll => 'All';
+
+  @override
+  String get inventoryFilterMatched => 'Matched';
+
+  @override
+  String get inventoryFilterVariance => 'Variance';
+
+  @override
+  String get inventoryFilterConflict => 'Conflict';
+
+  @override
+  String get inventoryFilterUnlinked => 'Unlinked';
+
+  @override
+  String get inventoryFilterNotCounted => 'Not Counted';
+
+  @override
+  String get inventoryStatusNotCounted => 'Not Counted';
+
+  @override
+  String get inventoryStatusMatched => 'Matched';
+
+  @override
+  String get inventoryStatusOverage => 'Overage';
+
+  @override
+  String get inventoryStatusShortage => 'Shortage';
+
+  @override
+  String get inventoryStatusConflict => 'Conflict';
+
+  @override
+  String get inventoryStatusUnlinked => 'Unlinked';
+
+  @override
+  String get inventoryRecount => 'Recount';
+
+  @override
+  String inventoryStockMovedDuringCount(int expected, int current) {
+    return 'System stock changed during count ($expected -> $current)';
+  }
+
+  @override
+  String get inventoryCloseCounting => 'Close Counting';
+
+  @override
+  String get inventoryCancelSession => 'Cancel Session';
 }
