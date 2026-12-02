@@ -15,14 +15,10 @@ class _RecentItemsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     if (isEmpty || !hasMatches) {
       return _EmptyItemsPanel(
-        message: isEmpty
-            ? (isAr
-                  ? 'لا توجد عناصر بعد. ابدأ بإضافة محتوى من ميزاتك.'
-                  : 'No items yet. Start adding content from your features.')
-            : (isAr ? 'لا توجد نتائج مطابقة.' : 'No matching items.'),
+        message: isEmpty ? l10n.homeNoItemsYet : l10n.homeNoMatchingItems,
       ).animateFadeIn(delay: animationDelay);
     }
 
@@ -30,7 +26,7 @@ class _RecentItemsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionHeader(
-          title: isAr ? 'أحدث العناصر' : 'Recent Items',
+          title: l10n.homeRecentItemsTitle,
         ).animateFadeIn(delay: animationDelay),
         const SizedBox(height: AppSpacing.md),
         LayoutBuilder(

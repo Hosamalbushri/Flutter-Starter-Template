@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localization/localization.dart';
 
 import '../models/barcode_qr_models.dart';
 import '../services/barcode_export_service.dart';
@@ -45,15 +46,13 @@ class _AppBarcodeLabelSheetWidgetState
     super.dispose();
   }
 
-  void _addItem(bool isAr) {
+  void _addItem() {
     final data = _dataController.text.trim();
     if (!_format.isValidData(data)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isAr
-                ? 'البيانات غير صالحة لصيغة ${_format.label}'
-                : 'Invalid data for ${_format.label}',
+            context.l10n.barcodeQrInvalidDataForFormat(_format.label),
           ),
         ),
       );
@@ -73,7 +72,7 @@ class _AppBarcodeLabelSheetWidgetState
     });
   }
 
-  Future<void> _copySvg(bool isAr) async {
+  Future<void> _copySvg() async {
     final svg = BarcodeExportService.buildLabelSheetSvg(
       _items,
       columns: _columns,
@@ -82,9 +81,7 @@ class _AppBarcodeLabelSheetWidgetState
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isAr ? 'تم نسخ كود SVG لورقة الملصقات' : 'Label sheet SVG copied',
-        ),
+        content: Text(context.l10n.barcodeQrLabelSheetSvgCopied),
       ),
     );
   }
@@ -109,7 +106,7 @@ class _AppBarcodeLabelSheetWidgetState
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     final theme = Theme.of(context);
 
     return Column(
@@ -122,7 +119,7 @@ class _AppBarcodeLabelSheetWidgetState
               child: DropdownButtonFormField<BarcodeCodeFormat>(
                 initialValue: _format,
                 decoration: InputDecoration(
-                  labelText: isAr ? 'الصيغة' : 'Format',
+                  labelText: l10n.barcodeQrGeneratorFormatLabel,
                 ),
                 items: [
                   for (final fmt in BarcodeCodeFormat.values)
@@ -139,7 +136,7 @@ class _AppBarcodeLabelSheetWidgetState
               child: DropdownButtonFormField<int>(
                 initialValue: _columns,
                 decoration: InputDecoration(
-                  labelText: isAr ? 'الأعمدة' : 'Columns',
+                  labelText: l10n.barcodeQrColumnsLabel,
                 ),
                 items: const [
                   DropdownMenuItem(value: 1, child: Text('1')),
@@ -158,9 +155,7 @@ class _AppBarcodeLabelSheetWidgetState
         TextField(
           controller: _titleController,
           decoration: InputDecoration(
-            labelText: isAr
-                ? 'عنوان الملصق (اختياري)'
-                : 'Label Title (optional)',
+            labelText: l10n.barcodeQrLabelTitleOptional,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -170,7 +165,7 @@ class _AppBarcodeLabelSheetWidgetState
               child: TextField(
                 controller: _dataController,
                 decoration: InputDecoration(
-                  labelText: isAr ? 'محتوى الملصق *' : 'Label Data *',
+                  labelText: l10n.barcodeQrLabelDataRequired,
                   hintText: _format == BarcodeCodeFormat.ean13
                       ? '5901234123457'
                       : 'SKU-1001',
@@ -179,9 +174,9 @@ class _AppBarcodeLabelSheetWidgetState
             ),
             const SizedBox(width: AppSpacing.sm),
             FilledButton.icon(
-              onPressed: () => _addItem(isAr),
+              onPressed: _addItem,
               icon: const Icon(Icons.add_rounded, size: AppIconSize.sm),
-              label: Text(isAr ? 'إضافة' : 'Add'),
+              label: Text(l10n.barcodeQrAddAction),
             ),
           ],
         ),
@@ -190,9 +185,7 @@ class _AppBarcodeLabelSheetWidgetState
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             child: Text(
-              isAr
-                  ? 'أضف ملصقاً واحداً على الأقل لتجهيز ورقة الطباعة'
-                  : 'Add at least one label to build a printable SVG sheet.',
+              l10n.barcodeQrLabelSheetEmpty,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -274,14 +267,14 @@ class _AppBarcodeLabelSheetWidgetState
             runSpacing: AppSpacing.sm,
             children: [
               OutlinedButton.icon(
-                onPressed: () => unawaited(_copySvg(isAr)),
+                onPressed: () => unawaited(_copySvg()),
                 icon: const Icon(Icons.copy_outlined, size: AppIconSize.sm),
-                label: Text(isAr ? 'نسخ SVG' : 'Copy SVG'),
+                label: Text(l10n.barcodeQrCopySvgAction),
               ),
               FilledButton.icon(
                 onPressed: () => unawaited(_shareSvg()),
                 icon: const Icon(Icons.print_outlined, size: AppIconSize.sm),
-                label: Text(isAr ? 'مشاركة / تصدير SVG' : 'Share SVG Sheet'),
+                label: Text(l10n.barcodeQrShareSvgSheetAction),
               ),
             ],
           ),

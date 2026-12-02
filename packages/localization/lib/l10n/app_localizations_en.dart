@@ -1552,4 +1552,423 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get barcodeQrShowQrTooltip => 'Show QR code';
+
+  @override
+  String get navWorkspace => 'Workspace';
+
+  @override
+  String get hubAllTab => 'All';
+
+  @override
+  String get hubSearchHint => 'Search services...';
+
+  @override
+  String get hubHeroTitle => 'Services & Tools Hub';
+
+  @override
+  String get hubHeroSubtitle =>
+      'Quick access to all enabled modules and utilities';
+
+  @override
+  String get hubFeaturedLabel => 'Featured';
+
+  @override
+  String get hubGridViewTooltip => 'Grid view';
+
+  @override
+  String get hubListViewTooltip => 'List view';
+
+  @override
+  String get hubEmptyMessage => 'No features enabled yet';
+
+  @override
+  String get homeQuickDocuments => 'Documents';
+
+  @override
+  String get homeSuggestedLabel => 'Suggested';
+
+  @override
+  String get homeItemFallbackLabel => 'Item';
+
+  @override
+  String get homeCategoriesTitle => 'Categories';
+
+  @override
+  String get homeActivitySummaryEyebrow => 'ACTIVITY SUMMARY';
+
+  @override
+  String get homeWorkspaceOverviewTitle => 'Workspace Overview';
+
+  @override
+  String homeWorkspaceOverviewSummary(int totalCount, int recentCount) {
+    return 'Total items: $totalCount • Recent items: $recentCount';
+  }
+
+  @override
+  String get homeFilterRecent => 'Recent';
+
+  @override
+  String get homeFilterFeatured => 'Featured';
+
+  @override
+  String get homeNoItemsYet =>
+      'No items yet. Start adding content from your features.';
+
+  @override
+  String get homeNoMatchingItems => 'No matching items.';
+
+  @override
+  String get homeRecentItemsTitle => 'Recent Items';
+
+  @override
+  String get activationItemsQuota => 'Items';
+
+  @override
+  String get reportPrintEmpty => 'No items to print';
+
+  @override
+  String get barcodeQrHubTitle => 'Barcode & QR';
+
+  @override
+  String get barcodeQrHubSubtitle => 'Scan, generate, inspect & labels';
+
+  @override
+  String get barcodeQrStudioTitle => 'Barcode & QR Studio';
+
+  @override
+  String get barcodeQrTabScan => 'Scan';
+
+  @override
+  String get barcodeQrTabGenerate => 'Generate';
+
+  @override
+  String get barcodeQrTabInspect => 'Inspect';
+
+  @override
+  String get barcodeQrTabHistory => 'History';
+
+  @override
+  String get barcodeQrSingleScan => 'Single Scan';
+
+  @override
+  String get barcodeQrInputFieldLabel => 'Barcode Input Field (with Scan)';
+
+  @override
+  String get barcodeQrInputFieldHint => 'Or scan with camera';
+
+  @override
+  String get barcodeQrRecentScansTitle => 'Recent Scan Results';
+
+  @override
+  String get barcodeQrRecentScansEmpty =>
+      'Tap Single Scan or Batch Scan to decode and inspect codes.';
+
+  @override
+  String get barcodeQrAllFormatsLabel => 'All Formats (13)';
+
+  @override
+  String get barcodeQrTemplatesLabel => 'Templates';
+
+  @override
+  String get barcodeQrZatcaSampleLabel => 'ZATCA';
+
+  @override
+  String get barcodeQrInspectorTitle => 'Smart Payload Inspector';
+
+  @override
+  String get barcodeQrInspectorPasteLabel =>
+      'Paste raw barcode/QR text to inspect';
+
+  @override
+  String get barcodeQrPrintableSheetTitle => 'Printable Label Sheet (SVG)';
+
+  @override
+  String get barcodeQrCopiedSnack => 'Copied';
+
+  @override
+  String get barcodeQrCopiedClipboardSnack => 'Copied to clipboard';
+
+  @override
+  String get barcodeQrSearchHistoryHint => 'Search history...';
+
+  @override
+  String get barcodeQrClearHistoryTooltip => 'Clear all';
+
+  @override
+  String get barcodeQrHistoryEmpty => 'No history entries';
+
+  @override
+  String get barcodeQrHistoryScanned => 'Scanned';
+
+  @override
+  String get barcodeQrHistoryGenerated => 'Generated';
+
+  @override
+  String barcodeQrInvalidDataForFormat(String format) {
+    return 'Invalid data for $format';
+  }
+
+  @override
+  String get barcodeQrLabelSheetSvgCopied => 'Label sheet SVG copied';
+
+  @override
+  String get barcodeQrColumnsLabel => 'Columns';
+
+  @override
+  String get barcodeQrLabelTitleOptional => 'Label Title (optional)';
+
+  @override
+  String get barcodeQrLabelDataRequired => 'Label Data *';
+
+  @override
+  String get barcodeQrAddAction => 'Add';
+
+  @override
+  String get barcodeQrLabelSheetEmpty =>
+      'Add at least one label to build a printable SVG sheet.';
+
+  @override
+  String get barcodeQrCopySvgAction => 'Copy SVG';
+
+  @override
+  String get barcodeQrShareSvgSheetAction => 'Share SVG Sheet';
+
+  @override
+  String get barcodeQrPayloadCopiedSnack => 'Payload copied';
+
+  @override
+  String get barcodeQrPayloadTemplateLabel => 'Payload Template';
+
+  @override
+  String get barcodeQrCompleteFieldsHint =>
+      'Complete required fields to preview QR';
+
+  @override
+  String get barcodeQrSavedHistorySnack => 'Saved to history';
+
+  @override
+  String get barcodeQrSaveAction => 'Save';
+
+  @override
+  String get barcodeQrOpenInGenerator => 'Open in Generator';
+
+  @override
+  String get barcodeQrYes => 'Yes';
+
+  @override
+  String get barcodeQrNo => 'No';
+
+  @override
+  String get barcodeQrTemplateUrl => 'URL';
+
+  @override
+  String get barcodeQrTemplateWifi => 'Wi-Fi';
+
+  @override
+  String get barcodeQrTemplateVCard => 'vCard';
+
+  @override
+  String get barcodeQrTemplateZatca => 'ZATCA';
+
+  @override
+  String get barcodeQrTemplateEvent => 'Event';
+
+  @override
+  String get barcodeQrTemplateEmail => 'Email';
+
+  @override
+  String get barcodeQrTemplatePhone => 'Phone';
+
+  @override
+  String get barcodeQrTemplateSms => 'SMS';
+
+  @override
+  String get barcodeQrTemplateGeo => 'Geo';
+
+  @override
+  String get barcodeQrFieldUrlRequired => 'URL *';
+
+  @override
+  String get barcodeQrFieldSsidRequired => 'Network SSID *';
+
+  @override
+  String get barcodeQrFieldPassword => 'Password';
+
+  @override
+  String get barcodeQrFieldSecurity => 'Security';
+
+  @override
+  String get barcodeQrFieldHidden => 'Hidden';
+
+  @override
+  String get barcodeQrFieldFullNameRequired => 'Full Name *';
+
+  @override
+  String get barcodeQrFieldOrganization => 'Organization';
+
+  @override
+  String get barcodeQrFieldWebsite => 'Website';
+
+  @override
+  String get barcodeQrFieldSellerNameRequired => 'Seller Name *';
+
+  @override
+  String get barcodeQrFieldVatNumberRequired => 'VAT Number *';
+
+  @override
+  String get barcodeQrFieldTimestampIso => 'Timestamp (ISO-8601)';
+
+  @override
+  String get barcodeQrFieldInvoiceTotal => 'Invoice Total';
+
+  @override
+  String get barcodeQrFieldVatTotal => 'VAT Total';
+
+  @override
+  String get barcodeQrFieldEventSummaryRequired => 'Event Summary *';
+
+  @override
+  String get barcodeQrFieldStartRequired => 'Start (YYYYMMDDTHHMMSSZ) *';
+
+  @override
+  String get barcodeQrFieldEndRequired => 'End (YYYYMMDDTHHMMSSZ) *';
+
+  @override
+  String get barcodeQrFieldLocation => 'Location';
+
+  @override
+  String get barcodeQrFieldDescription => 'Description';
+
+  @override
+  String get barcodeQrFieldEmailRequired => 'Email Address *';
+
+  @override
+  String get barcodeQrFieldSubject => 'Subject';
+
+  @override
+  String get barcodeQrFieldBody => 'Body';
+
+  @override
+  String get barcodeQrFieldPhoneRequired => 'Phone Number *';
+
+  @override
+  String get barcodeQrFieldMessage => 'Message';
+
+  @override
+  String get barcodeQrFieldLatitudeRequired => 'Latitude *';
+
+  @override
+  String get barcodeQrFieldLongitudeRequired => 'Longitude *';
+
+  @override
+  String get barcodeQrPayloadUrlTitle => 'Web URL';
+
+  @override
+  String get barcodeQrPayloadUrlField => 'URL';
+
+  @override
+  String get barcodeQrPayloadSchemeField => 'Scheme';
+
+  @override
+  String get barcodeQrPayloadWifiTitle => 'Wi-Fi Network';
+
+  @override
+  String get barcodeQrPayloadSsidField => 'SSID';
+
+  @override
+  String get barcodeQrPayloadVCardTitle => 'Contact Card (vCard)';
+
+  @override
+  String get barcodeQrPayloadNameField => 'Name';
+
+  @override
+  String get barcodeQrPayloadEmailTitle => 'Email';
+
+  @override
+  String get barcodeQrPayloadToField => 'To';
+
+  @override
+  String get barcodeQrPayloadPhoneTitle => 'Phone Number';
+
+  @override
+  String get barcodeQrPayloadNumberField => 'Number';
+
+  @override
+  String get barcodeQrPayloadSmsTitle => 'SMS Message';
+
+  @override
+  String get barcodeQrPayloadGeoTitle => 'Geographic Location';
+
+  @override
+  String get barcodeQrPayloadLatitudeField => 'Latitude';
+
+  @override
+  String get barcodeQrPayloadLongitudeField => 'Longitude';
+
+  @override
+  String get barcodeQrPayloadZatcaTitle => 'ZATCA E-Invoice (TLV)';
+
+  @override
+  String get barcodeQrPayloadSellerField => 'Seller';
+
+  @override
+  String get barcodeQrPayloadVatNumberField => 'VAT Number';
+
+  @override
+  String get barcodeQrPayloadTimestampField => 'Timestamp';
+
+  @override
+  String get barcodeQrPayloadTotalField => 'Total';
+
+  @override
+  String get barcodeQrPayloadVatField => 'VAT';
+
+  @override
+  String get barcodeQrPayloadCalendarTitle => 'Calendar Event';
+
+  @override
+  String get barcodeQrPayloadSummaryField => 'Summary';
+
+  @override
+  String get barcodeQrPayloadStartField => 'Start';
+
+  @override
+  String get barcodeQrPayloadEndField => 'End';
+
+  @override
+  String get barcodeQrPayloadGs1Title => 'GS1 Supply Chain';
+
+  @override
+  String get barcodeQrPayloadBatchField => 'Batch/Lot (10)';
+
+  @override
+  String get barcodeQrPayloadExpiryField => 'Expiry (17)';
+
+  @override
+  String get barcodeQrPayloadSerialField => 'Serial (21)';
+
+  @override
+  String barcodeQrPayloadPaymentTitle(String scheme) {
+    return 'Payment ($scheme)';
+  }
+
+  @override
+  String get barcodeQrPayloadPayeeField => 'Payee';
+
+  @override
+  String get barcodeQrPayloadAccountField => 'Account / IBAN';
+
+  @override
+  String get barcodeQrPayloadAmountField => 'Amount';
+
+  @override
+  String get barcodeQrPayloadReferenceField => 'Reference';
+
+  @override
+  String get barcodeQrPayloadPlainTextTitle => 'Plain Text';
+
+  @override
+  String barcodeQrPayloadCharCount(int count) {
+    return '$count chars';
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:localization/localization.dart';
 
 import '../models/barcode_qr_models.dart';
 import '../services/barcode_export_service.dart';
@@ -15,6 +16,16 @@ import 'app_barcode_payload_builder_widget.dart';
 import 'app_barcode_payload_result_card.dart';
 import 'app_barcode_scanner_screen.dart';
 import 'app_barcode_view.dart';
+
+/// Hub card + embedded tab contributed by `barcode_qr` to the Workspace Hub.
+final FeatureHubEntry barcodeQrHubEntry = FeatureHubEntry(
+  id: 'barcode_qr',
+  icon: Icons.qr_code_2_rounded,
+  titleBuilder: (context) => context.l10n.barcodeQrHubTitle,
+  subtitleBuilder: (context) => context.l10n.barcodeQrHubSubtitle,
+  contentBuilder: (_) => const AppBarcodeQrHubScreen(),
+  order: 50,
+);
 
 /// All-in-one Material 3 studio screen exposing every feature of `barcode_qr`:
 /// single & batch scanning, 13-format freeform & structured payload generation,
@@ -169,20 +180,18 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          isAr ? 'استوديو الباركود و QR' : 'Barcode & QR Studio',
-        ),
+        title: Text(l10n.barcodeQrStudioTitle),
       ),
       body: IndexedStack(
         index: _tabIndex,
         children: [
-          _buildScanTab(isAr),
-          _buildGenerateTab(isAr),
-          _buildInspectAndLabelsTab(isAr),
+          _buildScanTab(l10n),
+          _buildGenerateTab(l10n),
+          _buildInspectAndLabelsTab(l10n),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: AppBarcodeHistoryView(
@@ -199,29 +208,29 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
           NavigationDestination(
             icon: const Icon(Icons.qr_code_scanner_outlined),
             selectedIcon: const Icon(Icons.qr_code_scanner_rounded),
-            label: isAr ? 'المسح' : 'Scan',
+            label: l10n.barcodeQrTabScan,
           ),
           NavigationDestination(
             icon: const Icon(Icons.qr_code_2_outlined),
             selectedIcon: const Icon(Icons.qr_code_2_rounded),
-            label: isAr ? 'الإنشاء' : 'Generate',
+            label: l10n.barcodeQrTabGenerate,
           ),
           NavigationDestination(
             icon: const Icon(Icons.label_important_outline),
             selectedIcon: const Icon(Icons.label_important_rounded),
-            label: isAr ? 'المحلل والملصقات' : 'Inspect',
+            label: l10n.barcodeQrTabInspect,
           ),
           NavigationDestination(
             icon: const Icon(Icons.history_outlined),
             selectedIcon: const Icon(Icons.history_rounded),
-            label: isAr ? 'السجل' : 'History',
+            label: l10n.barcodeQrTabHistory,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildScanTab(bool isAr) {
+  Widget _buildScanTab(AppLocalizations l10n) {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -232,27 +241,25 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
             FilledButton.icon(
               onPressed: () => unawaited(_openSingleScan()),
               icon: const Icon(Icons.qr_code_scanner_rounded),
-              label: Text(isAr ? 'مسح رمز واحد' : 'Single Scan'),
+              label: Text(l10n.barcodeQrSingleScan),
             ),
             FilledButton.tonalIcon(
               onPressed: () => unawaited(_openBatchScan()),
               icon: const Icon(Icons.burst_mode_outlined),
-              label: Text(isAr ? 'مسح متعدد (Batch)' : 'Batch Scan'),
+              label: Text(l10n.barcodeQrBatchScannerTitle),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
         AppBarcodeFormField(
           controller: _formFieldController,
-          labelText: isAr
-              ? 'حقل إدخال مع مسح فوري'
-              : 'Barcode Input Field (with Scan)',
-          hintText: isAr ? 'أو امسح رمزاً بالكاميرا' : 'Or scan with camera',
+          labelText: l10n.barcodeQrInputFieldLabel,
+          hintText: l10n.barcodeQrInputFieldHint,
           validationFormat: BarcodeCodeFormat.code128,
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          isAr ? 'نتائج المسح الأخيرة' : 'Recent Scan Results',
+          l10n.barcodeQrRecentScansTitle,
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -262,9 +269,7 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
-                isAr
-                    ? 'اضغط على "مسح رمز واحد" أو "مسح متعدد" لعرض النتائج وتحليلها تلقائياً.'
-                    : 'Tap Single Scan or Batch Scan to decode and inspect codes.',
+                l10n.barcodeQrRecentScansEmpty,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -281,7 +286,7 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
     );
   }
 
-  Widget _buildGenerateTab(bool isAr) {
+  Widget _buildGenerateTab(AppLocalizations l10n) {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -290,12 +295,12 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
             ButtonSegment<bool>(
               value: false,
               icon: const Icon(Icons.barcode_reader),
-              label: Text(isAr ? 'جميع الصيغ (13)' : 'All Formats (13)'),
+              label: Text(l10n.barcodeQrAllFormatsLabel),
             ),
             ButtonSegment<bool>(
               value: true,
               icon: const Icon(Icons.dashboard_customize_outlined),
-              label: Text(isAr ? 'قوالب مهيكلة' : 'Templates'),
+              label: Text(l10n.barcodeQrTemplatesLabel),
             ),
           ],
           selected: {_useStructuredBuilder},
@@ -323,10 +328,10 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
     );
   }
 
-  Widget _buildInspectAndLabelsTab(bool isAr) {
+  Widget _buildInspectAndLabelsTab(AppLocalizations l10n) {
     final samples = <MapEntry<String, String>>[
       MapEntry(
-        isAr ? 'فاتورة ZATCA' : 'ZATCA',
+        l10n.barcodeQrZatcaSampleLabel,
         BarcodePayloadBuilder.zatca(
           sellerName: 'Acme Store',
           vatNumber: '310122393500003',
@@ -358,7 +363,7 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         Text(
-          isAr ? 'محلل الحمولات الذكي' : 'Smart Payload Inspector',
+          l10n.barcodeQrInspectorTitle,
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -381,9 +386,7 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
           controller: _inspectorController,
           maxLines: 3,
           decoration: InputDecoration(
-            labelText: isAr
-                ? 'الصق أي نص باركود أو QR لتحليله'
-                : 'Paste raw barcode/QR text to inspect',
+            labelText: l10n.barcodeQrInspectorPasteLabel,
             suffixIcon: _inspectorController.text.isNotEmpty
                 ? IconButton(
                     icon: const Icon(Icons.clear_rounded),
@@ -405,7 +408,7 @@ class _AppBarcodeQrHubScreenState extends State<AppBarcodeQrHubScreen> {
         const Divider(),
         const SizedBox(height: AppSpacing.md),
         Text(
-          isAr ? 'ورقة ملصقات للطباعة (SVG)' : 'Printable Label Sheet (SVG)',
+          l10n.barcodeQrPrintableSheetTitle,
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -1593,4 +1593,422 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get barcodeQrShowQrTooltip => 'عرض رمز QR';
+
+  @override
+  String get navWorkspace => 'الخدمات';
+
+  @override
+  String get hubAllTab => 'الكل';
+
+  @override
+  String get hubSearchHint => 'ابحث في الخدمات...';
+
+  @override
+  String get hubHeroTitle => 'مركز الخدمات والأدوات';
+
+  @override
+  String get hubHeroSubtitle =>
+      'وصول سريع لجميع الميزات والأدوات المفعّلة في التطبيق';
+
+  @override
+  String get hubFeaturedLabel => 'أداة متكاملة';
+
+  @override
+  String get hubGridViewTooltip => 'عرض كشبكة';
+
+  @override
+  String get hubListViewTooltip => 'عرض كقائمة';
+
+  @override
+  String get hubEmptyMessage => 'لا توجد ميزات مفعّلة بعد';
+
+  @override
+  String get homeQuickDocuments => 'المستندات';
+
+  @override
+  String get homeSuggestedLabel => 'عناصر مقترحة';
+
+  @override
+  String get homeItemFallbackLabel => 'عنصر';
+
+  @override
+  String get homeCategoriesTitle => 'التصنيفات';
+
+  @override
+  String get homeActivitySummaryEyebrow => 'ملخص النشاط';
+
+  @override
+  String get homeWorkspaceOverviewTitle => 'نظرة عامة على مساحة العمل';
+
+  @override
+  String homeWorkspaceOverviewSummary(int totalCount, int recentCount) {
+    return 'إجمالي العناصر: $totalCount • العناصر الحديثة: $recentCount';
+  }
+
+  @override
+  String get homeFilterRecent => 'الحديثة';
+
+  @override
+  String get homeFilterFeatured => 'المميزة';
+
+  @override
+  String get homeNoItemsYet =>
+      'لا توجد عناصر بعد. ابدأ بإضافة محتوى من ميزاتك.';
+
+  @override
+  String get homeNoMatchingItems => 'لا توجد نتائج مطابقة.';
+
+  @override
+  String get homeRecentItemsTitle => 'أحدث العناصر';
+
+  @override
+  String get activationItemsQuota => 'العناصر';
+
+  @override
+  String get reportPrintEmpty => 'لا توجد عناصر للطباعة';
+
+  @override
+  String get barcodeQrHubTitle => 'الباركود و QR';
+
+  @override
+  String get barcodeQrHubSubtitle => 'مسح، إنشاء، تحليل، وملصقات';
+
+  @override
+  String get barcodeQrStudioTitle => 'استوديو الباركود و QR';
+
+  @override
+  String get barcodeQrTabScan => 'المسح';
+
+  @override
+  String get barcodeQrTabGenerate => 'الإنشاء';
+
+  @override
+  String get barcodeQrTabInspect => 'المحلل والملصقات';
+
+  @override
+  String get barcodeQrTabHistory => 'السجل';
+
+  @override
+  String get barcodeQrSingleScan => 'مسح رمز واحد';
+
+  @override
+  String get barcodeQrInputFieldLabel => 'حقل إدخال مع مسح فوري';
+
+  @override
+  String get barcodeQrInputFieldHint => 'أو امسح رمزاً بالكاميرا';
+
+  @override
+  String get barcodeQrRecentScansTitle => 'نتائج المسح الأخيرة';
+
+  @override
+  String get barcodeQrRecentScansEmpty =>
+      'اضغط على \"مسح رمز واحد\" أو \"مسح متعدد\" لعرض النتائج وتحليلها تلقائياً.';
+
+  @override
+  String get barcodeQrAllFormatsLabel => 'جميع الصيغ (13)';
+
+  @override
+  String get barcodeQrTemplatesLabel => 'قوالب مهيكلة';
+
+  @override
+  String get barcodeQrZatcaSampleLabel => 'فاتورة ZATCA';
+
+  @override
+  String get barcodeQrInspectorTitle => 'محلل الحمولات الذكي';
+
+  @override
+  String get barcodeQrInspectorPasteLabel => 'الصق أي نص باركود أو QR لتحليله';
+
+  @override
+  String get barcodeQrPrintableSheetTitle => 'ورقة ملصقات للطباعة (SVG)';
+
+  @override
+  String get barcodeQrCopiedSnack => 'تم النسخ';
+
+  @override
+  String get barcodeQrCopiedClipboardSnack => 'تم نسخ المحتوى';
+
+  @override
+  String get barcodeQrSearchHistoryHint => 'بحث في السجل...';
+
+  @override
+  String get barcodeQrClearHistoryTooltip => 'مسح السجل';
+
+  @override
+  String get barcodeQrHistoryEmpty => 'لا توجد عناصر في السجل';
+
+  @override
+  String get barcodeQrHistoryScanned => 'مسح';
+
+  @override
+  String get barcodeQrHistoryGenerated => 'إنشاء';
+
+  @override
+  String barcodeQrInvalidDataForFormat(String format) {
+    return 'البيانات غير صالحة لصيغة $format';
+  }
+
+  @override
+  String get barcodeQrLabelSheetSvgCopied => 'تم نسخ كود SVG لورقة الملصقات';
+
+  @override
+  String get barcodeQrColumnsLabel => 'الأعمدة';
+
+  @override
+  String get barcodeQrLabelTitleOptional => 'عنوان الملصق (اختياري)';
+
+  @override
+  String get barcodeQrLabelDataRequired => 'محتوى الملصق *';
+
+  @override
+  String get barcodeQrAddAction => 'إضافة';
+
+  @override
+  String get barcodeQrLabelSheetEmpty =>
+      'أضف ملصقاً واحداً على الأقل لتجهيز ورقة الطباعة';
+
+  @override
+  String get barcodeQrCopySvgAction => 'نسخ SVG';
+
+  @override
+  String get barcodeQrShareSvgSheetAction => 'مشاركة / تصدير SVG';
+
+  @override
+  String get barcodeQrPayloadCopiedSnack => 'تم نسخ الحمولة';
+
+  @override
+  String get barcodeQrPayloadTemplateLabel => 'نوع القالب';
+
+  @override
+  String get barcodeQrCompleteFieldsHint =>
+      'أكمل الحقول المطلوبة لمعاينة رمز QR';
+
+  @override
+  String get barcodeQrSavedHistorySnack => 'تم الحفظ في السجل';
+
+  @override
+  String get barcodeQrSaveAction => 'حفظ بالسجل';
+
+  @override
+  String get barcodeQrOpenInGenerator => 'فتح في المنشئ';
+
+  @override
+  String get barcodeQrYes => 'نعم';
+
+  @override
+  String get barcodeQrNo => 'لا';
+
+  @override
+  String get barcodeQrTemplateUrl => 'رابط ويب';
+
+  @override
+  String get barcodeQrTemplateWifi => 'واي فاي';
+
+  @override
+  String get barcodeQrTemplateVCard => 'جهة اتصال';
+
+  @override
+  String get barcodeQrTemplateZatca => 'فاتورة زكاة';
+
+  @override
+  String get barcodeQrTemplateEvent => 'حدث تقويم';
+
+  @override
+  String get barcodeQrTemplateEmail => 'بريد';
+
+  @override
+  String get barcodeQrTemplatePhone => 'هاتف';
+
+  @override
+  String get barcodeQrTemplateSms => 'رسالة SMS';
+
+  @override
+  String get barcodeQrTemplateGeo => 'موقع جغرافي';
+
+  @override
+  String get barcodeQrFieldUrlRequired => 'الرابط *';
+
+  @override
+  String get barcodeQrFieldSsidRequired => 'اسم الشبكة (SSID) *';
+
+  @override
+  String get barcodeQrFieldPassword => 'كلمة المرور';
+
+  @override
+  String get barcodeQrFieldSecurity => 'التشفير';
+
+  @override
+  String get barcodeQrFieldHidden => 'شبكة مخفية';
+
+  @override
+  String get barcodeQrFieldFullNameRequired => 'الاسم الكامل *';
+
+  @override
+  String get barcodeQrFieldOrganization => 'الشركة / الجهة';
+
+  @override
+  String get barcodeQrFieldWebsite => 'الموقع الإلكتروني';
+
+  @override
+  String get barcodeQrFieldSellerNameRequired => 'اسم البائع *';
+
+  @override
+  String get barcodeQrFieldVatNumberRequired => 'الرقم الضريبي (15 رقم) *';
+
+  @override
+  String get barcodeQrFieldTimestampIso => 'التاريخ والوقت (ISO-8601)';
+
+  @override
+  String get barcodeQrFieldInvoiceTotal => 'إجمالي الفاتورة';
+
+  @override
+  String get barcodeQrFieldVatTotal => 'ضريبة القيمة المضافة';
+
+  @override
+  String get barcodeQrFieldEventSummaryRequired => 'عنوان الحدث *';
+
+  @override
+  String get barcodeQrFieldStartRequired => 'تاريخ البداية *';
+
+  @override
+  String get barcodeQrFieldEndRequired => 'تاريخ النهاية *';
+
+  @override
+  String get barcodeQrFieldLocation => 'المكان';
+
+  @override
+  String get barcodeQrFieldDescription => 'الوصف';
+
+  @override
+  String get barcodeQrFieldEmailRequired => 'البريد الإلكتروني *';
+
+  @override
+  String get barcodeQrFieldSubject => 'الموضوع';
+
+  @override
+  String get barcodeQrFieldBody => 'نص الرسالة';
+
+  @override
+  String get barcodeQrFieldPhoneRequired => 'رقم الهاتف *';
+
+  @override
+  String get barcodeQrFieldMessage => 'نص الرسالة';
+
+  @override
+  String get barcodeQrFieldLatitudeRequired => 'خط العرض (Latitude) *';
+
+  @override
+  String get barcodeQrFieldLongitudeRequired => 'خط الطول (Longitude) *';
+
+  @override
+  String get barcodeQrPayloadUrlTitle => 'رابط ويب (URL)';
+
+  @override
+  String get barcodeQrPayloadUrlField => 'الرابط';
+
+  @override
+  String get barcodeQrPayloadSchemeField => 'البروتوكول';
+
+  @override
+  String get barcodeQrPayloadWifiTitle => 'شبكة واي فاي (Wi-Fi)';
+
+  @override
+  String get barcodeQrPayloadSsidField => 'اسم الشبكة';
+
+  @override
+  String get barcodeQrPayloadVCardTitle => 'بطاقة جهة اتصال (vCard)';
+
+  @override
+  String get barcodeQrPayloadNameField => 'الاسم';
+
+  @override
+  String get barcodeQrPayloadEmailTitle => 'بريد إلكتروني (Email)';
+
+  @override
+  String get barcodeQrPayloadToField => 'إلى';
+
+  @override
+  String get barcodeQrPayloadPhoneTitle => 'رقم هاتف (Phone)';
+
+  @override
+  String get barcodeQrPayloadNumberField => 'الرقم';
+
+  @override
+  String get barcodeQrPayloadSmsTitle => 'رسالة نصية (SMS)';
+
+  @override
+  String get barcodeQrPayloadGeoTitle => 'موقع جغرافي (Geo)';
+
+  @override
+  String get barcodeQrPayloadLatitudeField => 'خط العرض';
+
+  @override
+  String get barcodeQrPayloadLongitudeField => 'خط الطول';
+
+  @override
+  String get barcodeQrPayloadZatcaTitle => 'فاتورة إلكترونية (ZATCA)';
+
+  @override
+  String get barcodeQrPayloadSellerField => 'اسم البائع';
+
+  @override
+  String get barcodeQrPayloadVatNumberField => 'الرقم الضريبي';
+
+  @override
+  String get barcodeQrPayloadTimestampField => 'التاريخ والوقت';
+
+  @override
+  String get barcodeQrPayloadTotalField => 'إجمالي الفاتورة';
+
+  @override
+  String get barcodeQrPayloadVatField => 'ضريبة القيمة المضافة';
+
+  @override
+  String get barcodeQrPayloadCalendarTitle => 'حدث تقويم (VEVENT)';
+
+  @override
+  String get barcodeQrPayloadSummaryField => 'العنوان';
+
+  @override
+  String get barcodeQrPayloadStartField => 'البداية';
+
+  @override
+  String get barcodeQrPayloadEndField => 'النهاية';
+
+  @override
+  String get barcodeQrPayloadGs1Title => 'باركود سلاسل الإمداد (GS1)';
+
+  @override
+  String get barcodeQrPayloadBatchField => 'الدفعة (10)';
+
+  @override
+  String get barcodeQrPayloadExpiryField => 'الانتهاء (17)';
+
+  @override
+  String get barcodeQrPayloadSerialField => 'التسلسلي (21)';
+
+  @override
+  String barcodeQrPayloadPaymentTitle(String scheme) {
+    return 'دفع إلكتروني ($scheme)';
+  }
+
+  @override
+  String get barcodeQrPayloadPayeeField => 'المستفيد';
+
+  @override
+  String get barcodeQrPayloadAccountField => 'الحساب / IBAN';
+
+  @override
+  String get barcodeQrPayloadAmountField => 'المبلغ';
+
+  @override
+  String get barcodeQrPayloadReferenceField => 'المرجع';
+
+  @override
+  String get barcodeQrPayloadPlainTextTitle => 'نص عادي';
+
+  @override
+  String barcodeQrPayloadCharCount(int count) {
+    return '$count حرف';
+  }
 }

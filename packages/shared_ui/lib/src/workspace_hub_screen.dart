@@ -1,13 +1,15 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
+import 'package:localization/localization.dart';
 
 /// Display layout options for [WorkspaceHubScreen].
 enum WorkspaceHubViewMode { grid, list }
 
-/// Hub screen displaying large, tactile service tiles with subtle tonal
-/// gradients, icon halos, watermark accents, expandable top-bar search,
+/// Hub screen displaying large, tactile service tiles with solid tonal
+/// surfaces, icon halos, watermark accents, inline and top-bar search,
 /// and a grid/list layout toggle.
 class WorkspaceHubScreen extends StatefulWidget {
   const WorkspaceHubScreen({
@@ -53,6 +55,14 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
     super.dispose();
   }
 
+  void _clearSearch() {
+    setState(() {
+      _isSearching = false;
+      _query = '';
+      _searchController.clear();
+    });
+  }
+
   void _activateEntry(BuildContext context, FeatureHubEntry entry) {
     if (entry.onTap != null) {
       entry.onTap!(context);
@@ -82,17 +92,14 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
               .toList(growable: false);
 
     final canSearch = widget.searchHint != null && sorted.length > 1;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
 
     return AppScaffold(
       appBar: _isSearching
           ? AppBar(
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => setState(() {
-                  _isSearching = false;
-                  _query = '';
-                  _searchController.clear();
-                }),
+                onPressed: _clearSearch,
               ),
               title: TextField(
                 controller: _searchController,
@@ -148,7 +155,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
             ),
       padding: EdgeInsets.zero,
       backgroundColor: context.colorScheme.surfaceContainerLow,
-      body: sorted.isEmpty || filtered.isEmpty
+      body: sorted.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
@@ -171,44 +178,70 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
-                  child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppDurations.fast,
-                    child: _viewMode == WorkspaceHubViewMode.grid
-                        ? LayoutBuilder(
-                            key: const ValueKey(WorkspaceHubViewMode.grid),
-                            builder: (context, constraints) {
-                              final width = constraints.maxWidth;
-                              final columns = width >= 600 ? 3 : 2;
-                              return GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: columns,
-                                      crossAxisSpacing: AppSpacing.md,
-                                      mainAxisSpacing: AppSpacing.md,
-                                      mainAxisExtent: 152,
-                                    ),
-                                itemCount: filtered.length,
-                                itemBuilder: (context, index) {
-                                  final entry = filtered[index];
-                                  return _CreativeServiceTile(
-                                    entry: entry,
-                                    accentIndex: index,
-                                    onTap: () => _activateEntry(context, entry),
-                                  );
-                                },
-                              );
-                            },
-                          )
-                        : _ProfileStyleServiceList(
-                            key: const ValueKey(WorkspaceHubViewMode.list),
-                            entries: filtered,
-                            onActivate: (entry) =>
-                                _activateEntry(context, entry),
-                          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!_isSearching && widget.heroTitle != null) ...[
+                        _HubHeroBanner(
+                          title: widget.heroTitle!,
+                          subtitle: widget.heroSubtitle,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      if (filtered.isEmpty)
+                        _EmptySearchState(
+                          message:
+                              l10n?.homeNoMatchingItems ?? 'No matching items.',
+                          resetLabel: l10n?.homeFilterAll ?? 'All',
+                          onReset: _clearSearch,
+                        )
+                      else
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : AppDurations.fast,
+                          child: _viewMode == WorkspaceHubViewMode.grid
+                              ? LayoutBuilder(
+                                  key: const ValueKey(
+                                    WorkspaceHubViewMode.grid,
+                                  ),
+                                  builder: (context, constraints) {
+                                    final width = constraints.maxWidth;
+                                    final columns = width >= 600 ? 3 : 2;
+                                    return GridView.builder(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: columns,
+                                            crossAxisSpacing: AppSpacing.md,
+                                            mainAxisSpacing: AppSpacing.md,
+                                            mainAxisExtent: 164,
+                                          ),
+                                      itemCount: filtered.length,
+                                      itemBuilder: (context, index) {
+                                        final entry = filtered[index];
+                                        return _CreativeServiceTile(
+                                          entry: entry,
+                                          accentIndex: index,
+                                          onTap: () =>
+                                              _activateEntry(context, entry),
+                                        );
+                                      },
+                                    );
+                                  },
+                                )
+                              : _ProfileStyleServiceList(
+                                  key: const ValueKey(
+                                    WorkspaceHubViewMode.list,
+                                  ),
+                                  entries: filtered,
+                                  onActivate: (entry) =>
+                                      _activateEntry(context, entry),
+                                ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -271,91 +304,80 @@ class _CreativeServiceTileState extends State<_CreativeServiceTile> {
             HapticFeedback.selectionClick();
             widget.onTap();
           },
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-                colors: [
-                  if (isDark) scheme.surfaceContainerHigh else scheme.surface,
-                  containerBg.withValues(alpha: isDark ? 0.22 : 0.32),
-                ],
-              ),
-            ),
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  bottom: -14,
-                  start: -14,
-                  child: Icon(
-                    widget.entry.icon,
-                    size: 84,
-                    color: containerFg.withValues(alpha: 0.05),
-                  ),
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                bottom: -14,
+                start: -14,
+                child: Icon(
+                  widget.entry.icon,
+                  size: 84,
+                  color: containerFg.withValues(alpha: 0.05),
                 ),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.md,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: containerBg.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                          child: Icon(
-                            widget.entry.icon,
-                            size: AppIconSize.lg,
-                            color: containerFg,
-                          ),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: containerBg.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
-                        const SizedBox(height: AppSpacing.sm),
+                        child: Icon(
+                          widget.entry.icon,
+                          size: AppIconSize.lg,
+                          color: containerFg,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        widget.entry.titleBuilder(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: context.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      if (subtitle != null && subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 4),
                         Text(
-                          widget.entry.titleBuilder(context),
-                          maxLines: 1,
+                          subtitle,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: context.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: scheme.onSurface,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11.5,
+                            height: 1.25,
                           ),
                         ),
-                        if (subtitle != null && subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: context.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
+                    ],
                   ),
                 ),
-                if (widget.entry.badgeCount case final badge?)
-                  PositionedDirectional(
-                    top: AppSpacing.sm,
-                    end: AppSpacing.sm,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: badge,
-                      builder: (context, count, _) => count > 0
-                          ? Badge.count(count: count)
-                          : const SizedBox.shrink(),
-                    ),
+              ),
+              if (widget.entry.badgeCount case final badge?)
+                PositionedDirectional(
+                  top: AppSpacing.sm,
+                  end: AppSpacing.sm,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: badge,
+                    builder: (context, count, _) => count > 0
+                        ? Badge.count(count: count)
+                        : const SizedBox.shrink(),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
@@ -452,7 +474,7 @@ class _ProfileStyleServiceRow extends StatelessWidget {
                 color: badgeBg,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(entry.icon, size: 18, color: badgeFg),
+              child: Icon(entry.icon, size: 17, color: badgeFg),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -496,12 +518,120 @@ class _ProfileStyleServiceRow extends StatelessWidget {
                     : const SizedBox.shrink(),
               ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: scheme.outlineVariant,
+            FaIcon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? FontAwesomeIcons.chevronLeft
+                  : FontAwesomeIcons.chevronRight,
+              size: 14,
+              color: context.semanticColors.mutedForeground,
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HubHeroBanner extends StatelessWidget {
+  const _HubHeroBanner({
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Material(
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      color: scheme.primaryContainer,
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: -18,
+            end: -12,
+            child: Icon(
+              Icons.widgets_rounded,
+              size: 108,
+              color: scheme.onPrimaryContainer.withValues(alpha: 0.08),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: context.textTheme.titleMedium?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    subtitle!,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: scheme.onPrimaryContainer.withValues(
+                        alpha: 0.85,
+                      ),
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptySearchState extends StatelessWidget {
+  const _EmptySearchState({
+    required this.message,
+    required this.resetLabel,
+    required this.onReset,
+  });
+
+  final String message;
+  final String resetLabel;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.search_off_rounded,
+            size: 48,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            onPressed: onReset,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(resetLabel),
+          ),
+        ],
       ),
     );
   }

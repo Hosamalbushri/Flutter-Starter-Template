@@ -25,10 +25,7 @@ abstract final class UnifiedPrintHelper {
   }) async {
     final dataset = config.dataset;
     if (dataset != null && dataset.rows.isEmpty) {
-      final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
-      final message =
-          config.emptyMessage ??
-          (isAr ? 'لا توجد عناصر للطباعة' : 'No items to print');
+      final message = config.emptyMessage ?? context.l10n.reportPrintEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -499,10 +496,7 @@ class _UnifiedReportPreviewScreenState
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                widget.config.emptyMessage ??
-                    (Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
-                        ? 'لا توجد عناصر للطباعة'
-                        : 'No items to print'),
+                widget.config.emptyMessage ?? context.l10n.reportPrintEmpty,
                 textAlign: TextAlign.center,
                 style: context.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,

@@ -272,9 +272,7 @@ class _UsageLimitsCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             QuotaUsageBanner(
               quotaKey: QuotaKey.items,
-              label: Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
-                  ? 'العناصر'
-                  : 'Items',
+              label: l10n.activationItemsQuota,
               unlimitedLabel: l10n.activationUnlimited,
               upgradeLabel: l10n.activationUpgradeButton,
             ),

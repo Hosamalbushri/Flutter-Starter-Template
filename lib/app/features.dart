@@ -62,9 +62,6 @@ final class _NotificationsModule extends FeatureModule {
   // feature left after `fst create --exclude-feature bookmarks,collections`.
   @override
   Iterable<RouteBase> get routes => const <RouteBase>[];
-
-  @override
-  List<FeatureHubEntry> get hubEntries => [notificationsHubEntry];
 }
 // fst:feature:notifications:end
 

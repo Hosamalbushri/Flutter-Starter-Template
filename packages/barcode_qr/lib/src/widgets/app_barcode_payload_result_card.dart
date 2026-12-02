@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localization/localization.dart';
 
 import '../services/barcode_payload_parser.dart';
 
@@ -29,8 +30,8 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
     }
 
     final payload = BarcodePayloadParser.parse(trimmed);
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
-    final meta = _describePayload(payload, isAr: isAr);
+    final l10n = context.l10n;
+    final meta = _describePayload(payload, l10n: l10n);
     final theme = Theme.of(context);
 
     return Card(
@@ -75,8 +76,8 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: isAr ? 'نسخ المحتوى الخام' : 'Copy raw',
-                  onPressed: () => unawaited(_copyRaw(context, trimmed, isAr)),
+                  tooltip: l10n.barcodeQrCopyAction,
+                  onPressed: () => unawaited(_copyRaw(context, trimmed)),
                   icon: const Icon(Icons.copy_outlined, size: AppIconSize.sm),
                 ),
               ],
@@ -122,9 +123,7 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
                     Icons.qr_code_2_outlined,
                     size: AppIconSize.sm,
                   ),
-                  label: Text(
-                    isAr ? 'فتح في المنشئ' : 'Open in Generator',
-                  ),
+                  label: Text(l10n.barcodeQrOpenInGenerator),
                 ),
               ),
             ],
@@ -134,25 +133,28 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
     );
   }
 
-  Future<void> _copyRaw(BuildContext context, String value, bool isAr) async {
+  Future<void> _copyRaw(BuildContext context, String value) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(isAr ? 'تم نسخ المحتوى' : 'Copied to clipboard'),
+        content: Text(context.l10n.barcodeQrCopiedClipboardSnack),
       ),
     );
   }
 
-  _PayloadMeta _describePayload(BarcodePayload payload, {required bool isAr}) {
+  _PayloadMeta _describePayload(
+    BarcodePayload payload, {
+    required AppLocalizations l10n,
+  }) {
     return switch (payload) {
       UrlPayload(:final uri) => _PayloadMeta(
         icon: Icons.link_rounded,
-        title: isAr ? 'رابط ويب (URL)' : 'Web URL',
+        title: l10n.barcodeQrPayloadUrlTitle,
         subtitle: uri.host,
         fields: [
-          MapEntry(isAr ? 'الرابط' : 'URL', uri.toString()),
-          MapEntry(isAr ? 'البروتوكول' : 'Scheme', uri.scheme.toUpperCase()),
+          MapEntry(l10n.barcodeQrPayloadUrlField, uri.toString()),
+          MapEntry(l10n.barcodeQrPayloadSchemeField, uri.scheme.toUpperCase()),
         ],
       ),
       WifiPayload(
@@ -163,15 +165,15 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.wifi_rounded,
-          title: isAr ? 'شبكة واي فاي (Wi-Fi)' : 'Wi-Fi Network',
+          title: l10n.barcodeQrPayloadWifiTitle,
           subtitle: ssid,
           fields: [
-            MapEntry(isAr ? 'اسم الشبكة' : 'SSID', ssid),
-            MapEntry(isAr ? 'التشفير' : 'Security', encryption),
-            MapEntry(isAr ? 'كلمة المرور' : 'Password', password),
+            MapEntry(l10n.barcodeQrPayloadSsidField, ssid),
+            MapEntry(l10n.barcodeQrFieldSecurity, encryption),
+            MapEntry(l10n.barcodeQrFieldPassword, password),
             MapEntry(
-              isAr ? 'مخفية' : 'Hidden',
-              isHidden ? (isAr ? 'نعم' : 'Yes') : (isAr ? 'لا' : 'No'),
+              l10n.barcodeQrFieldHidden,
+              isHidden ? l10n.barcodeQrYes : l10n.barcodeQrNo,
             ),
           ],
         ),
@@ -184,50 +186,50 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.contact_page_outlined,
-          title: isAr ? 'بطاقة جهة اتصال (vCard)' : 'Contact Card (vCard)',
+          title: l10n.barcodeQrPayloadVCardTitle,
           subtitle: name.isNotEmpty ? name : phone,
           fields: [
-            MapEntry(isAr ? 'الاسم' : 'Name', name),
-            MapEntry(isAr ? 'الهاتف' : 'Phone', phone),
-            MapEntry(isAr ? 'البريد' : 'Email', email),
-            MapEntry(isAr ? 'الجهة' : 'Organization', organization),
-            MapEntry(isAr ? 'الموقع' : 'Website', url),
+            MapEntry(l10n.barcodeQrPayloadNameField, name),
+            MapEntry(l10n.barcodeQrTemplatePhone, phone),
+            MapEntry(l10n.barcodeQrTemplateEmail, email),
+            MapEntry(l10n.barcodeQrFieldOrganization, organization),
+            MapEntry(l10n.barcodeQrFieldWebsite, url),
           ],
         ),
       EmailPayload(:final address, :final subject, :final body) => _PayloadMeta(
         icon: Icons.email_outlined,
-        title: isAr ? 'بريد إلكتروني (Email)' : 'Email',
+        title: l10n.barcodeQrPayloadEmailTitle,
         subtitle: address,
         fields: [
-          MapEntry(isAr ? 'إلى' : 'To', address),
-          MapEntry(isAr ? 'الموضوع' : 'Subject', subject),
-          MapEntry(isAr ? 'النص' : 'Body', body),
+          MapEntry(l10n.barcodeQrPayloadToField, address),
+          MapEntry(l10n.barcodeQrFieldSubject, subject),
+          MapEntry(l10n.barcodeQrFieldBody, body),
         ],
       ),
       PhonePayload(:final number) => _PayloadMeta(
         icon: Icons.phone_outlined,
-        title: isAr ? 'رقم هاتف (Phone)' : 'Phone Number',
+        title: l10n.barcodeQrPayloadPhoneTitle,
         subtitle: number,
         fields: [
-          MapEntry(isAr ? 'الرقم' : 'Number', number),
+          MapEntry(l10n.barcodeQrPayloadNumberField, number),
         ],
       ),
       SmsPayload(:final number, :final message) => _PayloadMeta(
         icon: Icons.sms_outlined,
-        title: isAr ? 'رسالة نصية (SMS)' : 'SMS Message',
+        title: l10n.barcodeQrPayloadSmsTitle,
         subtitle: number,
         fields: [
-          MapEntry(isAr ? 'الرقم' : 'Number', number),
-          MapEntry(isAr ? 'الرسالة' : 'Message', message),
+          MapEntry(l10n.barcodeQrPayloadNumberField, number),
+          MapEntry(l10n.barcodeQrFieldMessage, message),
         ],
       ),
       GeoPayload(:final latitude, :final longitude) => _PayloadMeta(
         icon: Icons.location_on_outlined,
-        title: isAr ? 'موقع جغرافي (Geo)' : 'Geographic Location',
+        title: l10n.barcodeQrPayloadGeoTitle,
         subtitle: '$latitude, $longitude',
         fields: [
-          MapEntry(isAr ? 'خط العرض' : 'Latitude', latitude.toString()),
-          MapEntry(isAr ? 'خط الطول' : 'Longitude', longitude.toString()),
+          MapEntry(l10n.barcodeQrPayloadLatitudeField, latitude.toString()),
+          MapEntry(l10n.barcodeQrPayloadLongitudeField, longitude.toString()),
         ],
       ),
       ZatcaPayload(
@@ -239,14 +241,14 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.receipt_long_outlined,
-          title: isAr ? 'فاتورة إلكترونية (ZATCA)' : 'ZATCA E-Invoice (TLV)',
+          title: l10n.barcodeQrPayloadZatcaTitle,
           subtitle: sellerName,
           fields: [
-            MapEntry(isAr ? 'اسم البائع' : 'Seller', sellerName),
-            MapEntry(isAr ? 'الرقم الضريبي' : 'VAT Number', vatNumber),
-            MapEntry(isAr ? 'التاريخ والوقت' : 'Timestamp', timestamp),
-            MapEntry(isAr ? 'إجمالي الفاتورة' : 'Total', invoiceTotal),
-            MapEntry(isAr ? 'ضريبة القيمة المضافة' : 'VAT', vatTotal),
+            MapEntry(l10n.barcodeQrPayloadSellerField, sellerName),
+            MapEntry(l10n.barcodeQrPayloadVatNumberField, vatNumber),
+            MapEntry(l10n.barcodeQrPayloadTimestampField, timestamp),
+            MapEntry(l10n.barcodeQrPayloadTotalField, invoiceTotal),
+            MapEntry(l10n.barcodeQrPayloadVatField, vatTotal),
           ],
         ),
       CalendarEventPayload(
@@ -258,14 +260,14 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.event_outlined,
-          title: isAr ? 'حدث تقويم (VEVENT)' : 'Calendar Event',
+          title: l10n.barcodeQrPayloadCalendarTitle,
           subtitle: summary,
           fields: [
-            MapEntry(isAr ? 'العنوان' : 'Summary', summary),
-            MapEntry(isAr ? 'البداية' : 'Start', start),
-            MapEntry(isAr ? 'النهاية' : 'End', end),
-            MapEntry(isAr ? 'المكان' : 'Location', location),
-            MapEntry(isAr ? 'الوصف' : 'Description', description),
+            MapEntry(l10n.barcodeQrPayloadSummaryField, summary),
+            MapEntry(l10n.barcodeQrPayloadStartField, start),
+            MapEntry(l10n.barcodeQrPayloadEndField, end),
+            MapEntry(l10n.barcodeQrFieldLocation, location),
+            MapEntry(l10n.barcodeQrFieldDescription, description),
           ],
         ),
       Gs1Payload(
@@ -276,13 +278,13 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.inventory_2_outlined,
-          title: isAr ? 'باركود سلاسل الإمداد (GS1)' : 'GS1 Supply Chain',
+          title: l10n.barcodeQrPayloadGs1Title,
           subtitle: gtin,
           fields: [
             MapEntry('GTIN (01)', gtin),
-            MapEntry(isAr ? 'الدفعة (10)' : 'Batch/Lot (10)', batchLot),
-            MapEntry(isAr ? 'الانتهاء (17)' : 'Expiry (17)', expiryDate),
-            MapEntry(isAr ? 'التسلسلي (21)' : 'Serial (21)', serial),
+            MapEntry(l10n.barcodeQrPayloadBatchField, batchLot),
+            MapEntry(l10n.barcodeQrPayloadExpiryField, expiryDate),
+            MapEntry(l10n.barcodeQrPayloadSerialField, serial),
           ],
         ),
       PaymentPayload(
@@ -295,26 +297,26 @@ class AppBarcodePayloadResultCard extends StatelessWidget {
       ) =>
         _PayloadMeta(
           icon: Icons.payments_outlined,
-          title: isAr ? 'دفع إلكتروني ($scheme)' : 'Payment ($scheme)',
+          title: l10n.barcodeQrPayloadPaymentTitle(scheme),
           subtitle: payee.isNotEmpty ? payee : ibanOrAccount,
           fields: [
-            MapEntry(isAr ? 'المستفيد' : 'Payee', payee),
-            MapEntry(isAr ? 'الحساب / IBAN' : 'Account / IBAN', ibanOrAccount),
+            MapEntry(l10n.barcodeQrPayloadPayeeField, payee),
+            MapEntry(l10n.barcodeQrPayloadAccountField, ibanOrAccount),
             MapEntry(
-              isAr ? 'المبلغ' : 'Amount',
+              l10n.barcodeQrPayloadAmountField,
               currency.isNotEmpty && amount.isNotEmpty
                   ? '$amount $currency'
                   : amount,
             ),
-            MapEntry(isAr ? 'المرجع' : 'Reference', reference),
+            MapEntry(l10n.barcodeQrPayloadReferenceField, reference),
           ],
         ),
       TextPayload(:final rawValue) => _PayloadMeta(
         icon: Icons.text_snippet_outlined,
-        title: isAr ? 'نص عادي' : 'Plain Text',
-        subtitle: '${rawValue.length} ${isAr ? 'حرف' : 'chars'}',
+        title: l10n.barcodeQrPayloadPlainTextTitle,
+        subtitle: l10n.barcodeQrPayloadCharCount(rawValue.length),
         fields: [
-          MapEntry(isAr ? 'المحتوى' : 'Content', rawValue),
+          MapEntry(l10n.barcodeQrGeneratorContentLabel, rawValue),
         ],
       ),
     };

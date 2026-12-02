@@ -146,8 +146,6 @@ class _HomeBodyState extends State<HomeBody> {
                   context.read<HomeBloc>().add(const HomeLoadRequested()),
             );
           }
-          final isAr =
-              Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
           return LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
@@ -184,7 +182,7 @@ class _HomeBodyState extends State<HomeBody> {
                         ListenableBuilder(
                           listenable: _filterListenable,
                           builder: (context, _) {
-                            final filters = _filters(isAr);
+                            final filters = _filters(context.l10n);
                             final filteredItems = _filterItems(
                               state.recentItems,
                               filters,
@@ -270,25 +268,25 @@ class _HomeBodyState extends State<HomeBody> {
     }).toList();
   }
 
-  List<_HomeFilter> _filters(bool isAr) => [
+  List<_HomeFilter> _filters(AppLocalizations l10n) => [
     _HomeFilter(
       id: 'all',
-      label: isAr ? 'الكل' : 'All',
+      label: l10n.homeFilterAll,
       keywords: const [],
     ),
     _HomeFilter(
       id: 'recent',
-      label: isAr ? 'الحديثة' : 'Recent',
+      label: l10n.homeFilterRecent,
       keywords: const ['recent', 'new'],
     ),
     _HomeFilter(
       id: 'featured',
-      label: isAr ? 'المميزة' : 'Featured',
+      label: l10n.homeFilterFeatured,
       keywords: const ['featured', 'important'],
     ),
     _HomeFilter(
       id: 'tools',
-      label: isAr ? 'الأدوات' : 'Tools',
+      label: l10n.homeFilterTools,
       keywords: const ['tool', 'app', 'utility'],
     ),
   ];

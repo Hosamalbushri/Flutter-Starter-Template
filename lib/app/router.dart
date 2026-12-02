@@ -124,22 +124,18 @@ class WorkspaceHubRoute extends GoRouteData with $WorkspaceHubRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     return WorkspaceHubScreen(
       entries: enabledHubEntries,
-      title: isAr ? 'الخدمات' : 'Workspace',
-      allTabLabel: isAr ? 'الكل' : 'All',
-      searchHint: isAr ? 'ابحث في الخدمات...' : 'Search services...',
-      heroTitle: isAr ? 'مركز الخدمات والأدوات' : 'Services & Tools Hub',
-      heroSubtitle: isAr
-          ? 'وصول سريع لجميع الميزات والأدوات المفعّلة في التطبيق'
-          : 'Quick access to all enabled modules and utilities',
-      featuredLabel: isAr ? 'أداة متكاملة' : 'Featured',
-      gridViewTooltip: isAr ? 'عرض كشبكة' : 'Grid view',
-      listViewTooltip: isAr ? 'عرض كقائمة' : 'List view',
-      emptyMessage: isAr
-          ? 'لا توجد ميزات مفعّلة بعد'
-          : 'No features enabled yet',
+      title: l10n.navWorkspace,
+      allTabLabel: l10n.hubAllTab,
+      searchHint: l10n.hubSearchHint,
+      heroTitle: l10n.hubHeroTitle,
+      heroSubtitle: l10n.hubHeroSubtitle,
+      featuredLabel: l10n.hubFeaturedLabel,
+      gridViewTooltip: l10n.hubGridViewTooltip,
+      listViewTooltip: l10n.hubListViewTooltip,
+      emptyMessage: l10n.hubEmptyMessage,
     );
   }
 }

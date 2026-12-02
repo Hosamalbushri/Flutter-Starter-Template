@@ -664,13 +664,16 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: Colors.green),
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: context.semanticColors.success,
+                    ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
                         l10n.documentImportSuccessMessage(report.importedCount),
                         style: context.textTheme.titleSmall?.copyWith(
-                          color: Colors.green,
+                          color: context.semanticColors.success,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

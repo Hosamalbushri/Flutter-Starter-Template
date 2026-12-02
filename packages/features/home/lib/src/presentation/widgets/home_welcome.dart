@@ -110,7 +110,6 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     return Row(
       children: [
         Expanded(
@@ -124,7 +123,7 @@ class _QuickActions extends StatelessWidget {
         Expanded(
           child: _QuickActionTile(
             icon: FontAwesomeIcons.fileLines,
-            label: isAr ? 'المستندات' : 'Documents',
+            label: context.l10n.homeQuickDocuments,
             onTap: onDocuments,
           ),
         ),
@@ -250,12 +249,11 @@ class _SuggestedItemsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(title: isAr ? 'عناصر مقترحة' : 'Suggested'),
+        _SectionHeader(title: context.l10n.homeSuggestedLabel),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -284,10 +282,9 @@ class _SuggestedItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     final label = item.tags.isNotEmpty
         ? item.tags.first
-        : (isAr ? 'عنصر' : 'Item');
+        : context.l10n.homeItemFallbackLabel;
 
     return _ElevatedSurface(
       child: InkWell(
@@ -352,11 +349,10 @@ class _FeaturedCategoriesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (categories.isEmpty) return const SizedBox.shrink();
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(title: isAr ? 'التصنيفات' : 'Categories'),
+        _SectionHeader(title: context.l10n.homeCategoriesTitle),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -399,7 +395,7 @@ class _SummaryDigestPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     return Material(
       clipBehavior: Clip.antiAlias,
       color: context.colorScheme.secondaryContainer,
@@ -425,7 +421,7 @@ class _SummaryDigestPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isAr ? 'ملخص النشاط' : 'ACTIVITY SUMMARY',
+                  l10n.homeActivitySummaryEyebrow,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSecondaryContainer,
                     fontWeight: FontWeight.w800,
@@ -434,7 +430,7 @@ class _SummaryDigestPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  isAr ? 'نظرة عامة على مساحة العمل' : 'Workspace Overview',
+                  l10n.homeWorkspaceOverviewTitle,
                   style: context.textTheme.titleLarge?.copyWith(
                     color: context.colorScheme.onSecondaryContainer,
                     fontWeight: FontWeight.w800,
@@ -442,9 +438,7 @@ class _SummaryDigestPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  isAr
-                      ? 'إجمالي العناصر: $totalCount • العناصر الحديثة: $recentCount'
-                      : 'Total items: $totalCount • Recent items: $recentCount',
+                  l10n.homeWorkspaceOverviewSummary(totalCount, recentCount),
                   style: context.textTheme.bodySmall?.copyWith(
                     color: context.colorScheme.onSecondaryContainer.withValues(
                       alpha: 0.78,

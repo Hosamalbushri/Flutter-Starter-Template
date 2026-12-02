@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localization/localization.dart';
 
 import '../services/barcode_history_store.dart';
 
@@ -32,17 +33,17 @@ class _AppBarcodeHistoryViewState extends State<AppBarcodeHistoryView> {
     super.dispose();
   }
 
-  Future<void> _copyEntry(BarcodeHistoryEntry entry, bool isAr) async {
+  Future<void> _copyEntry(BarcodeHistoryEntry entry) async {
     await Clipboard.setData(ClipboardData(text: entry.rawValue));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(isAr ? 'تم النسخ' : 'Copied')),
+      SnackBar(content: Text(context.l10n.barcodeQrCopiedSnack)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     final theme = Theme.of(context);
 
     return ListenableBuilder(
@@ -60,7 +61,7 @@ class _AppBarcodeHistoryViewState extends State<AppBarcodeHistoryView> {
                     controller: _searchController,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: isAr ? 'بحث في السجل...' : 'Search history...',
+                      hintText: l10n.barcodeQrSearchHistoryHint,
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded),
@@ -77,7 +78,7 @@ class _AppBarcodeHistoryViewState extends State<AppBarcodeHistoryView> {
                 if (widget.store.entries.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.xs),
                   IconButton(
-                    tooltip: isAr ? 'مسح السجل' : 'Clear all',
+                    tooltip: l10n.barcodeQrClearHistoryTooltip,
                     onPressed: () => unawaited(widget.store.clear()),
                     icon: const Icon(Icons.delete_sweep_outlined),
                   ),
@@ -98,7 +99,7 @@ class _AppBarcodeHistoryViewState extends State<AppBarcodeHistoryView> {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        isAr ? 'لا توجد عناصر في السجل' : 'No history entries',
+                        l10n.barcodeQrHistoryEmpty,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -146,23 +147,22 @@ class _AppBarcodeHistoryViewState extends State<AppBarcodeHistoryView> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${isScanned ? (isAr ? 'مسح' : 'Scanned') : (isAr ? 'إنشاء' : 'Generated')}'
+                          '${isScanned ? l10n.barcodeQrHistoryScanned : l10n.barcodeQrHistoryGenerated}'
                           '${entry.format != null ? ' • ${entry.format!.label}' : ''}',
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              tooltip: isAr ? 'نسخ' : 'Copy',
+                              tooltip: l10n.barcodeQrCopyAction,
                               icon: const Icon(
                                 Icons.copy_outlined,
                                 size: AppIconSize.sm,
                               ),
-                              onPressed: () =>
-                                  unawaited(_copyEntry(entry, isAr)),
+                              onPressed: () => unawaited(_copyEntry(entry)),
                             ),
                             IconButton(
-                              tooltip: isAr ? 'حذف' : 'Delete',
+                              tooltip: l10n.commonDelete,
                               icon: const Icon(
                                 Icons.delete_outline,
                                 size: AppIconSize.sm,

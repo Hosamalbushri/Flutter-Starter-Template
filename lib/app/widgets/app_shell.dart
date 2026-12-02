@@ -59,7 +59,6 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     final destinations = [
       AppDestination(
         icon: FontAwesomeIcons.house,
@@ -69,7 +68,7 @@ class _AppShellState extends State<AppShell> {
       AppDestination(
         icon: FontAwesomeIcons.tableCellsLarge,
         selectedIcon: FontAwesomeIcons.tableCellsLarge,
-        label: isAr ? 'الخدمات' : 'Workspace',
+        label: l10n.navWorkspace,
       ),
       AppDestination(
         icon: FontAwesomeIcons.user,

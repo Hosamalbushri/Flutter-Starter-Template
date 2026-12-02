@@ -2815,6 +2815,816 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show QR code'**
   String get barcodeQrShowQrTooltip;
+
+  /// No description provided for @navWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get navWorkspace;
+
+  /// No description provided for @hubAllTab.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get hubAllTab;
+
+  /// No description provided for @hubSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search services...'**
+  String get hubSearchHint;
+
+  /// No description provided for @hubHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Services & Tools Hub'**
+  String get hubHeroTitle;
+
+  /// No description provided for @hubHeroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick access to all enabled modules and utilities'**
+  String get hubHeroSubtitle;
+
+  /// No description provided for @hubFeaturedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get hubFeaturedLabel;
+
+  /// No description provided for @hubGridViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get hubGridViewTooltip;
+
+  /// No description provided for @hubListViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get hubListViewTooltip;
+
+  /// No description provided for @hubEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No features enabled yet'**
+  String get hubEmptyMessage;
+
+  /// No description provided for @homeQuickDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get homeQuickDocuments;
+
+  /// No description provided for @homeSuggestedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get homeSuggestedLabel;
+
+  /// No description provided for @homeItemFallbackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get homeItemFallbackLabel;
+
+  /// No description provided for @homeCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get homeCategoriesTitle;
+
+  /// No description provided for @homeActivitySummaryEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVITY SUMMARY'**
+  String get homeActivitySummaryEyebrow;
+
+  /// No description provided for @homeWorkspaceOverviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace Overview'**
+  String get homeWorkspaceOverviewTitle;
+
+  /// No description provided for @homeWorkspaceOverviewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Total items: {totalCount} • Recent items: {recentCount}'**
+  String homeWorkspaceOverviewSummary(int totalCount, int recentCount);
+
+  /// No description provided for @homeFilterRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get homeFilterRecent;
+
+  /// No description provided for @homeFilterFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get homeFilterFeatured;
+
+  /// No description provided for @homeNoItemsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No items yet. Start adding content from your features.'**
+  String get homeNoItemsYet;
+
+  /// No description provided for @homeNoMatchingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching items.'**
+  String get homeNoMatchingItems;
+
+  /// No description provided for @homeRecentItemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Items'**
+  String get homeRecentItemsTitle;
+
+  /// No description provided for @activationItemsQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get activationItemsQuota;
+
+  /// No description provided for @reportPrintEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items to print'**
+  String get reportPrintEmpty;
+
+  /// No description provided for @barcodeQrHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode & QR'**
+  String get barcodeQrHubTitle;
+
+  /// No description provided for @barcodeQrHubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan, generate, inspect & labels'**
+  String get barcodeQrHubSubtitle;
+
+  /// No description provided for @barcodeQrStudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode & QR Studio'**
+  String get barcodeQrStudioTitle;
+
+  /// No description provided for @barcodeQrTabScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get barcodeQrTabScan;
+
+  /// No description provided for @barcodeQrTabGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get barcodeQrTabGenerate;
+
+  /// No description provided for @barcodeQrTabInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect'**
+  String get barcodeQrTabInspect;
+
+  /// No description provided for @barcodeQrTabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get barcodeQrTabHistory;
+
+  /// No description provided for @barcodeQrSingleScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Scan'**
+  String get barcodeQrSingleScan;
+
+  /// No description provided for @barcodeQrInputFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode Input Field (with Scan)'**
+  String get barcodeQrInputFieldLabel;
+
+  /// No description provided for @barcodeQrInputFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or scan with camera'**
+  String get barcodeQrInputFieldHint;
+
+  /// No description provided for @barcodeQrRecentScansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Scan Results'**
+  String get barcodeQrRecentScansTitle;
+
+  /// No description provided for @barcodeQrRecentScansEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Single Scan or Batch Scan to decode and inspect codes.'**
+  String get barcodeQrRecentScansEmpty;
+
+  /// No description provided for @barcodeQrAllFormatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All Formats (13)'**
+  String get barcodeQrAllFormatsLabel;
+
+  /// No description provided for @barcodeQrTemplatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get barcodeQrTemplatesLabel;
+
+  /// No description provided for @barcodeQrZatcaSampleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ZATCA'**
+  String get barcodeQrZatcaSampleLabel;
+
+  /// No description provided for @barcodeQrInspectorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Payload Inspector'**
+  String get barcodeQrInspectorTitle;
+
+  /// No description provided for @barcodeQrInspectorPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste raw barcode/QR text to inspect'**
+  String get barcodeQrInspectorPasteLabel;
+
+  /// No description provided for @barcodeQrPrintableSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printable Label Sheet (SVG)'**
+  String get barcodeQrPrintableSheetTitle;
+
+  /// No description provided for @barcodeQrCopiedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get barcodeQrCopiedSnack;
+
+  /// No description provided for @barcodeQrCopiedClipboardSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get barcodeQrCopiedClipboardSnack;
+
+  /// No description provided for @barcodeQrSearchHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search history...'**
+  String get barcodeQrSearchHistoryHint;
+
+  /// No description provided for @barcodeQrClearHistoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get barcodeQrClearHistoryTooltip;
+
+  /// No description provided for @barcodeQrHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No history entries'**
+  String get barcodeQrHistoryEmpty;
+
+  /// No description provided for @barcodeQrHistoryScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned'**
+  String get barcodeQrHistoryScanned;
+
+  /// No description provided for @barcodeQrHistoryGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated'**
+  String get barcodeQrHistoryGenerated;
+
+  /// No description provided for @barcodeQrInvalidDataForFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid data for {format}'**
+  String barcodeQrInvalidDataForFormat(String format);
+
+  /// No description provided for @barcodeQrLabelSheetSvgCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Label sheet SVG copied'**
+  String get barcodeQrLabelSheetSvgCopied;
+
+  /// No description provided for @barcodeQrColumnsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get barcodeQrColumnsLabel;
+
+  /// No description provided for @barcodeQrLabelTitleOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Label Title (optional)'**
+  String get barcodeQrLabelTitleOptional;
+
+  /// No description provided for @barcodeQrLabelDataRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Label Data *'**
+  String get barcodeQrLabelDataRequired;
+
+  /// No description provided for @barcodeQrAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get barcodeQrAddAction;
+
+  /// No description provided for @barcodeQrLabelSheetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one label to build a printable SVG sheet.'**
+  String get barcodeQrLabelSheetEmpty;
+
+  /// No description provided for @barcodeQrCopySvgAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy SVG'**
+  String get barcodeQrCopySvgAction;
+
+  /// No description provided for @barcodeQrShareSvgSheetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share SVG Sheet'**
+  String get barcodeQrShareSvgSheetAction;
+
+  /// No description provided for @barcodeQrPayloadCopiedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Payload copied'**
+  String get barcodeQrPayloadCopiedSnack;
+
+  /// No description provided for @barcodeQrPayloadTemplateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payload Template'**
+  String get barcodeQrPayloadTemplateLabel;
+
+  /// No description provided for @barcodeQrCompleteFieldsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete required fields to preview QR'**
+  String get barcodeQrCompleteFieldsHint;
+
+  /// No description provided for @barcodeQrSavedHistorySnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to history'**
+  String get barcodeQrSavedHistorySnack;
+
+  /// No description provided for @barcodeQrSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get barcodeQrSaveAction;
+
+  /// No description provided for @barcodeQrOpenInGenerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Generator'**
+  String get barcodeQrOpenInGenerator;
+
+  /// No description provided for @barcodeQrYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get barcodeQrYes;
+
+  /// No description provided for @barcodeQrNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get barcodeQrNo;
+
+  /// No description provided for @barcodeQrTemplateUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get barcodeQrTemplateUrl;
+
+  /// No description provided for @barcodeQrTemplateWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get barcodeQrTemplateWifi;
+
+  /// No description provided for @barcodeQrTemplateVCard.
+  ///
+  /// In en, this message translates to:
+  /// **'vCard'**
+  String get barcodeQrTemplateVCard;
+
+  /// No description provided for @barcodeQrTemplateZatca.
+  ///
+  /// In en, this message translates to:
+  /// **'ZATCA'**
+  String get barcodeQrTemplateZatca;
+
+  /// No description provided for @barcodeQrTemplateEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get barcodeQrTemplateEvent;
+
+  /// No description provided for @barcodeQrTemplateEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get barcodeQrTemplateEmail;
+
+  /// No description provided for @barcodeQrTemplatePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get barcodeQrTemplatePhone;
+
+  /// No description provided for @barcodeQrTemplateSms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get barcodeQrTemplateSms;
+
+  /// No description provided for @barcodeQrTemplateGeo.
+  ///
+  /// In en, this message translates to:
+  /// **'Geo'**
+  String get barcodeQrTemplateGeo;
+
+  /// No description provided for @barcodeQrFieldUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'URL *'**
+  String get barcodeQrFieldUrlRequired;
+
+  /// No description provided for @barcodeQrFieldSsidRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Network SSID *'**
+  String get barcodeQrFieldSsidRequired;
+
+  /// No description provided for @barcodeQrFieldPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get barcodeQrFieldPassword;
+
+  /// No description provided for @barcodeQrFieldSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get barcodeQrFieldSecurity;
+
+  /// No description provided for @barcodeQrFieldHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get barcodeQrFieldHidden;
+
+  /// No description provided for @barcodeQrFieldFullNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name *'**
+  String get barcodeQrFieldFullNameRequired;
+
+  /// No description provided for @barcodeQrFieldOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get barcodeQrFieldOrganization;
+
+  /// No description provided for @barcodeQrFieldWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get barcodeQrFieldWebsite;
+
+  /// No description provided for @barcodeQrFieldSellerNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller Name *'**
+  String get barcodeQrFieldSellerNameRequired;
+
+  /// No description provided for @barcodeQrFieldVatNumberRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT Number *'**
+  String get barcodeQrFieldVatNumberRequired;
+
+  /// No description provided for @barcodeQrFieldTimestampIso.
+  ///
+  /// In en, this message translates to:
+  /// **'Timestamp (ISO-8601)'**
+  String get barcodeQrFieldTimestampIso;
+
+  /// No description provided for @barcodeQrFieldInvoiceTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice Total'**
+  String get barcodeQrFieldInvoiceTotal;
+
+  /// No description provided for @barcodeQrFieldVatTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT Total'**
+  String get barcodeQrFieldVatTotal;
+
+  /// No description provided for @barcodeQrFieldEventSummaryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Summary *'**
+  String get barcodeQrFieldEventSummaryRequired;
+
+  /// No description provided for @barcodeQrFieldStartRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Start (YYYYMMDDTHHMMSSZ) *'**
+  String get barcodeQrFieldStartRequired;
+
+  /// No description provided for @barcodeQrFieldEndRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'End (YYYYMMDDTHHMMSSZ) *'**
+  String get barcodeQrFieldEndRequired;
+
+  /// No description provided for @barcodeQrFieldLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get barcodeQrFieldLocation;
+
+  /// No description provided for @barcodeQrFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get barcodeQrFieldDescription;
+
+  /// No description provided for @barcodeQrFieldEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address *'**
+  String get barcodeQrFieldEmailRequired;
+
+  /// No description provided for @barcodeQrFieldSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get barcodeQrFieldSubject;
+
+  /// No description provided for @barcodeQrFieldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get barcodeQrFieldBody;
+
+  /// No description provided for @barcodeQrFieldPhoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number *'**
+  String get barcodeQrFieldPhoneRequired;
+
+  /// No description provided for @barcodeQrFieldMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get barcodeQrFieldMessage;
+
+  /// No description provided for @barcodeQrFieldLatitudeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude *'**
+  String get barcodeQrFieldLatitudeRequired;
+
+  /// No description provided for @barcodeQrFieldLongitudeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude *'**
+  String get barcodeQrFieldLongitudeRequired;
+
+  /// No description provided for @barcodeQrPayloadUrlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Web URL'**
+  String get barcodeQrPayloadUrlTitle;
+
+  /// No description provided for @barcodeQrPayloadUrlField.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get barcodeQrPayloadUrlField;
+
+  /// No description provided for @barcodeQrPayloadSchemeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheme'**
+  String get barcodeQrPayloadSchemeField;
+
+  /// No description provided for @barcodeQrPayloadWifiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi Network'**
+  String get barcodeQrPayloadWifiTitle;
+
+  /// No description provided for @barcodeQrPayloadSsidField.
+  ///
+  /// In en, this message translates to:
+  /// **'SSID'**
+  String get barcodeQrPayloadSsidField;
+
+  /// No description provided for @barcodeQrPayloadVCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Card (vCard)'**
+  String get barcodeQrPayloadVCardTitle;
+
+  /// No description provided for @barcodeQrPayloadNameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get barcodeQrPayloadNameField;
+
+  /// No description provided for @barcodeQrPayloadEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get barcodeQrPayloadEmailTitle;
+
+  /// No description provided for @barcodeQrPayloadToField.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get barcodeQrPayloadToField;
+
+  /// No description provided for @barcodeQrPayloadPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number'**
+  String get barcodeQrPayloadPhoneTitle;
+
+  /// No description provided for @barcodeQrPayloadNumberField.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get barcodeQrPayloadNumberField;
+
+  /// No description provided for @barcodeQrPayloadSmsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS Message'**
+  String get barcodeQrPayloadSmsTitle;
+
+  /// No description provided for @barcodeQrPayloadGeoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Geographic Location'**
+  String get barcodeQrPayloadGeoTitle;
+
+  /// No description provided for @barcodeQrPayloadLatitudeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get barcodeQrPayloadLatitudeField;
+
+  /// No description provided for @barcodeQrPayloadLongitudeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get barcodeQrPayloadLongitudeField;
+
+  /// No description provided for @barcodeQrPayloadZatcaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ZATCA E-Invoice (TLV)'**
+  String get barcodeQrPayloadZatcaTitle;
+
+  /// No description provided for @barcodeQrPayloadSellerField.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get barcodeQrPayloadSellerField;
+
+  /// No description provided for @barcodeQrPayloadVatNumberField.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT Number'**
+  String get barcodeQrPayloadVatNumberField;
+
+  /// No description provided for @barcodeQrPayloadTimestampField.
+  ///
+  /// In en, this message translates to:
+  /// **'Timestamp'**
+  String get barcodeQrPayloadTimestampField;
+
+  /// No description provided for @barcodeQrPayloadTotalField.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get barcodeQrPayloadTotalField;
+
+  /// No description provided for @barcodeQrPayloadVatField.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT'**
+  String get barcodeQrPayloadVatField;
+
+  /// No description provided for @barcodeQrPayloadCalendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar Event'**
+  String get barcodeQrPayloadCalendarTitle;
+
+  /// No description provided for @barcodeQrPayloadSummaryField.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get barcodeQrPayloadSummaryField;
+
+  /// No description provided for @barcodeQrPayloadStartField.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get barcodeQrPayloadStartField;
+
+  /// No description provided for @barcodeQrPayloadEndField.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get barcodeQrPayloadEndField;
+
+  /// No description provided for @barcodeQrPayloadGs1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'GS1 Supply Chain'**
+  String get barcodeQrPayloadGs1Title;
+
+  /// No description provided for @barcodeQrPayloadBatchField.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch/Lot (10)'**
+  String get barcodeQrPayloadBatchField;
+
+  /// No description provided for @barcodeQrPayloadExpiryField.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry (17)'**
+  String get barcodeQrPayloadExpiryField;
+
+  /// No description provided for @barcodeQrPayloadSerialField.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial (21)'**
+  String get barcodeQrPayloadSerialField;
+
+  /// No description provided for @barcodeQrPayloadPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment ({scheme})'**
+  String barcodeQrPayloadPaymentTitle(String scheme);
+
+  /// No description provided for @barcodeQrPayloadPayeeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee'**
+  String get barcodeQrPayloadPayeeField;
+
+  /// No description provided for @barcodeQrPayloadAccountField.
+  ///
+  /// In en, this message translates to:
+  /// **'Account / IBAN'**
+  String get barcodeQrPayloadAccountField;
+
+  /// No description provided for @barcodeQrPayloadAmountField.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get barcodeQrPayloadAmountField;
+
+  /// No description provided for @barcodeQrPayloadReferenceField.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get barcodeQrPayloadReferenceField;
+
+  /// No description provided for @barcodeQrPayloadPlainTextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain Text'**
+  String get barcodeQrPayloadPlainTextTitle;
+
+  /// No description provided for @barcodeQrPayloadCharCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chars'**
+  String barcodeQrPayloadCharCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localization/localization.dart';
 
 import '../models/barcode_qr_models.dart';
 import '../services/barcode_export_service.dart';
@@ -153,13 +154,13 @@ class _AppBarcodePayloadBuilderWidgetState
     };
   }
 
-  Future<void> _copyPayload(String payload, bool isAr) async {
+  Future<void> _copyPayload(String payload) async {
     await Clipboard.setData(ClipboardData(text: payload));
     widget.onGenerated?.call(payload, BarcodeCodeFormat.qrCode);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(isAr ? 'تم نسخ الحمولة' : 'Payload copied'),
+        content: Text(context.l10n.barcodeQrPayloadCopiedSnack),
       ),
     );
   }
@@ -191,21 +192,22 @@ class _AppBarcodePayloadBuilderWidgetState
     }
   }
 
-  String _templateLabel(BarcodePayloadTemplate t, bool isAr) => switch (t) {
-    BarcodePayloadTemplate.url => isAr ? 'رابط ويب' : 'URL',
-    BarcodePayloadTemplate.wifi => isAr ? 'واي فاي' : 'Wi-Fi',
-    BarcodePayloadTemplate.vCard => isAr ? 'جهة اتصال' : 'vCard',
-    BarcodePayloadTemplate.zatca => isAr ? 'فاتورة زكاة' : 'ZATCA',
-    BarcodePayloadTemplate.calendarEvent => isAr ? 'حدث تقويم' : 'Event',
-    BarcodePayloadTemplate.email => isAr ? 'بريد' : 'Email',
-    BarcodePayloadTemplate.phone => isAr ? 'هاتف' : 'Phone',
-    BarcodePayloadTemplate.sms => isAr ? 'رسالة SMS' : 'SMS',
-    BarcodePayloadTemplate.geo => isAr ? 'موقع جغرافي' : 'Geo',
-  };
+  String _templateLabel(BarcodePayloadTemplate t, AppLocalizations l10n) =>
+      switch (t) {
+        BarcodePayloadTemplate.url => l10n.barcodeQrTemplateUrl,
+        BarcodePayloadTemplate.wifi => l10n.barcodeQrTemplateWifi,
+        BarcodePayloadTemplate.vCard => l10n.barcodeQrTemplateVCard,
+        BarcodePayloadTemplate.zatca => l10n.barcodeQrTemplateZatca,
+        BarcodePayloadTemplate.calendarEvent => l10n.barcodeQrTemplateEvent,
+        BarcodePayloadTemplate.email => l10n.barcodeQrTemplateEmail,
+        BarcodePayloadTemplate.phone => l10n.barcodeQrTemplatePhone,
+        BarcodePayloadTemplate.sms => l10n.barcodeQrTemplateSms,
+        BarcodePayloadTemplate.geo => l10n.barcodeQrTemplateGeo,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+    final l10n = context.l10n;
     final payload = _buildPayload();
     final isValid =
         payload.isNotEmpty && BarcodeCodeFormat.qrCode.isValidData(payload);
@@ -217,13 +219,13 @@ class _AppBarcodePayloadBuilderWidgetState
         DropdownButtonFormField<BarcodePayloadTemplate>(
           initialValue: _template,
           decoration: InputDecoration(
-            labelText: isAr ? 'نوع القالب' : 'Payload Template',
+            labelText: l10n.barcodeQrPayloadTemplateLabel,
           ),
           items: [
             for (final t in BarcodePayloadTemplate.values)
               DropdownMenuItem(
                 value: t,
-                child: Text(_templateLabel(t, isAr)),
+                child: Text(_templateLabel(t, l10n)),
               ),
           ],
           onChanged: (next) {
@@ -231,14 +233,12 @@ class _AppBarcodePayloadBuilderWidgetState
           },
         ),
         const SizedBox(height: AppSpacing.md),
-        ..._buildFields(isAr),
+        ..._buildFields(l10n),
         const SizedBox(height: AppSpacing.lg),
         Center(
           child: !isValid
               ? Text(
-                  isAr
-                      ? 'أكمل الحقول المطلوبة لمعاينة رمز QR'
-                      : 'Fill required fields to preview QR code',
+                  l10n.barcodeQrCompleteFieldsHint,
                   style: Theme.of(context).textTheme.bodyMedium,
                 )
               : AppQrCodeView(
@@ -264,20 +264,20 @@ class _AppBarcodePayloadBuilderWidgetState
           children: [
             OutlinedButton.icon(
               onPressed: isValid
-                  ? () => unawaited(_copyPayload(payload, isAr))
+                  ? () => unawaited(_copyPayload(payload))
                   : null,
               icon: const Icon(Icons.copy_outlined, size: AppIconSize.sm),
-              label: Text(isAr ? 'نسخ' : 'Copy'),
+              label: Text(l10n.barcodeQrCopyAction),
             ),
             FilledButton.tonalIcon(
               onPressed: isValid ? () => unawaited(_sharePng(payload)) : null,
               icon: const Icon(Icons.image_outlined, size: AppIconSize.sm),
-              label: Text(isAr ? 'مشاركة PNG' : 'Share PNG'),
+              label: Text(l10n.barcodeQrSharePngAction),
             ),
             FilledButton.tonalIcon(
               onPressed: isValid ? () => unawaited(_shareSvg(payload)) : null,
               icon: const Icon(Icons.code_outlined, size: AppIconSize.sm),
-              label: Text(isAr ? 'مشاركة SVG' : 'Share SVG'),
+              label: Text(l10n.barcodeQrShareSvgAction),
             ),
             if (widget.onGenerated != null)
               FilledButton.icon(
@@ -286,15 +286,13 @@ class _AppBarcodePayloadBuilderWidgetState
                         widget.onGenerated!(payload, BarcodeCodeFormat.qrCode);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
-                              isAr ? 'تم الحفظ في السجل' : 'Saved to history',
-                            ),
+                            content: Text(l10n.barcodeQrSavedHistorySnack),
                           ),
                         );
                       }
                     : null,
                 icon: const Icon(Icons.history_outlined, size: AppIconSize.sm),
-                label: Text(isAr ? 'حفظ بالسجل' : 'Save'),
+                label: Text(l10n.barcodeQrSaveAction),
               ),
           ],
         ),
@@ -302,7 +300,7 @@ class _AppBarcodePayloadBuilderWidgetState
     );
   }
 
-  List<Widget> _buildFields(bool isAr) {
+  List<Widget> _buildFields(AppLocalizations l10n) {
     Widget field(
       TextEditingController controller,
       String label, {
@@ -322,21 +320,21 @@ class _AppBarcodePayloadBuilderWidgetState
       BarcodePayloadTemplate.url => [
         field(
           _c1,
-          isAr ? 'الرابط *' : 'URL *',
+          l10n.barcodeQrFieldUrlRequired,
           hint: 'https://example.com',
           keyboardType: TextInputType.url,
         ),
       ],
       BarcodePayloadTemplate.wifi => [
-        field(_c1, isAr ? 'اسم الشبكة (SSID) *' : 'Network SSID *'),
-        field(_c2, isAr ? 'كلمة المرور' : 'Password'),
+        field(_c1, l10n.barcodeQrFieldSsidRequired),
+        field(_c2, l10n.barcodeQrFieldPassword),
         Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _wifiEncryption,
                 decoration: InputDecoration(
-                  labelText: isAr ? 'التشفير' : 'Security',
+                  labelText: l10n.barcodeQrFieldSecurity,
                 ),
                 items: const [
                   DropdownMenuItem(value: 'WPA', child: Text('WPA/WPA2')),
@@ -350,7 +348,7 @@ class _AppBarcodePayloadBuilderWidgetState
             ),
             const SizedBox(width: AppSpacing.sm),
             FilterChip(
-              label: Text(isAr ? 'شبكة مخفية' : 'Hidden'),
+              label: Text(l10n.barcodeQrFieldHidden),
               selected: _wifiHidden,
               onSelected: (v) => setState(() => _wifiHidden = v),
             ),
@@ -358,77 +356,77 @@ class _AppBarcodePayloadBuilderWidgetState
         ),
       ],
       BarcodePayloadTemplate.vCard => [
-        field(_c1, isAr ? 'الاسم الكامل *' : 'Full Name *'),
+        field(_c1, l10n.barcodeQrFieldFullNameRequired),
         field(
           _c2,
-          isAr ? 'رقم الهاتف' : 'Phone',
+          l10n.barcodeQrTemplatePhone,
           keyboardType: TextInputType.phone,
         ),
         field(
           _c3,
-          isAr ? 'البريد الإلكتروني' : 'Email',
+          l10n.barcodeQrTemplateEmail,
           keyboardType: TextInputType.emailAddress,
         ),
-        field(_c4, isAr ? 'الشركة / الجهة' : 'Organization'),
+        field(_c4, l10n.barcodeQrFieldOrganization),
         field(
           _c5,
-          isAr ? 'الموقع الإلكتروني' : 'Website',
+          l10n.barcodeQrFieldWebsite,
           keyboardType: TextInputType.url,
         ),
       ],
       BarcodePayloadTemplate.zatca => [
-        field(_c1, isAr ? 'اسم البائع *' : 'Seller Name *'),
+        field(_c1, l10n.barcodeQrFieldSellerNameRequired),
         field(
           _c2,
-          isAr ? 'الرقم الضريبي (15 رقم) *' : 'VAT Number *',
+          l10n.barcodeQrFieldVatNumberRequired,
           keyboardType: TextInputType.number,
         ),
         field(
           _c3,
-          isAr ? 'التاريخ والوقت (ISO-8601)' : 'Timestamp (ISO-8601)',
+          l10n.barcodeQrFieldTimestampIso,
           hint: '2026-12-01T12:00:00Z',
         ),
         field(
           _c4,
-          isAr ? 'إجمالي الفاتورة' : 'Invoice Total',
+          l10n.barcodeQrFieldInvoiceTotal,
           hint: '115.00',
           keyboardType: TextInputType.number,
         ),
         field(
           _c5,
-          isAr ? 'ضريبة القيمة المضافة' : 'VAT Total',
+          l10n.barcodeQrFieldVatTotal,
           hint: '15.00',
           keyboardType: TextInputType.number,
         ),
       ],
       BarcodePayloadTemplate.calendarEvent => [
-        field(_c1, isAr ? 'عنوان الحدث *' : 'Event Summary *'),
+        field(_c1, l10n.barcodeQrFieldEventSummaryRequired),
         field(
           _c2,
-          isAr ? 'تاريخ البداية *' : 'Start (YYYYMMDDTHHMMSSZ) *',
+          l10n.barcodeQrFieldStartRequired,
           hint: '20261215T090000Z',
         ),
         field(
           _c3,
-          isAr ? 'تاريخ النهاية *' : 'End (YYYYMMDDTHHMMSSZ) *',
+          l10n.barcodeQrFieldEndRequired,
           hint: '20261215T100000Z',
         ),
-        field(_c4, isAr ? 'المكان' : 'Location'),
-        field(_c5, isAr ? 'الوصف' : 'Description'),
+        field(_c4, l10n.barcodeQrFieldLocation),
+        field(_c5, l10n.barcodeQrFieldDescription),
       ],
       BarcodePayloadTemplate.email => [
         field(
           _c1,
-          isAr ? 'البريد الإلكتروني *' : 'Email Address *',
+          l10n.barcodeQrFieldEmailRequired,
           keyboardType: TextInputType.emailAddress,
         ),
-        field(_c2, isAr ? 'الموضوع' : 'Subject'),
-        field(_c3, isAr ? 'نص الرسالة' : 'Body'),
+        field(_c2, l10n.barcodeQrFieldSubject),
+        field(_c3, l10n.barcodeQrFieldBody),
       ],
       BarcodePayloadTemplate.phone => [
         field(
           _c1,
-          isAr ? 'رقم الهاتف *' : 'Phone Number *',
+          l10n.barcodeQrFieldPhoneRequired,
           hint: '+966500000000',
           keyboardType: TextInputType.phone,
         ),
@@ -436,15 +434,15 @@ class _AppBarcodePayloadBuilderWidgetState
       BarcodePayloadTemplate.sms => [
         field(
           _c1,
-          isAr ? 'رقم الهاتف *' : 'Phone Number *',
+          l10n.barcodeQrFieldPhoneRequired,
           keyboardType: TextInputType.phone,
         ),
-        field(_c2, isAr ? 'نص الرسالة' : 'Message'),
+        field(_c2, l10n.barcodeQrFieldMessage),
       ],
       BarcodePayloadTemplate.geo => [
         field(
           _c1,
-          isAr ? 'خط العرض (Latitude) *' : 'Latitude *',
+          l10n.barcodeQrFieldLatitudeRequired,
           hint: '24.7136',
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,
@@ -453,7 +451,7 @@ class _AppBarcodePayloadBuilderWidgetState
         ),
         field(
           _c2,
-          isAr ? 'خط الطول (Longitude) *' : 'Longitude *',
+          l10n.barcodeQrFieldLongitudeRequired,
           hint: '46.6753',
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,
