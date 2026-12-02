@@ -184,7 +184,7 @@ void main() {
       final dto = await verifier.verify(key, now: DateTime.utc(2026, 1, 1));
       expect(dto, isNotNull);
       expect(dto!.plan, 'pro');
-      expect(dto.features, contains('unlimited_bookmarks'));
+      expect(dto.features, contains('unlimited_items'));
     });
 
     test('rejects tampered or expired offline FST1 key', () async {
