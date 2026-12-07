@@ -23,6 +23,10 @@ abstract interface class AuthRepository {
   /// Unlike [signOut], this never calls the backend logout endpoint.
   Future<Result<void>> expireSession();
 
+  /// Removes only [userId]'s expired local session, preserving other saved
+  /// accounts and returning the next active fallback account (if any).
+  Future<Result<AuthUser?>> expireAccountSession(String userId);
+
   /// Permanently deletes the current account on the server and clears the
   /// local session. Unlike [signOut], the local session is only cleared when
   /// the server confirms the deletion, so a failure leaves the user signed in.

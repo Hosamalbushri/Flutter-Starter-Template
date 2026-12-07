@@ -21,6 +21,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -311,6 +312,123 @@ class FakeBookmarksLocalDataSource implements BookmarksLocalDataSource {}
     );
 
     test(
+      'allows same type with instanceName plain and no instanceName',
+      () {
+        const moduleLines = [
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          "  () => module.providePlain(gh<_i2.Dio>(instanceName: 'plain')),",
+          "  instanceName: 'plain',",
+          ');',
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.provideAuth(gh<_i2.Dio>()),',
+          ');',
+        ];
+        final violations = validateNoDuplicateRegistrations(
+          packageName: 'feature_auth',
+          diModulePath: 'lib/src/di.module.dart',
+          lines: moduleLines,
+        );
+        expect(violations, isEmpty);
+      },
+    );
+
+    test(
+      'allows same type with distinct instanceName qualifiers',
+      () {
+        const moduleLines = [
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.providePlain(),',
+          "  instanceName: 'plain',",
+          ');',
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.provideAuthenticated(),',
+          "  instanceName: 'authenticated',",
+          ');',
+        ];
+        final violations = validateNoDuplicateRegistrations(
+          packageName: 'feature_auth',
+          diModulePath: 'lib/src/di.module.dart',
+          lines: moduleLines,
+        );
+        expect(violations, isEmpty);
+      },
+    );
+
+    test(
+      'rejects same type registered twice with the same instanceName qualifier',
+      () {
+        const moduleLines = [
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.providePlainA(),',
+          "  instanceName: 'plain',",
+          ');',
+          'gh.factory<_i1.AuthRemoteDataSource>(',
+          '  () => module.providePlainB(),',
+          "  instanceName: 'plain',",
+          ');',
+        ];
+        final violations = validateNoDuplicateRegistrations(
+          packageName: 'feature_auth',
+          diModulePath: 'lib/src/di.module.dart',
+          lines: moduleLines,
+        );
+        expect(violations, hasLength(1));
+        expect(
+          violations.first,
+          contains('Duplicate registration for type "AuthRemoteDataSource"'),
+        );
+        expect(violations.first, contains('instanceName: "plain"'));
+      },
+    );
+
+    test(
+      'allows different types with the same instanceName qualifier',
+      () {
+        const moduleLines = [
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.providePlainRemote(),',
+          "  instanceName: 'plain',",
+          ');',
+          'gh.lazySingleton<_i2.Dio>(',
+          '  () => module.providePlainDio(),',
+          "  instanceName: 'plain',",
+          ');',
+        ];
+        final violations = validateNoDuplicateRegistrations(
+          packageName: 'feature_auth',
+          diModulePath: 'lib/src/di.module.dart',
+          lines: moduleLines,
+        );
+        expect(violations, isEmpty);
+      },
+    );
+
+    test(
+      'does not leak nested instanceName from closure into outer registration',
+      () {
+        const moduleLines = [
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          "  () => module.provideAuth(gh<_i2.Dio>(instanceName: 'plain')),",
+          ');',
+          'gh.lazySingleton<_i1.AuthRemoteDataSource>(',
+          '  () => module.provideAuthSecond(gh<_i2.Dio>()),',
+          ');',
+        ];
+        final violations = validateNoDuplicateRegistrations(
+          packageName: 'feature_auth',
+          diModulePath: 'lib/src/di.module.dart',
+          lines: moduleLines,
+        );
+        expect(violations, hasLength(1));
+        expect(
+          violations.first,
+          contains('Duplicate registration for type "AuthRemoteDataSource"'),
+        );
+        expect(violations.first, isNot(contains('instanceName: "plain"')));
+      },
+    );
+
+    test(
       'false negative test: comment containing @LazySingleton does not fool AST',
       () {
         const codeWithComment = '''
@@ -425,32 +543,115 @@ List<String> validateNoDuplicateRegistrations({
   required List<String> lines,
 }) {
   final violations = <String>[];
-  final registeredTypes = <String, int>{};
-  final registrationRegex = RegExp(
-    r'gh\.(?:lazySingleton|factory|singleton)<([^>]+)>',
+  final source = lines.join('\n');
+  var parseResult = parseString(content: source, throwIfDiagnostics: false);
+  var lineOffset = 0;
+
+  if (parseResult.unit.declarations.whereType<ClassDeclaration>().isEmpty &&
+      source.trim().isNotEmpty) {
+    parseResult = parseString(
+      content: 'void _syntheticWrapper() {\n$source\n}',
+      throwIfDiagnostics: false,
+    );
+    lineOffset = -1;
+  }
+
+  final visitor = _GhRegistrationVisitor(
+    lineForOffset: (offset) =>
+        parseResult.lineInfo.getLocation(offset).lineNumber + lineOffset,
   );
+  parseResult.unit.accept(visitor);
 
-  for (var i = 0; i < lines.length; i++) {
-    final line = lines[i];
-    final match = registrationRegex.firstMatch(line);
-    if (match == null) continue;
-
-    var rawType = match.group(1)!;
-    if (rawType.contains('.')) {
-      rawType = rawType.split('.').last;
-    }
-
-    if (registeredTypes.containsKey(rawType)) {
+  final registeredKeys = <(String, String?), int>{};
+  for (final reg in visitor.registrations) {
+    final key = (reg.normalizedType, reg.instanceName);
+    final firstLine = registeredKeys[key];
+    if (firstLine != null) {
+      final qualifier = reg.instanceName != null
+          ? ' (instanceName: "${reg.instanceName}")'
+          : '';
       violations.add(
-        '$diModulePath:${i + 1} Duplicate registration for type "$rawType" in $packageName. '
-        'First registered at line ${registeredTypes[rawType]}.',
+        '$diModulePath:${reg.line} Duplicate registration for type '
+        '"${reg.normalizedType}"$qualifier in $packageName. '
+        'First registered at line $firstLine.',
       );
     } else {
-      registeredTypes[rawType] = i + 1;
+      registeredKeys[key] = reg.line;
     }
   }
 
   return violations;
+}
+
+class _GhRegistration {
+  const _GhRegistration({
+    required this.normalizedType,
+    required this.methodName,
+    required this.instanceName,
+    required this.line,
+  });
+
+  final String normalizedType;
+  final String methodName;
+  final String? instanceName;
+  final int line;
+}
+
+class _GhRegistrationVisitor extends RecursiveAstVisitor<void> {
+  _GhRegistrationVisitor({required this.lineForOffset});
+
+  static const _registrationMethods = {
+    'lazySingleton',
+    'factory',
+    'singleton',
+    'lazySingletonAsync',
+    'factoryAsync',
+    'singletonAsync',
+  };
+
+  final int Function(int offset) lineForOffset;
+  final List<_GhRegistration> registrations = [];
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final target = node.target;
+    final methodName = node.methodName.name;
+    final typeArgs = node.typeArguments?.arguments;
+
+    if (target is SimpleIdentifier &&
+        target.name == 'gh' &&
+        _registrationMethods.contains(methodName) &&
+        typeArgs != null &&
+        typeArgs.isNotEmpty) {
+      var rawType = typeArgs.first.toSource().trim();
+      if (rawType.contains('.')) {
+        rawType = rawType.split('.').last;
+      }
+
+      String? instanceName;
+      for (final arg in node.argumentList.arguments) {
+        if (arg is NamedExpression && arg.name.label.name == 'instanceName') {
+          final expr = arg.expression;
+          instanceName = expr is StringLiteral
+              ? expr.stringValue
+              : expr.toSource().trim();
+          break;
+        }
+      }
+
+      final line = lineForOffset(node.offset);
+      registrations.add(
+        _GhRegistration(
+          normalizedType: rawType,
+          methodName: methodName,
+          instanceName: instanceName,
+          line: line,
+        ),
+      );
+    }
+
+    super.visitMethodInvocation(node);
+  }
 }
 
 List<String> _extractAnnotatedClasses(String content) {

@@ -1,0 +1,6 @@
+item_number,item_name,main_qty,sub_qty,analytical_qty,sub_per_main,analytical_per_sub
+COF-001,قهوة عربية محمصة,2,5,10,12,24
+TEA-002,شاي أخضر فاخر,1,8,0,10,20
+SUG-003,سكر ناعم 1 كجم,3,2,5,6,12
+MIL-004,حليب طويل الأجل,4,0,6,12,1
+WAT-005,مياه معدنية 330 مل,5,3,12,4,6

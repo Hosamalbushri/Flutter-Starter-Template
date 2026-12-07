@@ -13,10 +13,11 @@ import 'session_termination_notifier.dart';
 /// token is dead and the tokens must be cleared).
 enum RefreshOutcome { refreshed, networkError, invalidSession }
 
-/// Single-flight refresh: concurrent callers share one in-flight POST so the
-/// server doesn't see a stampede during a 401 storm. Uses the unauthenticated
-/// (`plain`) Dio so the refresh call itself can't recurse through the auth
-/// interceptor.
+/// Single-flight refresh per account: concurrent callers for the same account
+/// share one in-flight POST so the server doesn't see a stampede during a 401
+/// storm, while independent accounts refresh independently without cross-talk.
+/// Uses the unauthenticated (`plain`) Dio so the refresh call itself can't
+/// recurse through the auth interceptor.
 @lazySingleton
 class TokenRefresher {
   TokenRefresher(
@@ -25,18 +26,28 @@ class TokenRefresher {
     this._sessionTermination,
   );
 
+  static const _legacyKey = '__legacy__';
+
   final AuthTokenStore _tokens;
   final Dio _dio;
   final SessionTerminationNotifier _sessionTermination;
-  Future<RefreshOutcome>? _inflight;
+  final Map<String, Future<RefreshOutcome>> _inflight = {};
 
-  Future<RefreshOutcome> refresh() =>
-      _inflight ??= _run()..whenComplete(() => _inflight = null);
+  Future<RefreshOutcome> refresh() => refreshFor(_tokens.activeAccountId);
 
-  Future<RefreshOutcome> _run() async {
-    final token = _tokens.refreshToken;
+  Future<RefreshOutcome> refreshFor(String? accountId) {
+    final key = accountId ?? _legacyKey;
+    return _inflight[key] ??= _runFor(
+      accountId,
+    )..whenComplete(() => _inflight.remove(key));
+  }
+
+  Future<RefreshOutcome> _runFor(String? accountId) async {
+    final token = accountId != null
+        ? _tokens.refreshTokenFor(accountId)
+        : _tokens.refreshToken;
     if (token == null) {
-      _sessionTermination.notifyTerminated();
+      _sessionTermination.notifyTerminated(accountId: accountId);
       return RefreshOutcome.invalidSession;
     }
     try {
@@ -57,18 +68,33 @@ class TokenRefresher {
         access = a;
         refresh = r;
       } on Object {
-        await _tokens.clearTokens();
-        _sessionTermination.notifyTerminated();
+        await _clearTokensFor(accountId);
+        _sessionTermination.notifyTerminated(accountId: accountId);
         return RefreshOutcome.invalidSession;
       }
-      await _tokens.updateTokens(accessToken: access, refreshToken: refresh);
-      _sessionTermination.reset();
+
+      // If the account was explicitly signed out/removed while the refresh
+      // request was in flight, do not resurrect its tokens.
+      if (accountId != null && _tokens.refreshTokenFor(accountId) == null) {
+        return RefreshOutcome.invalidSession;
+      }
+
+      if (accountId != null) {
+        await _tokens.saveAccountTokens(
+          accountId: accountId,
+          accessToken: access,
+          refreshToken: refresh,
+        );
+      } else {
+        await _tokens.updateTokens(accessToken: access, refreshToken: refresh);
+      }
+      _sessionTermination.reset(accountId: accountId);
       return RefreshOutcome.refreshed;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status == 401 || status == 403) {
-        await _tokens.clearTokens();
-        _sessionTermination.notifyTerminated();
+        await _clearTokensFor(accountId);
+        _sessionTermination.notifyTerminated(accountId: accountId);
         return RefreshOutcome.invalidSession;
       }
       return RefreshOutcome.networkError;
@@ -79,5 +105,12 @@ class TokenRefresher {
       // transient so the session is kept and the next trigger retries.
       return RefreshOutcome.networkError;
     }
+  }
+
+  Future<void> _clearTokensFor(String? accountId) {
+    if (accountId != null) {
+      return _tokens.clearAccountTokens(accountId);
+    }
+    return _tokens.clearTokens();
   }
 }

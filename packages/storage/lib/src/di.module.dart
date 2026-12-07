@@ -10,6 +10,7 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 import 'package:storage/src/app_lock_store.dart' as _i32;
 import 'package:storage/src/auth_token_store.dart' as _i121;
+import 'package:storage/src/installation_id_store.dart' as _i451;
 import 'package:storage/src/keychain_reset_on_reinstall.dart' as _i1049;
 import 'package:storage/src/secure_storage_module.dart' as _i837;
 import 'package:storage/src/shared_preferences_module.dart' as _i684;
@@ -26,6 +27,9 @@ class StoragePackageModule extends _i526.MicroPackageModule {
     );
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => secureStorageModule.provideSecureStorage(),
+    );
+    gh.lazySingleton<_i451.InstallationIdStore>(
+      () => _i451.SecureInstallationIdStore(gh<_i558.FlutterSecureStorage>()),
     );
     gh.lazySingleton<_i32.AppLockStore>(
       () => _i32.SecureAppLockStore.fromDi(gh<_i558.FlutterSecureStorage>()),

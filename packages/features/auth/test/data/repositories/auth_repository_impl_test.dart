@@ -28,12 +28,14 @@ class FakeAuthUser extends Fake implements AuthUser {}
 
 void main() {
   late MockAuthRemoteDataSource mockRemote;
+  late MockAuthRemoteDataSource mockPlainRemote;
   late MockAuthLocalDataSource mockLocal;
   late MockTokenRefresher mockRefresher;
   late SessionTerminationNotifier sessionTermination;
   late AuthRepositoryImpl repository;
 
   const testUser = AuthUser(id: 'user-1', username: 'alice');
+  const testUser2 = AuthUser(id: 'user-2', username: 'bob');
   const testSignInResponse = SignInResponse(
     user: AuthUserDto(id: 'user-1', username: 'alice'),
     accessToken: 'access',
@@ -50,6 +52,7 @@ void main() {
 
   setUp(() {
     mockRemote = MockAuthRemoteDataSource();
+    mockPlainRemote = MockAuthRemoteDataSource();
     mockLocal = MockAuthLocalDataSource();
     mockRefresher = MockTokenRefresher();
     sessionTermination = SessionTerminationNotifier();
@@ -58,14 +61,15 @@ void main() {
       mockLocal,
       mockRefresher,
       sessionTermination,
+      mockPlainRemote,
     );
   });
 
   group('signIn', () {
     test('returns Ok with user and persists session on success', () async {
-      sessionTermination.notifyTerminated();
+      sessionTermination.notifyTerminated(accountId: 'user-1');
       when(
-        () => mockRemote.signIn(any()),
+        () => mockPlainRemote.signIn(any()),
       ).thenAnswer((_) async => testSignInResponse);
       when(
         () => mockLocal.setSession(
@@ -96,7 +100,7 @@ void main() {
     });
 
     test('returns InvalidCredentialsFailure on 401 DioException', () async {
-      when(() => mockRemote.signIn(any())).thenThrow(
+      when(() => mockPlainRemote.signIn(any())).thenThrow(
         DioException(
           requestOptions: RequestOptions(path: '/api/auth/sign-in'),
           response: Response(
@@ -119,7 +123,7 @@ void main() {
     });
 
     test('returns UnknownFailure on non-401 DioException', () async {
-      when(() => mockRemote.signIn(any())).thenThrow(
+      when(() => mockPlainRemote.signIn(any())).thenThrow(
         DioException(
           requestOptions: RequestOptions(path: '/api/auth/sign-in'),
           message: 'Network error',
@@ -138,7 +142,7 @@ void main() {
     });
 
     test('returns default message when DioException has no message', () async {
-      when(() => mockRemote.signIn(any())).thenThrow(
+      when(() => mockPlainRemote.signIn(any())).thenThrow(
         DioException(requestOptions: RequestOptions(path: '/api/auth/sign-in')),
       );
 
@@ -157,7 +161,7 @@ void main() {
         'response body', () async {
       // A malformed 200 body makes retrofit throw a (non-Dio) parse error; it
       // must be mapped to a Result, not allowed to escape into AuthBloc.
-      when(() => mockRemote.signIn(any())).thenThrow(TypeError());
+      when(() => mockPlainRemote.signIn(any())).thenThrow(TypeError());
 
       final result = await repository.signIn(
         username: 'alice',
@@ -179,7 +183,7 @@ void main() {
   group('register', () {
     test('returns UnknownFailure and does not persist on a malformed '
         'response body', () async {
-      when(() => mockRemote.register(any())).thenThrow(TypeError());
+      when(() => mockPlainRemote.register(any())).thenThrow(TypeError());
 
       final result = await repository.register(
         username: 'alice',
@@ -199,11 +203,21 @@ void main() {
   });
 
   group('signOut', () {
+    setUp(() {
+      when(() => mockLocal.currentUser).thenReturn(null);
+      when(() => mockLocal.accessToken).thenReturn(null);
+    });
+
     test(
       'clears local session and returns Ok when server call succeeds',
       () async {
         when(() => mockLocal.refreshToken).thenReturn('refresh');
-        when(() => mockRemote.signOut(any())).thenAnswer((_) async {});
+        when(
+          () => mockPlainRemote.signOut(
+            any(),
+            authorization: any(named: 'authorization'),
+          ),
+        ).thenAnswer((_) async {});
         when(() => mockLocal.clearSession()).thenAnswer((_) async {});
 
         final result = await repository.signOut();
@@ -217,7 +231,12 @@ void main() {
       'still clears local session when server call fails (best-effort)',
       () async {
         when(() => mockLocal.refreshToken).thenReturn('refresh');
-        when(() => mockRemote.signOut(any())).thenThrow(
+        when(
+          () => mockPlainRemote.signOut(
+            any(),
+            authorization: any(named: 'authorization'),
+          ),
+        ).thenThrow(
           DioException(
             requestOptions: RequestOptions(path: '/api/auth/sign-out'),
           ),
@@ -238,7 +257,12 @@ void main() {
       final result = await repository.signOut();
 
       expect(result, isA<Ok<void>>());
-      verifyNever(() => mockRemote.signOut(any()));
+      verifyNever(
+        () => mockPlainRemote.signOut(
+          any(),
+          authorization: any(named: 'authorization'),
+        ),
+      );
       verify(() => mockLocal.clearSession()).called(1);
     });
   });
@@ -273,6 +297,8 @@ void main() {
   group('restoreSession', () {
     setUp(() {
       when(() => mockLocal.load()).thenAnswer((_) async {});
+      when(() => mockLocal.refreshTokenFor(any())).thenReturn(null);
+      when(() => mockLocal.accessTokenFor(any())).thenReturn(null);
     });
 
     test('returns NoSessionFailure when no user persisted', () async {
@@ -289,6 +315,10 @@ void main() {
     test('returns NoSessionFailure when no refresh token', () async {
       when(() => mockLocal.currentUser).thenReturn(testUser);
       when(() => mockLocal.refreshToken).thenReturn(null);
+      when(
+        () => mockLocal.removeAccount('user-1'),
+      ).thenAnswer((_) async => null);
+      when(() => mockLocal.removeAccount('user-1')).thenAnswer((_) async => null);
 
       final result = await repository.restoreSession();
 
@@ -297,13 +327,16 @@ void main() {
     });
 
     test(
-      'returns NoSessionFailure and clears the orphaned user on invalidSession',
+      'returns NoSessionFailure and removes only the expired user when no '
+      'fallback account exists',
       () async {
         when(() => mockLocal.currentUser).thenReturn(testUser);
-        when(() => mockLocal.refreshToken).thenReturn('refresh');
-        when(() => mockLocal.clearSession()).thenAnswer((_) async {});
+        when(() => mockLocal.refreshTokenFor('user-1')).thenReturn('refresh');
         when(
-          () => mockRefresher.refresh(),
+          () => mockLocal.removeAccount('user-1'),
+        ).thenAnswer((_) async => null);
+        when(
+          () => mockRefresher.refreshFor('user-1'),
         ).thenAnswer((_) async => RefreshOutcome.invalidSession);
 
         final result = await repository.restoreSession();
@@ -312,9 +345,35 @@ void main() {
         final err = result as Err<AuthUser>;
         expect(err.failure, isA<NoSessionFailure>());
         expect(err.failure.message, 'Session expired.');
-        // The refresher already cleared the tokens; the repository drops the
-        // now-orphaned persisted user so storage keeps no userless session.
-        verify(() => mockLocal.clearSession()).called(1);
+        verify(() => mockLocal.removeAccount('user-1')).called(1);
+        verifyNever(() => mockLocal.clearSession());
+      },
+    );
+
+    test(
+      'expiration of active account falls back to and restores next saved '
+      'account',
+      () async {
+        when(() => mockLocal.currentUser).thenReturn(testUser);
+        when(() => mockLocal.refreshTokenFor('user-1')).thenReturn('r1');
+        when(() => mockLocal.refreshTokenFor('user-2')).thenReturn('r2');
+        when(
+          () => mockRefresher.refreshFor('user-1'),
+        ).thenAnswer((_) async => RefreshOutcome.invalidSession);
+        when(
+          () => mockLocal.removeAccount('user-1'),
+        ).thenAnswer((_) async => testUser2);
+        when(
+          () => mockRefresher.refreshFor('user-2'),
+        ).thenAnswer((_) async => RefreshOutcome.refreshed);
+
+        final result = await repository.restoreSession();
+
+        expect(result, isA<Ok<AuthUser>>());
+        expect((result as Ok<AuthUser>).value, testUser2);
+        verify(() => mockLocal.removeAccount('user-1')).called(1);
+        verifyNever(() => mockLocal.removeAccount('user-2'));
+        verifyNever(() => mockLocal.clearSession());
       },
     );
 
@@ -322,9 +381,9 @@ void main() {
       'restores optimistically (Ok) when refresh hits a network error',
       () async {
         when(() => mockLocal.currentUser).thenReturn(testUser);
-        when(() => mockLocal.refreshToken).thenReturn('refresh');
+        when(() => mockLocal.refreshTokenFor('user-1')).thenReturn('refresh');
         when(
-          () => mockRefresher.refresh(),
+          () => mockRefresher.refreshFor('user-1'),
         ).thenAnswer((_) async => RefreshOutcome.networkError);
 
         final result = await repository.restoreSession();
@@ -333,14 +392,15 @@ void main() {
         expect(result, isA<Ok<AuthUser>>());
         expect((result as Ok<AuthUser>).value.id, 'user-1');
         verifyNever(() => mockLocal.clearSession());
+        verifyNever(() => mockLocal.removeAccount(any()));
       },
     );
 
     test('returns Ok with user on successful session restore', () async {
       when(() => mockLocal.currentUser).thenReturn(testUser);
-      when(() => mockLocal.refreshToken).thenReturn('refresh');
+      when(() => mockLocal.refreshTokenFor('user-1')).thenReturn('refresh');
       when(
-        () => mockRefresher.refresh(),
+        () => mockRefresher.refreshFor('user-1'),
       ).thenAnswer((_) async => RefreshOutcome.refreshed);
 
       final result = await repository.restoreSession();
@@ -349,6 +409,78 @@ void main() {
       final ok = result as Ok<AuthUser>;
       expect(ok.value.id, 'user-1');
       expect(ok.value.username, 'alice');
+    });
+  });
+
+  group('multi-account client isolation & removal', () {
+    test('signIn uses plain client so previous Authorization header is never '
+        'inherited', () async {
+      when(
+        () => mockPlainRemote.signIn(any()),
+      ).thenAnswer((_) async => testSignInResponse);
+      when(
+        () => mockLocal.setSession(
+          user: any(named: 'user'),
+          accessToken: any(named: 'accessToken'),
+          refreshToken: any(named: 'refreshToken'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await repository.signIn(username: 'alice', password: 'pass');
+
+      verify(() => mockPlainRemote.signIn(any())).called(1);
+      verifyNever(() => mockRemote.signIn(any()));
+    });
+
+    test('signOutAccount sends credentials of the account being logged out '
+        'even when another account is active', () async {
+      when(() => mockLocal.load()).thenAnswer((_) async {});
+      when(() => mockLocal.currentUser).thenReturn(testUser);
+      when(() => mockLocal.refreshTokenFor('user-2')).thenReturn('r-bob');
+      when(() => mockLocal.accessTokenFor('user-2')).thenReturn('a-bob');
+      when(
+        () => mockPlainRemote.signOut(
+          any(),
+          authorization: any(named: 'authorization'),
+        ),
+      ).thenAnswer((_) async {});
+      when(
+        () => mockLocal.removeAccount('user-2'),
+      ).thenAnswer((_) async => testUser);
+
+      final result = await repository.signOutAccount('user-2');
+
+      expect(result, isA<Ok<AuthUser?>>());
+      expect((result as Ok<AuthUser?>).value, testUser);
+      verify(
+        () => mockPlainRemote.signOut(
+          any(
+            that: isA<RefreshTokenRequest>().having(
+              (r) => r.refreshToken,
+              'refreshToken',
+              'r-bob',
+            ),
+          ),
+          authorization: 'Bearer a-bob',
+        ),
+      ).called(1);
+      verifyNever(() => mockRemote.signOut(any()));
+      verify(() => mockLocal.removeAccount('user-2')).called(1);
+    });
+
+    test('expireAccountSession removes only the expired account and preserves '
+        'others', () async {
+      when(() => mockLocal.load()).thenAnswer((_) async {});
+      when(
+        () => mockLocal.removeAccount('user-1'),
+      ).thenAnswer((_) async => testUser2);
+
+      final result = await repository.expireAccountSession('user-1');
+
+      expect(result, isA<Ok<AuthUser?>>());
+      expect((result as Ok<AuthUser?>).value, testUser2);
+      verify(() => mockLocal.removeAccount('user-1')).called(1);
+      verifyNever(() => mockLocal.clearSession());
     });
   });
 

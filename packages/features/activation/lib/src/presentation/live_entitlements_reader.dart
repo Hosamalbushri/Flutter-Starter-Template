@@ -27,6 +27,7 @@ class LiveEntitlementsReader extends ChangeNotifier
   EntitlementsSnapshot _snapshot = EntitlementsSnapshot.freeDefaults();
   final Map<String, int> _localUsageOverrides = {};
   String? _activeUserId;
+  int _refreshGeneration = 0;
 
   bool get _isExpired {
     final exp = _snapshot.expiresAt;
@@ -49,6 +50,7 @@ class LiveEntitlementsReader extends ChangeNotifier
 
   /// Resets to free defaults when no user is signed in.
   void resetToFree() {
+    _refreshGeneration++;
     _snapshot = EntitlementsSnapshot.freeDefaults();
     _activeUserId = null;
     _localUsageOverrides.clear();
@@ -124,7 +126,26 @@ class LiveEntitlementsReader extends ChangeNotifier
   @override
   Future<void> refresh() async {
     final userId = _tokenStore.activeAccountId ?? 'guest';
+    final generation = ++_refreshGeneration;
+    if (_activeUserId != null && _activeUserId != userId) {
+      // Invalidate the previous account's in-memory snapshot and usage
+      // overrides synchronously before awaiting I/O so an offline switch or
+      // failed refresh can never leak the previous account's capabilities.
+      _snapshot = EntitlementsSnapshot.freeDefaults();
+      _localUsageOverrides.clear();
+      _activeUserId = userId;
+      notifyListeners();
+    } else {
+      _activeUserId = userId;
+    }
+
     final result = await _getEntitlements(userId);
+    // Discard stale responses if another refresh started or the active account
+    // changed while the request was in flight.
+    final currentUserId = _tokenStore.activeAccountId ?? 'guest';
+    if (generation != _refreshGeneration || currentUserId != userId) {
+      return;
+    }
     if (result case Ok<EntitlementsSnapshot>(:final value)) {
       updateSnapshot(value, userId: userId);
     }

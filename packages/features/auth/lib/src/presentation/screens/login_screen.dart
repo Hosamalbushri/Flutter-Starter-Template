@@ -25,9 +25,30 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  AuthBloc? _authBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    final bloc = context.read<AuthBloc>();
+    _authBloc = bloc;
+    if (bloc.state is AuthFailure) {
+      bloc.add(const AuthErrorCleared());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _authBloc = context.read<AuthBloc>();
+  }
 
   @override
   void dispose() {
+    final bloc = _authBloc;
+    if (bloc != null && bloc.state is AuthFailure) {
+      bloc.add(const AuthErrorCleared());
+    }
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();

@@ -19,6 +19,8 @@ abstract interface class AuthLocalDataSource {
   List<AuthUser> get accounts;
   String? get accessToken;
   String? get refreshToken;
+  String? accessTokenFor(String accountId);
+  String? refreshTokenFor(String accountId);
 
   Future<void> load();
   Future<void> setSession({
@@ -60,6 +62,13 @@ class SecureStorageAuthDataSource implements AuthLocalDataSource {
 
   @override
   String? get refreshToken => _tokens.refreshToken;
+
+  @override
+  String? accessTokenFor(String accountId) => _tokens.accessTokenFor(accountId);
+
+  @override
+  String? refreshTokenFor(String accountId) =>
+      _tokens.refreshTokenFor(accountId);
 
   @override
   Future<void> load() async {

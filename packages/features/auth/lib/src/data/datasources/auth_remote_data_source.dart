@@ -23,7 +23,10 @@ abstract class AuthRemoteDataSource {
   Future<SignInResponse> signIn(@Body() SignInRequest body);
 
   @POST('/api/auth/sign-out')
-  Future<void> signOut(@Body() RefreshTokenRequest body);
+  Future<void> signOut(
+    @Body() RefreshTokenRequest body, {
+    @Header('Authorization') String? authorization,
+  });
 
   @DELETE('/api/auth/account')
   Future<void> deleteAccount();

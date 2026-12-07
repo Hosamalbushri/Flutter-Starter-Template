@@ -6,24 +6,40 @@ import 'package:injectable/injectable.dart';
 ///
 /// The notifier deliberately lives in the network package: token refresh can
 /// report expiration without depending on the authentication feature. A
-/// termination generation is emitted at most once until [reset] is called by
-/// a successful refresh or sign-in.
+/// termination generation is emitted at most once per account until [reset] is
+/// called by a successful refresh or sign-in.
 @lazySingleton
 class SessionTerminationNotifier {
   final StreamController<void> _controller = StreamController<void>.broadcast(
     sync: true,
   );
-  bool _terminated = false;
+  final StreamController<String?> _accountController =
+      StreamController<String?>.broadcast(sync: true);
+  final Set<String?> _terminatedAccounts = <String?>{};
 
   Stream<void> get terminations => _controller.stream;
 
-  bool get isTerminated => _terminated;
+  /// Emits the `accountId` (or `null` for legacy un-scoped sessions) whose
+  /// session was rejected by the server.
+  Stream<String?> get accountTerminations => _accountController.stream;
 
-  void notifyTerminated() {
-    if (_terminated) return;
-    _terminated = true;
+  bool get isTerminated => _terminatedAccounts.isNotEmpty;
+
+  bool isAccountTerminated(String? accountId) =>
+      _terminatedAccounts.contains(accountId);
+
+  void notifyTerminated({String? accountId}) {
+    if (_terminatedAccounts.contains(accountId)) return;
+    _terminatedAccounts.add(accountId);
+    _accountController.add(accountId);
     _controller.add(null);
   }
 
-  void reset() => _terminated = false;
+  void reset({String? accountId}) {
+    if (accountId == null) {
+      _terminatedAccounts.clear();
+    } else {
+      _terminatedAccounts.remove(accountId);
+    }
+  }
 }

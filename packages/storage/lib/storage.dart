@@ -4,4 +4,5 @@ export 'package:shared_preferences/shared_preferences.dart';
 export 'src/app_lock_store.dart';
 export 'src/auth_token_store.dart';
 export 'src/di.module.dart' show StoragePackageModule;
+export 'src/installation_id_store.dart';
 export 'src/keychain_reset_on_reinstall.dart';

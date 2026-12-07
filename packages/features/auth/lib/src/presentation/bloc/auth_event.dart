@@ -8,8 +8,31 @@ final class AuthSessionRestoreRequested extends AuthEvent {
   const AuthSessionRestoreRequested();
 }
 
+@immutable
 final class AuthSessionCleared extends AuthEvent {
-  const AuthSessionCleared();
+  const AuthSessionCleared({this.accountId});
+
+  final String? accountId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AuthSessionCleared && other.accountId == accountId;
+
+  @override
+  int get hashCode => accountId.hashCode;
+}
+
+@immutable
+final class AuthErrorCleared extends AuthEvent {
+  const AuthErrorCleared();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AuthErrorCleared;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
 }
 
 final class AuthSignInRequested extends AuthEvent {

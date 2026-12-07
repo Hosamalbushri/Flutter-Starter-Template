@@ -15,8 +15,14 @@ import 'bloc/auth_state.dart';
 /// is still settling ([SessionStatus.unknown]).
 SessionStatus sessionStatusFor(AuthState state) => switch (state) {
   AuthAuthenticated() || AuthSigningOut() => SessionStatus.authenticated,
-  AuthInitial() || AuthFailure() => SessionStatus.unauthenticated,
-  AuthRestoring() || AuthSubmitting() => SessionStatus.unknown,
+  AuthSubmitting(:final activeUser) =>
+    activeUser != null ? SessionStatus.authenticated : SessionStatus.unknown,
+  AuthFailure(:final activeUser) =>
+    activeUser != null
+        ? SessionStatus.authenticated
+        : SessionStatus.unauthenticated,
+  AuthInitial() => SessionStatus.unauthenticated,
+  AuthRestoring() => SessionStatus.unknown,
 };
 
 /// Adapts [AuthBloc] to the app-wide [Session] contract.
@@ -27,19 +33,23 @@ SessionStatus sessionStatusFor(AuthState state) => switch (state) {
 class AuthSession extends ChangeNotifier implements Session {
   AuthSession(this._bloc, this._sessionTermination) {
     _subscription = _bloc.stream.listen((_) => notifyListeners());
-    _terminationSubscription = _sessionTermination.terminations.listen((_) {
-      _bloc.add(const AuthSessionCleared());
+    _terminationSubscription = _sessionTermination.accountTerminations.listen((
+      accountId,
+    ) {
+      _bloc.add(AuthSessionCleared(accountId: accountId));
     });
   }
 
   final AuthBloc _bloc;
   final SessionTerminationNotifier _sessionTermination;
   late final StreamSubscription<AuthState> _subscription;
-  late final StreamSubscription<void> _terminationSubscription;
+  late final StreamSubscription<String?> _terminationSubscription;
 
   @override
   AuthUser? get currentUser => switch (_bloc.state) {
     AuthAuthenticated(:final user) || AuthSigningOut(:final user) => user,
+    AuthSubmitting(:final activeUser) ||
+    AuthFailure(:final activeUser) => activeUser,
     _ => null,
   };
 

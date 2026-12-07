@@ -191,4 +191,191 @@ void main() {
       expect(await refresher.refresh(), RefreshOutcome.networkError);
     },
   );
+
+  group('multi-account isolation', () {
+    test(
+      'concurrent refreshFor different accounts issues independent POSTs and '
+      'rotates tokens per account',
+      () async {
+        when(() => tokens.refreshTokenFor('a')).thenReturn('r-a-old');
+        when(() => tokens.refreshTokenFor('b')).thenReturn('r-b-old');
+        when(
+          () => tokens.saveAccountTokens(
+            accountId: any(named: 'accountId'),
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        ).thenAnswer((_) async {});
+
+        final completerA = Completer<Response<Map<String, dynamic>>>();
+        final completerB = Completer<Response<Map<String, dynamic>>>();
+        when(
+          () => dio.post<Map<String, dynamic>>(
+            any(),
+            data: {'refresh_token': 'r-a-old'},
+          ),
+        ).thenAnswer((_) => completerA.future);
+        when(
+          () => dio.post<Map<String, dynamic>>(
+            any(),
+            data: {'refresh_token': 'r-b-old'},
+          ),
+        ).thenAnswer((_) => completerB.future);
+
+        final fA = refresher.refreshFor('a');
+        final fB = refresher.refreshFor('b');
+        expect(fA, isNot(same(fB)));
+
+        completerB.complete(
+          okResponse({'access_token': 'a-b-new', 'refresh_token': 'r-b-new'}),
+        );
+        completerA.complete(
+          okResponse({'access_token': 'a-a-new', 'refresh_token': 'r-a-new'}),
+        );
+
+        expect(await fA, RefreshOutcome.refreshed);
+        expect(await fB, RefreshOutcome.refreshed);
+
+        verify(
+          () => tokens.saveAccountTokens(
+            accountId: 'a',
+            accessToken: 'a-a-new',
+            refreshToken: 'r-a-new',
+          ),
+        ).called(1);
+        verify(
+          () => tokens.saveAccountTokens(
+            accountId: 'b',
+            accessToken: 'a-b-new',
+            refreshToken: 'r-b-new',
+          ),
+        ).called(1);
+      },
+    );
+
+    test(
+      'late refresh response after switching active account writes to the '
+      'originating account, not the new active account',
+      () async {
+        when(() => tokens.activeAccountId).thenReturn('a');
+        when(() => tokens.refreshTokenFor('a')).thenReturn('r-a-old');
+        when(
+          () => tokens.saveAccountTokens(
+            accountId: any(named: 'accountId'),
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        ).thenAnswer((_) async {});
+
+        final completer = Completer<Response<Map<String, dynamic>>>();
+        when(
+          () => dio.post<Map<String, dynamic>>(any(), data: any(named: 'data')),
+        ).thenAnswer((_) => completer.future);
+
+        final future = refresher.refreshFor('a');
+
+        // User switches to account B while A's refresh is still in flight.
+        when(() => tokens.activeAccountId).thenReturn('b');
+
+        completer.complete(
+          okResponse({'access_token': 'a-a-new', 'refresh_token': 'r-a-new'}),
+        );
+        expect(await future, RefreshOutcome.refreshed);
+
+        verify(
+          () => tokens.saveAccountTokens(
+            accountId: 'a',
+            accessToken: 'a-a-new',
+            refreshToken: 'r-a-new',
+          ),
+        ).called(1);
+        verifyNever(
+          () => tokens.saveAccountTokens(
+            accountId: 'b',
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        );
+        verifyNever(
+          () => tokens.updateTokens(
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        );
+      },
+    );
+
+    test(
+      'failed refresh for account A after switching to B clears only A and '
+      'notifies termination for A only',
+      () async {
+        when(() => tokens.activeAccountId).thenReturn('a');
+        when(() => tokens.refreshTokenFor('a')).thenReturn('r-a-old');
+        when(() => tokens.clearAccountTokens('a')).thenAnswer((_) async {});
+
+        final completer = Completer<Response<Map<String, dynamic>>>();
+        when(
+          () => dio.post<Map<String, dynamic>>(any(), data: any(named: 'data')),
+        ).thenAnswer((_) => completer.future);
+
+        final terminated = <String?>[];
+        final sub = sessionTermination.accountTerminations.listen(
+          terminated.add,
+        );
+        addTearDown(sub.cancel);
+
+        final future = refresher.refreshFor('a');
+
+        // Switch to B before A's refresh fails with 401.
+        when(() => tokens.activeAccountId).thenReturn('b');
+        completer.completeError(
+          DioException(
+            requestOptions: RequestOptions(path: '/api/auth/refresh'),
+            type: DioExceptionType.badResponse,
+            response: Response<dynamic>(
+              requestOptions: RequestOptions(path: '/api/auth/refresh'),
+              statusCode: 401,
+            ),
+          ),
+        );
+
+        expect(await future, RefreshOutcome.invalidSession);
+        verify(() => tokens.clearAccountTokens('a')).called(1);
+        verifyNever(() => tokens.clearAccountTokens('b'));
+        verifyNever(() => tokens.clearTokens());
+        expect(terminated, ['a']);
+        expect(sessionTermination.isAccountTerminated('a'), isTrue);
+        expect(sessionTermination.isAccountTerminated('b'), isFalse);
+      },
+    );
+
+    test(
+      'does not resurrect tokens if account was removed while refresh was in '
+      'flight',
+      () async {
+        when(() => tokens.refreshTokenFor('a')).thenReturn('r-a-old');
+        final completer = Completer<Response<Map<String, dynamic>>>();
+        when(
+          () => dio.post<Map<String, dynamic>>(any(), data: any(named: 'data')),
+        ).thenAnswer((_) => completer.future);
+
+        final future = refresher.refreshFor('a');
+
+        // Account A is signed out while refresh is in flight.
+        when(() => tokens.refreshTokenFor('a')).thenReturn(null);
+        completer.complete(
+          okResponse({'access_token': 'a-a-new', 'refresh_token': 'r-a-new'}),
+        );
+
+        expect(await future, RefreshOutcome.invalidSession);
+        verifyNever(
+          () => tokens.saveAccountTokens(
+            accountId: any(named: 'accountId'),
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        );
+      },
+    );
+  });
 }
