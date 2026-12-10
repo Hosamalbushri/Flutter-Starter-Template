@@ -2351,4 +2351,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stockCountDeleteSessionConfirm =>
       'Delete this stock count session and all its items?';
+
+  @override
+  String get stockCountQuickMode => 'Quick Count';
+
+  @override
+  String get stockCountLastScanned => 'Last Counted';
+
+  @override
+  String get stockCountTapToCountHint => 'Tap +1 · Long-press to edit';
+
+  @override
+  String get stockCountMergeSessions => 'Merge Sessions';
+
+  @override
+  String get stockCountCompareSessions => 'Compare (A vs B)';
+
+  @override
+  String get stockCountSelectTwoSessions =>
+      'Select 2 sessions to compare or 2+ to merge';
+
+  @override
+  String get stockCountMergeTitleHint => 'Merged session title';
+
+  @override
+  String stockCountMergedSuccess(int count, int overlap) {
+    return 'Merged $count sessions ($overlap shared items)';
+  }
+
+  @override
+  String get stockCountComparisonTitle => 'Count Comparison';
+
+  @override
+  String get stockCountCounterA => 'Counter A';
+
+  @override
+  String get stockCountCounterB => 'Counter B';
+
+  @override
+  String get stockCountConflictsOnly => 'Conflicts';
+
+  @override
+  String get stockCountOnlyInOne => 'Single Side';
+
+  @override
+  String get stockCountDiffLabel => 'Diff';
 }

@@ -2395,4 +2395,49 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get stockCountDeleteSessionConfirm =>
       'هل تريد حذف جلسة الجرد وجميع أصنافها؟';
+
+  @override
+  String get stockCountQuickMode => 'الجرد السريع';
+
+  @override
+  String get stockCountLastScanned => 'آخر صنف';
+
+  @override
+  String get stockCountTapToCountHint => 'اضغط للعدّ +1 · مطوّلاً للتعديل';
+
+  @override
+  String get stockCountMergeSessions => 'دمج الجلسات';
+
+  @override
+  String get stockCountCompareSessions => 'مقارنة (A vs B)';
+
+  @override
+  String get stockCountSelectTwoSessions =>
+      'اختر جلستين للمقارنة أو جلستين فأكثر للدمج';
+
+  @override
+  String get stockCountMergeTitleHint => 'عنوان الجلسة المدمجة';
+
+  @override
+  String stockCountMergedSuccess(int count, int overlap) {
+    return 'تم دمج $count جلسات ($overlap صنف مشترك)';
+  }
+
+  @override
+  String get stockCountComparisonTitle => 'مقارنة الجرد';
+
+  @override
+  String get stockCountCounterA => 'الجارد 1';
+
+  @override
+  String get stockCountCounterB => 'الجارد 2';
+
+  @override
+  String get stockCountConflictsOnly => 'الاختلافات';
+
+  @override
+  String get stockCountOnlyInOne => 'أحادي';
+
+  @override
+  String get stockCountDiffLabel => 'الفارق';
 }

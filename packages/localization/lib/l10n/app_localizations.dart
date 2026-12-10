@@ -4321,6 +4321,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this stock count session and all its items?'**
   String get stockCountDeleteSessionConfirm;
+
+  /// No description provided for @stockCountQuickMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Count'**
+  String get stockCountQuickMode;
+
+  /// No description provided for @stockCountLastScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Counted'**
+  String get stockCountLastScanned;
+
+  /// No description provided for @stockCountTapToCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap +1 · Long-press to edit'**
+  String get stockCountTapToCountHint;
+
+  /// No description provided for @stockCountMergeSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge Sessions'**
+  String get stockCountMergeSessions;
+
+  /// No description provided for @stockCountCompareSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare (A vs B)'**
+  String get stockCountCompareSessions;
+
+  /// No description provided for @stockCountSelectTwoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Select 2 sessions to compare or 2+ to merge'**
+  String get stockCountSelectTwoSessions;
+
+  /// No description provided for @stockCountMergeTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged session title'**
+  String get stockCountMergeTitleHint;
+
+  /// No description provided for @stockCountMergedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {count} sessions ({overlap} shared items)'**
+  String stockCountMergedSuccess(int count, int overlap);
+
+  /// No description provided for @stockCountComparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count Comparison'**
+  String get stockCountComparisonTitle;
+
+  /// No description provided for @stockCountCounterA.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter A'**
+  String get stockCountCounterA;
+
+  /// No description provided for @stockCountCounterB.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter B'**
+  String get stockCountCounterB;
+
+  /// No description provided for @stockCountConflictsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts'**
+  String get stockCountConflictsOnly;
+
+  /// No description provided for @stockCountOnlyInOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Side'**
+  String get stockCountOnlyInOne;
+
+  /// No description provided for @stockCountDiffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Diff'**
+  String get stockCountDiffLabel;
 }
 
 class _AppLocalizationsDelegate

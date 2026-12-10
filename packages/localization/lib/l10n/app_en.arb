@@ -1164,5 +1164,29 @@
   "stockCountProgressLabel": "Progress",
   "stockCountActiveSessions": "Active",
   "stockCountCompletedSessions": "Completed",
-  "stockCountDeleteSessionConfirm": "Delete this stock count session and all its items?"
+  "stockCountDeleteSessionConfirm": "Delete this stock count session and all its items?",
+  "stockCountQuickMode": "Quick Count",
+  "stockCountLastScanned": "Last Counted",
+  "stockCountTapToCountHint": "Tap +1 · Long-press to edit",
+  "stockCountMergeSessions": "Merge Sessions",
+  "stockCountCompareSessions": "Compare (A vs B)",
+  "stockCountSelectTwoSessions": "Select 2 sessions to compare or 2+ to merge",
+  "stockCountMergeTitleHint": "Merged session title",
+  "stockCountMergedSuccess": "Merged {count} sessions ({overlap} shared items)",
+  "@stockCountMergedSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "overlap": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountComparisonTitle": "Count Comparison",
+  "stockCountCounterA": "Counter A",
+  "stockCountCounterB": "Counter B",
+  "stockCountConflictsOnly": "Conflicts",
+  "stockCountOnlyInOne": "Single Side",
+  "stockCountDiffLabel": "Diff"
 }

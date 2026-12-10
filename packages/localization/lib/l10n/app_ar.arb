@@ -721,5 +721,19 @@
   "stockCountProgressLabel": "الإنجاز",
   "stockCountActiveSessions": "نشطة",
   "stockCountCompletedSessions": "مكتملة",
-  "stockCountDeleteSessionConfirm": "هل تريد حذف جلسة الجرد وجميع أصنافها؟"
+  "stockCountDeleteSessionConfirm": "هل تريد حذف جلسة الجرد وجميع أصنافها؟",
+  "stockCountQuickMode": "الجرد السريع",
+  "stockCountLastScanned": "آخر صنف",
+  "stockCountTapToCountHint": "اضغط للعدّ +1 · مطوّلاً للتعديل",
+  "stockCountMergeSessions": "دمج الجلسات",
+  "stockCountCompareSessions": "مقارنة (A vs B)",
+  "stockCountSelectTwoSessions": "اختر جلستين للمقارنة أو جلستين فأكثر للدمج",
+  "stockCountMergeTitleHint": "عنوان الجلسة المدمجة",
+  "stockCountMergedSuccess": "تم دمج {count} جلسات ({overlap} صنف مشترك)",
+  "stockCountComparisonTitle": "مقارنة الجرد",
+  "stockCountCounterA": "الجارد 1",
+  "stockCountCounterB": "الجارد 2",
+  "stockCountConflictsOnly": "الاختلافات",
+  "stockCountOnlyInOne": "أحادي",
+  "stockCountDiffLabel": "الفارق"
 }

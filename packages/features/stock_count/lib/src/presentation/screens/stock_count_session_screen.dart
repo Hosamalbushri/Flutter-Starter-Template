@@ -21,6 +21,7 @@ import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/stock_count_export_helper.dart';
 import '../widgets/stock_count_item_tile.dart';
 import '../widgets/stock_count_summary_header.dart';
+import 'quick_stock_count_screen.dart';
 
 class StockCountSessionScreen extends StatelessWidget {
   const StockCountSessionScreen({super.key, required this.sessionId});
@@ -299,6 +300,22 @@ class _LoadedScaffoldState extends State<_LoadedScaffold> {
       title: widget.session.title,
       padding: EdgeInsets.zero,
       actions: [
+        if (!widget.session.isCompleted)
+          IconButton(
+            icon: const Icon(Icons.flash_on_rounded),
+            tooltip: l10n.stockCountQuickMode,
+            onPressed: () {
+              final bloc = context.read<StockCountDetailBloc>();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BlocProvider.value(
+                    value: bloc,
+                    child: const QuickStockCountScreen(),
+                  ),
+                ),
+              );
+            },
+          ),
         if (!widget.session.isCompleted)
           IconButton(
             icon: Icon(

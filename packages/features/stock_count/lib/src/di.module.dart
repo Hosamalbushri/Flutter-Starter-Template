@@ -22,6 +22,8 @@ import 'package:feature_stock_count/src/domain/services/stock_count_import_deleg
     as _i510;
 import 'package:feature_stock_count/src/domain/services/stock_count_sync_controller.dart'
     as _i86;
+import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart'
+    as _i392;
 import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart'
     as _i94;
 import 'package:feature_stock_count/src/domain/usecases/delete_stock_session.dart'
@@ -34,8 +36,12 @@ import 'package:feature_stock_count/src/domain/usecases/list_session_items.dart'
     as _i176;
 import 'package:feature_stock_count/src/domain/usecases/list_stock_sessions.dart'
     as _i952;
+import 'package:feature_stock_count/src/domain/usecases/merge_stock_sessions.dart'
+    as _i885;
 import 'package:feature_stock_count/src/domain/usecases/record_item_count.dart'
     as _i948;
+import 'package:feature_stock_count/src/presentation/bloc/stock_comparison/stock_comparison_cubit.dart'
+    as _i436;
 import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_bloc.dart'
     as _i222;
 import 'package:feature_stock_count/src/presentation/bloc/stock_sessions/stock_sessions_bloc.dart'
@@ -73,6 +79,9 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
         gh<_i520.SyncCursorStore>(),
       ),
     );
+    gh.factory<_i392.CompareStockSessionsUseCase>(
+      () => _i392.CompareStockSessionsUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i94.CreateStockSessionUseCase>(
       () => _i94.CreateStockSessionUseCase(gh<_i368.StockCountRepository>()),
     );
@@ -93,6 +102,9 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
     );
     gh.factory<_i952.ListStockSessionsUseCase>(
       () => _i952.ListStockSessionsUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i885.MergeStockSessionsUseCase>(
+      () => _i885.MergeStockSessionsUseCase(gh<_i368.StockCountRepository>()),
     );
     gh.factory<_i948.RecordItemCountUseCase>(
       () => _i948.RecordItemCountUseCase(gh<_i368.StockCountRepository>()),
@@ -120,6 +132,9 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
         gh<_i968.DeleteStockSessionUseCase>(),
         gh<_i86.StockCountSyncController>(),
       ),
+    );
+    gh.factory<_i436.StockComparisonCubit>(
+      () => _i436.StockComparisonCubit(gh<_i392.CompareStockSessionsUseCase>()),
     );
   }
 }

@@ -1,7 +1,10 @@
 import 'package:architecture/architecture.dart';
 import 'package:feature_stock_count/feature_stock_count.dart';
+import 'package:feature_stock_count/src/domain/entities/stock_merge_compare.dart';
 import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
+import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart';
 import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart';
+import 'package:feature_stock_count/src/domain/usecases/merge_stock_sessions.dart';
 import 'package:feature_stock_count/src/domain/usecases/record_item_count.dart';
 import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_bloc.dart';
 import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_event.dart';
@@ -185,5 +188,202 @@ void main() {
         ['1'],
       );
     });
+  });
+
+  group('MergeStockSessionsUseCase & CompareStockSessionsUseCase', () {
+    final now = DateTime(2026);
+    final sessionA = StockCountSession(
+      id: 'sa',
+      title: 'Counter A',
+      warehouseName: 'Main WH',
+      status: StockCountStatus.inProgress,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final sessionB = StockCountSession(
+      id: 'sb',
+      title: 'Counter B',
+      warehouseName: 'Main WH',
+      status: StockCountStatus.inProgress,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    test(
+      'merges overlapping items with 3-tier UOM carry-over without duplicating expected',
+      () async {
+        final repo = _MockStockCountRepository();
+        final useCase = MergeStockSessionsUseCase(repo);
+
+        when(() => repo.getSession('sa')).thenAnswer((_) async => sessionA);
+        when(() => repo.getSession('sb')).thenAnswer((_) async => sessionB);
+        when(() => repo.listItems('sa')).thenAnswer(
+          (_) async => [
+            StockCountItem(
+              id: 'a1',
+              sessionId: 'sa',
+              sku: 'SKU-1',
+              barcode: '111',
+              name: 'Milk',
+              subUnitFactor: 24,
+              expectedBreakdown: const StockQuantityBreakdown(main: 20),
+              countedBreakdown: const StockQuantityBreakdown(main: 10, sub: 15),
+              isCounted: true,
+              updatedAt: now,
+            ),
+          ],
+        );
+        when(() => repo.listItems('sb')).thenAnswer(
+          (_) async => [
+            StockCountItem(
+              id: 'b1',
+              sessionId: 'sb',
+              sku: 'SKU-1',
+              barcode: '111',
+              name: 'Milk',
+              subUnitFactor: 24,
+              expectedBreakdown: const StockQuantityBreakdown(main: 20),
+              countedBreakdown: const StockQuantityBreakdown(main: 5, sub: 12),
+              isCounted: true,
+              updatedAt: now,
+            ),
+            StockCountItem(
+              id: 'b2',
+              sessionId: 'sb',
+              sku: 'SKU-2',
+              barcode: '222',
+              name: 'Juice',
+              expectedBreakdown: const StockQuantityBreakdown(main: 4),
+              countedBreakdown: const StockQuantityBreakdown(main: 4),
+              isCounted: true,
+              updatedAt: now,
+            ),
+          ],
+        );
+
+        registerFallbackValue(
+          const CreateStockSessionInput(title: '', warehouseName: ''),
+        );
+
+        final mergedSession = sessionA.copyWith(id: 'sm', title: 'Merged');
+        when(
+          () => repo.createSession(any()),
+        ).thenAnswer((_) async => mergedSession);
+        when(
+          () => repo.getSession('sm'),
+        ).thenAnswer((_) async => mergedSession);
+        List<StockCountItemInput>? capturedItems;
+        when(
+          () => repo.importItems(
+            sessionId: 'sm',
+            items: any(named: 'items'),
+          ),
+        ).thenAnswer((inv) async {
+          capturedItems =
+              inv.namedArguments[#items] as List<StockCountItemInput>;
+          return capturedItems!.length;
+        });
+
+        final res = await useCase(
+          const MergeStockSessionsParams(
+            sessionIds: ['sa', 'sb'],
+            title: 'Merged',
+            warehouseName: 'Main WH',
+          ),
+        );
+
+        expect(res, isA<Ok<StockCountMergeResult>>());
+        final value = (res as Ok<StockCountMergeResult>).value;
+        expect(value.overlappingItemsCount, 1);
+        expect(value.totalMergedItems, 2);
+
+        final milk = capturedItems!.firstWhere((i) => i.sku == 'SKU-1');
+        // Expected remains 20 (not 40); counted: (10m+15s) + (5m+12s) = 16m + 3s
+        expect(milk.expectedMainQty, 20);
+        expect(milk.countedMainQty, 16);
+        expect(milk.countedSubQty, 3);
+      },
+    );
+
+    test(
+      'compares two sessions and detects conflicts, matches, and single-sided items',
+      () async {
+        final repo = _MockStockCountRepository();
+        final useCase = CompareStockSessionsUseCase(repo);
+
+        when(() => repo.getSession('sa')).thenAnswer((_) async => sessionA);
+        when(() => repo.getSession('sb')).thenAnswer((_) async => sessionB);
+        when(() => repo.listItems('sa')).thenAnswer(
+          (_) async => [
+            StockCountItem(
+              id: 'a1',
+              sessionId: 'sa',
+              sku: 'SKU-1',
+              barcode: '111',
+              name: 'Milk',
+              countedBreakdown: const StockQuantityBreakdown(main: 10),
+              isCounted: true,
+              updatedAt: now,
+            ),
+            StockCountItem(
+              id: 'a2',
+              sessionId: 'sa',
+              sku: 'SKU-2',
+              barcode: '222',
+              name: 'Tea',
+              countedBreakdown: const StockQuantityBreakdown(main: 5),
+              isCounted: true,
+              updatedAt: now,
+            ),
+          ],
+        );
+        when(() => repo.listItems('sb')).thenAnswer(
+          (_) async => [
+            StockCountItem(
+              id: 'b1',
+              sessionId: 'sb',
+              sku: 'SKU-1',
+              barcode: '111',
+              name: 'Milk',
+              countedBreakdown: const StockQuantityBreakdown(main: 8),
+              isCounted: true,
+              updatedAt: now,
+            ),
+            StockCountItem(
+              id: 'b2',
+              sessionId: 'sb',
+              sku: 'SKU-2',
+              barcode: '222',
+              name: 'Tea',
+              countedBreakdown: const StockQuantityBreakdown(main: 5),
+              isCounted: true,
+              updatedAt: now,
+            ),
+            StockCountItem(
+              id: 'b3',
+              sessionId: 'sb',
+              sku: 'SKU-3',
+              barcode: '333',
+              name: 'Coffee',
+              countedBreakdown: const StockQuantityBreakdown(main: 2),
+              isCounted: true,
+              updatedAt: now,
+            ),
+          ],
+        );
+
+        final res = await useCase(
+          const CompareStockSessionsParams(sessionIdA: 'sa', sessionIdB: 'sb'),
+        );
+
+        expect(res, isA<Ok<StockComparisonReport>>());
+        final report = (res as Ok<StockComparisonReport>).value;
+        expect(report.conflictCount, 1);
+        expect(report.exactMatchCount, 1);
+        expect(report.onlyInBCount, 1);
+        expect(report.rows.first.sku, 'SKU-1');
+        expect(report.rows.first.diffUnits, 2);
+      },
+    );
   });
 }

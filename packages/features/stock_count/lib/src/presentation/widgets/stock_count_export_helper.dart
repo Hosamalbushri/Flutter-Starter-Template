@@ -9,6 +9,7 @@ import 'package:shared_ui/shared_ui.dart';
 
 import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_count_session.dart';
+import '../../domain/entities/stock_merge_compare.dart';
 
 /// Builds tabular datasets, PDF/CSV/Excel exports, and thermal ESC/POS receipts
 /// for a stock count session.
@@ -173,5 +174,84 @@ abstract final class StockCountExportHelper {
       ..cut();
 
     return builder.toBytes();
+  }
+
+  /// Opens print/PDF/Excel/CSV preview for a side-by-side comparison report.
+  static Future<void> openComparisonPreview(
+    BuildContext context, {
+    required StockComparisonReport report,
+  }) async {
+    final l10n = context.l10n;
+    if (report.rows.isEmpty) {
+      AppSnackbar.show(
+        context,
+        message: l10n.stockCountEmptyItems,
+        variant: AppSnackbarVariant.warning,
+      );
+      return;
+    }
+
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final columns = <DocumentColumn>[
+      DocumentColumn.text(id: 'sku', label: l10n.stockCountItemSku),
+      DocumentColumn.text(id: 'name', label: l10n.stockCountItemName),
+      DocumentColumn.text(id: 'expected', label: l10n.stockCountExpectedQty),
+      DocumentColumn.text(id: 'counterA', label: l10n.stockCountCounterA),
+      DocumentColumn.text(id: 'counterB', label: l10n.stockCountCounterB),
+      DocumentColumn.text(id: 'diff', label: l10n.stockCountDiffLabel),
+    ];
+
+    final definition = DocumentDefinition(
+      id: 'stock_count_comparison',
+      title:
+          '${l10n.stockCountComparisonTitle}: ${report.sessionA.title} vs ${report.sessionB.title}',
+      columns: columns,
+    );
+
+    final rows = [
+      for (var i = 0; i < report.rows.length; i++)
+        DocumentRow(
+          index: i,
+          cells: <String, DocumentValue>{
+            'sku': TextDocumentValue(report.rows[i].sku),
+            'name': TextDocumentValue(report.rows[i].name),
+            'expected': TextDocumentValue(
+              report.rows[i].expectedBreakdown.formatCompact(),
+            ),
+            'counterA': TextDocumentValue(
+              report.rows[i].itemA?.isCounted == true
+                  ? report.rows[i].itemA!.countedBreakdown.formatCompact()
+                  : '-',
+            ),
+            'counterB': TextDocumentValue(
+              report.rows[i].itemB?.isCounted == true
+                  ? report.rows[i].itemB!.countedBreakdown.formatCompact()
+                  : '-',
+            ),
+            'diff': TextDocumentValue(
+              report.rows[i].diffBreakdown.formatCompact(),
+            ),
+          },
+        ),
+    ];
+
+    final dataset = DocumentDataset(definition: definition, rows: rows);
+    final config = UnifiedPrintConfig(
+      title: l10n.stockCountComparisonTitle,
+      fileNamePrefix: 'stock_comparison',
+      datasetBuilder: (_) => Future.value(dataset),
+      emptyMessage: l10n.stockCountEmptyItems,
+      reportDefinition: ReportDefinition(
+        id: 'stock_count_comparison',
+        title: '${report.sessionA.title} vs ${report.sessionB.title}',
+        columns: columns,
+        textDirection: isRtl
+            ? DocumentTextDirection.rtl
+            : DocumentTextDirection.ltr,
+      ),
+      pdfOptions: const PdfReportOptions(stripedRows: true),
+    );
+
+    await UnifiedPrintHelper.openPreview(context, config: config);
   }
 }
