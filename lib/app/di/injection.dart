@@ -23,6 +23,9 @@ import 'package:feature_home/feature_home.dart';
 import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:notifications:end
 import 'package:feature_profile/feature_profile.dart';
+// fst:feature:stock_count:start
+import 'package:feature_stock_count/feature_stock_count.dart';
+// fst:feature:stock_count:end
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 // fst:network:start
@@ -89,6 +92,9 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     ExternalModule(FeatureDocumentCenterPackageModule),
     // fst:document:center:end
     ExternalModule(FeatureActivationPackageModule),
+    // fst:feature:stock_count:start
+    ExternalModule(FeatureStockCountPackageModule),
+    // fst:feature:stock_count:end
     // fst:feature-modules — `fst add-feature` inserts new feature modules above
   ],
 )
@@ -144,6 +150,9 @@ Future<void> switchAccountScope(String? accountId) async {
   await FeatureDocumentCenterPackageModule().init(gh);
   // fst:document:center:end
   await FeatureActivationPackageModule().init(gh);
+  // fst:feature:stock_count:start
+  await FeatureStockCountPackageModule().init(gh);
+  // fst:feature:stock_count:end
 
   registerReaderFallbacks(getIt);
   // fst:document:engine:start
@@ -190,6 +199,11 @@ void _configureDocumentEngine(GetIt sl, {bool forceRegister = false}) {
     registry.registerImportDelegate(sl<BookmarksImportDelegate>());
   }
   // fst:feature:bookmarks:end
+  // fst:feature:stock_count:start
+  if (sl.isRegistered<StockCountImportDelegate>()) {
+    registry.registerImportDelegate(sl<StockCountImportDelegate>());
+  }
+  // fst:feature:stock_count:end
   if (forceRegister || !sl.isRegistered<DocumentFormatRegistry>()) {
     sl.registerSingleton<DocumentFormatRegistry>(registry);
   }

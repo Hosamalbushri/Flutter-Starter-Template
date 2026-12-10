@@ -2161,4 +2161,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inventoryCancelSession => 'Cancel Session';
+
+  @override
+  String get stockCountTitle => 'Stock Count';
+
+  @override
+  String get stockCountSubtitle => 'Physical inventory & variance';
+
+  @override
+  String get stockCountEmptySessions => 'No stock count sessions yet';
+
+  @override
+  String get stockCountEmptySessionsHint =>
+      'Create a new session or import book quantities to start counting.';
+
+  @override
+  String get stockCountNewSession => 'New Session';
+
+  @override
+  String get stockCountSessionTitle => 'Session Title';
+
+  @override
+  String get stockCountSessionTitleHint => 'e.g. Q4 Main Warehouse Audit';
+
+  @override
+  String get stockCountWarehouse => 'Warehouse / Location';
+
+  @override
+  String get stockCountWarehouseHint => 'e.g. Main Warehouse A';
+
+  @override
+  String get stockCountCreateAction => 'Create Session';
+
+  @override
+  String get stockCountStatusDraft => 'Draft';
+
+  @override
+  String get stockCountStatusInProgress => 'In Progress';
+
+  @override
+  String get stockCountStatusCompleted => 'Completed';
+
+  @override
+  String get stockCountScanSingle => 'Scan Barcode';
+
+  @override
+  String get stockCountScanBatch => 'Batch Scan';
+
+  @override
+  String get stockCountImportItems => 'Import Items';
+
+  @override
+  String get stockCountExportPdf => 'Export PDF';
+
+  @override
+  String get stockCountExportExcel => 'Export Excel';
+
+  @override
+  String get stockCountExportCsv => 'Export CSV';
+
+  @override
+  String get stockCountPrintReceipt => 'Print Receipt';
+
+  @override
+  String get stockCountFinalize => 'Finalize Count';
+
+  @override
+  String get stockCountFinalizeConfirm =>
+      'Finalize this stock count session? Counts will be locked.';
+
+  @override
+  String get stockCountAddItem => 'Add Item';
+
+  @override
+  String get stockCountItemName => 'Item Name';
+
+  @override
+  String get stockCountItemSku => 'SKU';
+
+  @override
+  String get stockCountItemBarcode => 'Barcode';
+
+  @override
+  String get stockCountExpectedQty => 'Book Qty';
+
+  @override
+  String get stockCountCountedQty => 'Counted Qty';
+
+  @override
+  String get stockCountVariance => 'Variance';
+
+  @override
+  String get stockCountMatchedLabel => 'Matched';
+
+  @override
+  String get stockCountDiscrepancyLabel => 'Discrepancies';
+
+  @override
+  String get stockCountTotalItemsLabel => 'Items';
+
+  @override
+  String get stockCountFilterAll => 'All';
+
+  @override
+  String get stockCountFilterMatched => 'Matched';
+
+  @override
+  String get stockCountFilterVariance => 'Variance';
+
+  @override
+  String get stockCountFilterUncounted => 'Uncounted';
+
+  @override
+  String get stockCountSearchHint => 'Search by name, SKU, or barcode...';
+
+  @override
+  String stockCountBarcodeUnknown(String barcode) {
+    return 'Barcode \"$barcode\" is not in this session. Add it?';
+  }
+
+  @override
+  String stockCountBatchApplied(int count) {
+    return 'Applied $count scanned items';
+  }
+
+  @override
+  String get stockCountEmptyItems => 'No items in this session';
+
+  @override
+  String get stockCountSessionTitleRequired => 'Session title is required';
+
+  @override
+  String get stockCountWarehouseRequired => 'Warehouse name is required';
+
+  @override
+  String stockCountExportedMessage(String format) {
+    return 'Report prepared ($format)';
+  }
+
+  @override
+  String stockCountImportedMessage(int count) {
+    return 'Imported $count items successfully';
+  }
+
+  @override
+  String get stockCountMainQty => 'Main Qty';
+
+  @override
+  String get stockCountSubQty => 'Sub Qty';
+
+  @override
+  String get stockCountAnalyticalQty => 'Analytical Qty';
+
+  @override
+  String get stockCountSubFactor => 'Sub Pack Factor';
+
+  @override
+  String get stockCountAnalyticalFactor => 'Analytical Pack Factor';
+
+  @override
+  String stockCountNormalizedPreview(int main, int sub, int analytical) {
+    return 'Normalized: $main Main · $sub Sub · $analytical Analytical';
+  }
 }

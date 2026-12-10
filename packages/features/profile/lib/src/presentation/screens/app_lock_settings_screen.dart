@@ -117,13 +117,12 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
     final supported = await store.canUseBiometrics();
     if (!supported) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
+        AppSnackbar.show(
+          context,
+          message:
               '${l10n.appLockBiometricsTitle}: '
               '${l10n.appLockBiometricsSubtitle}',
-            ),
-          ),
+          variant: AppSnackbarVariant.warning,
         );
       }
       return;

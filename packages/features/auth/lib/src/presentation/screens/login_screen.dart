@@ -67,14 +67,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showPasswordRecoveryUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.loginPasswordRecoveryUnavailable)),
+    AppSnackbar.show(
+      context,
+      message: context.l10n.loginPasswordRecoveryUnavailable,
     );
   }
 
   void _showSocialUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.loginSocialUnavailable)),
+    AppSnackbar.show(
+      context,
+      message: context.l10n.loginSocialUnavailable,
     );
   }
 

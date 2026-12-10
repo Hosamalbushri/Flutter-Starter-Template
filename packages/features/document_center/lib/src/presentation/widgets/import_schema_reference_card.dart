@@ -44,11 +44,11 @@ class _ImportSchemaReferenceCardState extends State<ImportSchemaReferenceCard> {
     final sampleCsv = '$headerRow\n$exampleRow\n';
 
     Clipboard.setData(ClipboardData(text: sampleCsv));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.documentImportSampleCsvCopied),
-        duration: const Duration(seconds: 3),
-      ),
+    AppSnackbar.show(
+      context,
+      message: l10n.documentImportSampleCsvCopied,
+      variant: AppSnackbarVariant.success,
+      duration: const Duration(seconds: 3),
     );
   }
 

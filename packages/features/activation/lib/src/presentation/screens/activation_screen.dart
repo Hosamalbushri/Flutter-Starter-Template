@@ -71,8 +71,10 @@ class _ActivationViewState extends State<_ActivationView> {
         listener: (context, state) {
           if (state.redeemSucceeded) {
             _keyController.clear();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.activationRedeemSuccess)),
+            AppSnackbar.show(
+              context,
+              message: l10n.activationRedeemSuccess,
+              variant: AppSnackbarVariant.success,
             );
           } else if (state.failure != null && !state.isLoading) {
             final message = switch (state.failure) {
@@ -82,8 +84,10 @@ class _ActivationViewState extends State<_ActivationView> {
               null => '',
             };
             if (message.isNotEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(message)),
+              AppSnackbar.show(
+                context,
+                message: message,
+                variant: AppSnackbarVariant.error,
               );
             }
           }
@@ -506,10 +510,10 @@ class _DeviceAndRedeemCard extends StatelessWidget {
                     TextButton.icon(
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: code));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.activationDeviceCodeCopied),
-                          ),
+                        AppSnackbar.show(
+                          context,
+                          message: l10n.activationDeviceCodeCopied,
+                          variant: AppSnackbarVariant.success,
                         );
                       },
                       icon: const Icon(Icons.copy, size: 16),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/foundation.dart';
@@ -37,12 +38,14 @@ class AppBarcodeScannerView extends StatefulWidget {
 }
 
 class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final ms.MobileScannerController _controller;
   late final bool _ownsController;
+  late final AnimationController _scanLineController;
   String? _lastValue;
   DateTime? _lastDetectedAt;
   bool _torchOn = false;
+  bool _justDetected = false;
   double _zoomScale = 0;
   double _baseZoomScale = 0;
   bool _checkingPermission = false;
@@ -56,6 +59,10 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scanLineController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat(reverse: true);
     _ownsController = widget.controller == null;
     _controller =
         widget.controller ??
@@ -139,6 +146,7 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scanLineController.dispose();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -174,6 +182,14 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
       _lastDetectedAt = now;
       if (widget.config.enableHaptics) {
         unawaited(HapticFeedback.mediumImpact());
+      }
+      if (mounted) {
+        setState(() => _justDetected = true);
+        unawaited(
+          Future<void>.delayed(const Duration(milliseconds: 350), () {
+            if (mounted) setState(() => _justDetected = false);
+          }),
+        );
       }
       widget.onDetect(result);
       break;
@@ -231,75 +247,100 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
 
     if (_checkingPermission) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppLoading();
     }
 
     if (_permissionDenied) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.no_photography_outlined,
-                size: AppIconSize.xl,
-                color: scheme.error,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n?.barcodeQrCameraPermissionTitle ??
-                    'Camera Permission Required',
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n?.barcodeQrCameraPermissionMessage ??
-                    'Grant camera access to scan barcodes and QR codes.',
-                style: theme.textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton.icon(
-                onPressed: openAppSettings,
-                icon: const Icon(Icons.settings_outlined),
-                label: Text(
-                  l10n?.barcodeQrOpenSettingsAction ?? 'Open Settings',
-                ),
-              ),
-              if (widget.config.allowGalleryPick) ...[
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
-                  onPressed: _pickFromGallery,
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: Text(
-                    l10n?.barcodeQrPickGalleryAction ?? 'Scan from Gallery',
+          child: AppCard(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: scheme.errorContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.no_photography_outlined,
+                    size: AppIconSize.xl,
+                    color: scheme.onErrorContainer,
                   ),
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  l10n?.barcodeQrCameraPermissionTitle ??
+                      'Camera Permission Required',
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n?.barcodeQrCameraPermissionMessage ??
+                      'Grant camera access to scan barcodes and QR codes.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton.icon(
+                  onPressed: openAppSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(
+                    l10n?.barcodeQrOpenSettingsAction ?? 'Open Settings',
+                  ),
+                ),
+                if (widget.config.allowGalleryPick) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: _pickFromGallery,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(
+                      l10n?.barcodeQrPickGalleryAction ?? 'Scan from Gallery',
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
     }
 
     final hint = widget.config.hintText ?? l10n?.barcodeQrScanHint;
+    final hasAnyAction =
+        widget.config.allowTorch ||
+        widget.config.allowCameraSwitch ||
+        widget.config.allowGalleryPick;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final frameWidth = _is1DOnly ? 280.0 : 240.0;
-        final frameHeight = _is1DOnly ? 140.0 : 240.0;
-        final scanWindow = widget.config.useScanWindow
-            ? Rect.fromCenter(
-                center: Offset(
-                  constraints.maxWidth / 2,
-                  constraints.maxHeight / 2,
-                ),
-                width: frameWidth,
-                height: frameHeight,
-              )
-            : null;
+        final maxW = constraints.maxWidth;
+        final maxH = constraints.maxHeight;
+        final frameWidth = (_is1DOnly ? 290.0 : 250.0).clamp(160.0, maxW * 0.8);
+        final frameHeight = (_is1DOnly ? 140.0 : 250.0).clamp(
+          110.0,
+          maxH * 0.55,
+        );
+        // Slightly raise the cutout center so the bottom HUD never overlaps it.
+        final centerY = (maxH * 0.44).clamp(
+          frameHeight / 2 + 16,
+          maxH - frameHeight / 2 - 16,
+        );
+        final windowRect = Rect.fromCenter(
+          center: Offset(maxW / 2, centerY),
+          width: frameWidth,
+          height: frameHeight,
+        );
+
+        final activeColor = _justDetected
+            ? context.semanticColors.success
+            : scheme.primary;
 
         return GestureDetector(
           onScaleStart: widget.config.enableZoom
@@ -315,16 +356,17 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
             children: [
               ms.MobileScanner(
                 controller: _controller,
-                scanWindow: scanWindow,
+                scanWindow: widget.config.useScanWindow ? windowRect : null,
                 onDetect: _handleCapture,
               ),
-              Center(
-                child: Container(
-                  width: frameWidth,
-                  height: frameHeight,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: scheme.primary, width: 2.5),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+              AnimatedBuilder(
+                animation: _scanLineController,
+                builder: (context, _) => CustomPaint(
+                  painter: _ScannerOverlayPainter(
+                    windowRect: windowRect,
+                    cornerColor: activeColor,
+                    scanProgress: _scanLineController.value,
+                    isDetected: _justDetected,
                   ),
                 ),
               ),
@@ -332,61 +374,122 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
                 Positioned(
                   left: AppSpacing.lg,
                   right: AppSpacing.lg,
-                  bottom: widget.config.enableZoom ? 136 : 96,
+                  top: (windowRect.top - 48).clamp(
+                    MediaQuery.paddingOf(context).top + 56,
+                    maxH - 180,
+                  ),
                   child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surface.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Text(
-                        hint,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium,
+                    child: _FrostedPill(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs,
+                        ),
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              if (widget.config.enableZoom)
-                Positioned(
-                  left: AppSpacing.xl,
-                  right: AppSpacing.xl,
-                  bottom: 84,
-                  child: Slider(
-                    value: _zoomScale,
-                    onChanged: (value) => unawaited(_setZoom(value)),
                   ),
                 ),
               Positioned(
                 left: AppSpacing.lg,
                 right: AppSpacing.lg,
-                bottom: AppSpacing.lg,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.config.allowTorch)
-                      IconButton.filledTonal(
-                        onPressed: _toggleTorch,
-                        icon: Icon(_torchOn ? Icons.flash_on : Icons.flash_off),
+                    if (widget.config.enableZoom) ...[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 320),
+                        child: _FrostedPill(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.xxs,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.zoom_out,
+                                  size: 18,
+                                  color: Colors.white70,
+                                ),
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 2.5,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 7,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 14,
+                                          ),
+                                      activeTrackColor: Colors.white,
+                                      inactiveTrackColor: Colors.white24,
+                                      thumbColor: Colors.white,
+                                    ),
+                                    child: Slider(
+                                      value: _zoomScale,
+                                      onChanged: (value) =>
+                                          unawaited(_setZoom(value)),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${(1 + _zoomScale).toStringAsFixed(1)}x',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: Colors.white,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    if (widget.config.allowCameraSwitch) ...[
-                      const SizedBox(width: AppSpacing.md),
-                      IconButton.filledTonal(
-                        onPressed: _switchCamera,
-                        icon: const Icon(Icons.cameraswitch_outlined),
-                      ),
+                      const SizedBox(height: AppSpacing.md),
                     ],
-                    if (widget.config.allowGalleryPick) ...[
-                      const SizedBox(width: AppSpacing.md),
-                      IconButton.filledTonal(
-                        onPressed: _pickFromGallery,
-                        icon: const Icon(Icons.photo_library_outlined),
+                    if (hasAnyAction)
+                      _FrostedPill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.config.allowTorch)
+                                _DockActionButton(
+                                  icon: _torchOn
+                                      ? Icons.flash_on_rounded
+                                      : Icons.flash_off_rounded,
+                                  active: _torchOn,
+                                  activeColor: scheme.primary,
+                                  onPressed: _toggleTorch,
+                                ),
+                              if (widget.config.allowCameraSwitch)
+                                _DockActionButton(
+                                  icon: Icons.cameraswitch_rounded,
+                                  onPressed: _switchCamera,
+                                ),
+                              if (widget.config.allowGalleryPick)
+                                _DockActionButton(
+                                  icon: Icons.photo_library_rounded,
+                                  onPressed: _pickFromGallery,
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -396,4 +499,191 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
       },
     );
   }
+}
+
+class _FrostedPill extends StatelessWidget {
+  const _FrostedPill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.full),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.48),
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.14),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _DockActionButton extends StatelessWidget {
+  const _DockActionButton({
+    required this.icon,
+    required this.onPressed,
+    this.active = false,
+    this.activeColor,
+  });
+
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool active;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      child: IconButton(
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: active
+              ? (activeColor ?? Theme.of(context).colorScheme.primary)
+              : Colors.white.withValues(alpha: 0.12),
+          foregroundColor: Colors.white,
+          fixedSize: const Size(46, 46),
+        ),
+        icon: Icon(icon, size: 22),
+      ),
+    );
+  }
+}
+
+class _ScannerOverlayPainter extends CustomPainter {
+  const _ScannerOverlayPainter({
+    required this.windowRect,
+    required this.cornerColor,
+    required this.scanProgress,
+    required this.isDetected,
+  });
+
+  final Rect windowRect;
+  final Color cornerColor;
+  final double scanProgress;
+  final bool isDetected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cornerRadius = AppRadius.lg;
+    final outer = Path()..addRect(Offset.zero & size);
+    final inner = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          windowRect,
+          const Radius.circular(cornerRadius),
+        ),
+      );
+    final cutout = Path.combine(PathOperation.difference, outer, inner);
+
+    canvas.drawPath(
+      cutout,
+      Paint()..color = Colors.black.withValues(alpha: 0.56),
+    );
+
+    // Subtle inner border around cutout.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        windowRect,
+        const Radius.circular(cornerRadius),
+      ),
+      Paint()
+        ..color = Colors.white.withValues(alpha: isDetected ? 0.65 : 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    // Animated horizontal laser beam clipped to the scan window.
+    canvas.save();
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(
+        windowRect.deflate(6),
+        const Radius.circular(cornerRadius - 4),
+      ),
+    );
+    final beamY = windowRect.top + 10 + (windowRect.height - 20) * scanProgress;
+    final beamRect = Rect.fromLTWH(
+      windowRect.left + 8,
+      beamY - 1.5,
+      windowRect.width - 16,
+      3,
+    );
+    final beamPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          cornerColor.withValues(alpha: 0),
+          cornerColor.withValues(alpha: 0.9),
+          cornerColor.withValues(alpha: 0),
+        ],
+      ).createShader(beamRect);
+    canvas.drawRect(beamRect, beamPaint);
+    canvas.restore();
+
+    // Pro L-shaped corner brackets.
+    const len = 26.0;
+    const r = cornerRadius;
+    final bracketPaint = Paint()
+      ..color = cornerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isDetected ? 4.5 : 3.5
+      ..strokeCap = StrokeCap.round;
+
+    final l = windowRect.left;
+    final t = windowRect.top;
+    final right = windowRect.right;
+    final b = windowRect.bottom;
+
+    // Top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(l, t + len)
+        ..lineTo(l, t + r)
+        ..arcToPoint(Offset(l + r, t), radius: const Radius.circular(r))
+        ..lineTo(l + len, t),
+      bracketPaint,
+    );
+    // Top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(right - len, t)
+        ..lineTo(right - r, t)
+        ..arcToPoint(Offset(right, t + r), radius: const Radius.circular(r))
+        ..lineTo(right, t + len),
+      bracketPaint,
+    );
+    // Bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(right, b - len)
+        ..lineTo(right, b - r)
+        ..arcToPoint(Offset(right - r, b), radius: const Radius.circular(r))
+        ..lineTo(right - len, b),
+      bracketPaint,
+    );
+    // Bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(l + len, b)
+        ..lineTo(l + r, b)
+        ..arcToPoint(Offset(l, b - r), radius: const Radius.circular(r))
+        ..lineTo(l, b - len),
+      bracketPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScannerOverlayPainter oldDelegate) =>
+      oldDelegate.windowRect != windowRect ||
+      oldDelegate.cornerColor != cornerColor ||
+      oldDelegate.scanProgress != scanProgress ||
+      oldDelegate.isDetected != isDetected;
 }

@@ -3967,6 +3967,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel Session'**
   String get inventoryCancelSession;
+
+  /// No description provided for @stockCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Count'**
+  String get stockCountTitle;
+
+  /// No description provided for @stockCountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical inventory & variance'**
+  String get stockCountSubtitle;
+
+  /// No description provided for @stockCountEmptySessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock count sessions yet'**
+  String get stockCountEmptySessions;
+
+  /// No description provided for @stockCountEmptySessionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new session or import book quantities to start counting.'**
+  String get stockCountEmptySessionsHint;
+
+  /// No description provided for @stockCountNewSession.
+  ///
+  /// In en, this message translates to:
+  /// **'New Session'**
+  String get stockCountNewSession;
+
+  /// No description provided for @stockCountSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Title'**
+  String get stockCountSessionTitle;
+
+  /// No description provided for @stockCountSessionTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Q4 Main Warehouse Audit'**
+  String get stockCountSessionTitleHint;
+
+  /// No description provided for @stockCountWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse / Location'**
+  String get stockCountWarehouse;
+
+  /// No description provided for @stockCountWarehouseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Main Warehouse A'**
+  String get stockCountWarehouseHint;
+
+  /// No description provided for @stockCountCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Session'**
+  String get stockCountCreateAction;
+
+  /// No description provided for @stockCountStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get stockCountStatusDraft;
+
+  /// No description provided for @stockCountStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get stockCountStatusInProgress;
+
+  /// No description provided for @stockCountStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get stockCountStatusCompleted;
+
+  /// No description provided for @stockCountScanSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Barcode'**
+  String get stockCountScanSingle;
+
+  /// No description provided for @stockCountScanBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch Scan'**
+  String get stockCountScanBatch;
+
+  /// No description provided for @stockCountImportItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Items'**
+  String get stockCountImportItems;
+
+  /// No description provided for @stockCountExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get stockCountExportPdf;
+
+  /// No description provided for @stockCountExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel'**
+  String get stockCountExportExcel;
+
+  /// No description provided for @stockCountExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get stockCountExportCsv;
+
+  /// No description provided for @stockCountPrintReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print Receipt'**
+  String get stockCountPrintReceipt;
+
+  /// No description provided for @stockCountFinalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize Count'**
+  String get stockCountFinalize;
+
+  /// No description provided for @stockCountFinalizeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize this stock count session? Counts will be locked.'**
+  String get stockCountFinalizeConfirm;
+
+  /// No description provided for @stockCountAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Item'**
+  String get stockCountAddItem;
+
+  /// No description provided for @stockCountItemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Name'**
+  String get stockCountItemName;
+
+  /// No description provided for @stockCountItemSku.
+  ///
+  /// In en, this message translates to:
+  /// **'SKU'**
+  String get stockCountItemSku;
+
+  /// No description provided for @stockCountItemBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get stockCountItemBarcode;
+
+  /// No description provided for @stockCountExpectedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Qty'**
+  String get stockCountExpectedQty;
+
+  /// No description provided for @stockCountCountedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted Qty'**
+  String get stockCountCountedQty;
+
+  /// No description provided for @stockCountVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get stockCountVariance;
+
+  /// No description provided for @stockCountMatchedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get stockCountMatchedLabel;
+
+  /// No description provided for @stockCountDiscrepancyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discrepancies'**
+  String get stockCountDiscrepancyLabel;
+
+  /// No description provided for @stockCountTotalItemsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get stockCountTotalItemsLabel;
+
+  /// No description provided for @stockCountFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get stockCountFilterAll;
+
+  /// No description provided for @stockCountFilterMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get stockCountFilterMatched;
+
+  /// No description provided for @stockCountFilterVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get stockCountFilterVariance;
+
+  /// No description provided for @stockCountFilterUncounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncounted'**
+  String get stockCountFilterUncounted;
+
+  /// No description provided for @stockCountSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, SKU, or barcode...'**
+  String get stockCountSearchHint;
+
+  /// No description provided for @stockCountBarcodeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode \"{barcode}\" is not in this session. Add it?'**
+  String stockCountBarcodeUnknown(String barcode);
+
+  /// No description provided for @stockCountBatchApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {count} scanned items'**
+  String stockCountBatchApplied(int count);
+
+  /// No description provided for @stockCountEmptyItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items in this session'**
+  String get stockCountEmptyItems;
+
+  /// No description provided for @stockCountSessionTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session title is required'**
+  String get stockCountSessionTitleRequired;
+
+  /// No description provided for @stockCountWarehouseRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse name is required'**
+  String get stockCountWarehouseRequired;
+
+  /// No description provided for @stockCountExportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Report prepared ({format})'**
+  String stockCountExportedMessage(String format);
+
+  /// No description provided for @stockCountImportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} items successfully'**
+  String stockCountImportedMessage(int count);
+
+  /// No description provided for @stockCountMainQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Qty'**
+  String get stockCountMainQty;
+
+  /// No description provided for @stockCountSubQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Qty'**
+  String get stockCountSubQty;
+
+  /// No description provided for @stockCountAnalyticalQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytical Qty'**
+  String get stockCountAnalyticalQty;
+
+  /// No description provided for @stockCountSubFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Pack Factor'**
+  String get stockCountSubFactor;
+
+  /// No description provided for @stockCountAnalyticalFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytical Pack Factor'**
+  String get stockCountAnalyticalFactor;
+
+  /// No description provided for @stockCountNormalizedPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalized: {main} Main · {sub} Sub · {analytical} Analytical'**
+  String stockCountNormalizedPreview(int main, int sub, int analytical);
 }
 
 class _AppLocalizationsDelegate

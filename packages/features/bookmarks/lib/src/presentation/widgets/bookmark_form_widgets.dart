@@ -61,10 +61,10 @@ class _BookmarkFormViewState extends State<BookmarkFormView> {
           }
           if (state.status == BookmarkFormStatus.idle &&
               state.failure != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(bookmarkFailureMessage(context, state.failure!)),
-              ),
+            AppSnackbar.show(
+              context,
+              message: bookmarkFailureMessage(context, state.failure!),
+              variant: AppSnackbarVariant.error,
             );
           }
         },

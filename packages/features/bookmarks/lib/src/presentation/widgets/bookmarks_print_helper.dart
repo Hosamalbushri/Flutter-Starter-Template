@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:app_ui/app_ui.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -92,8 +93,10 @@ abstract final class BookmarksPrintHelper {
   }) async {
     final l10n = context.l10n;
     if (bookmarks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.bookmarksPrintEmpty)),
+      AppSnackbar.show(
+        context,
+        message: l10n.bookmarksPrintEmpty,
+        variant: AppSnackbarVariant.warning,
       );
       return;
     }

@@ -1,3 +1,4 @@
+import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
 
@@ -36,7 +37,8 @@ abstract final class BarcodeScannerHelper {
   }
 }
 
-/// Full-screen single-code barcode/QR scanner page.
+/// Full-screen single-code barcode/QR scanner page with an edge-to-edge
+/// camera viewport and translucent top bar.
 class AppBarcodeScannerScreen extends StatefulWidget {
   const AppBarcodeScannerScreen({
     super.key,
@@ -66,10 +68,33 @@ class _AppBarcodeScannerScreenState extends State<AppBarcodeScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final title =
+        widget.config.title ?? l10n?.barcodeQrScannerTitle ?? 'Scan Code';
+
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        title: Text(
-          widget.config.title ?? l10n?.barcodeQrScannerTitle ?? 'Scan Code',
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        title: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(AppRadius.full),
+          ),
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(color: Colors.white),
+          ),
         ),
       ),
       body: AppBarcodeScannerView(

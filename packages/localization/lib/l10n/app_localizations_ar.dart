@@ -2203,4 +2203,167 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get inventoryCancelSession => 'إلغاء الجلسة';
+
+  @override
+  String get stockCountTitle => 'الجرد المخزني';
+
+  @override
+  String get stockCountSubtitle => 'العدّ الفعلي ومطابقة الفروقات';
+
+  @override
+  String get stockCountEmptySessions => 'لا توجد جلسات جرد بعد';
+
+  @override
+  String get stockCountEmptySessionsHint =>
+      'أنشئ جلسة جديدة أو استورد الأرصدة الدفترية لبدء الجرد.';
+
+  @override
+  String get stockCountNewSession => 'جلسة جديدة';
+
+  @override
+  String get stockCountSessionTitle => 'عنوان الجلسة';
+
+  @override
+  String get stockCountSessionTitleHint =>
+      'مثال: جرد المستودع الرئيسي - الربع الرابع';
+
+  @override
+  String get stockCountWarehouse => 'المستودع / الموقع';
+
+  @override
+  String get stockCountWarehouseHint => 'مثال: المستودع الرئيسي أ';
+
+  @override
+  String get stockCountCreateAction => 'إنشاء الجلسة';
+
+  @override
+  String get stockCountStatusDraft => 'مسودة';
+
+  @override
+  String get stockCountStatusInProgress => 'قيد الجرد';
+
+  @override
+  String get stockCountStatusCompleted => 'مكتملة';
+
+  @override
+  String get stockCountScanSingle => 'مسح باركود';
+
+  @override
+  String get stockCountScanBatch => 'مسح جماعي';
+
+  @override
+  String get stockCountImportItems => 'استيراد أصناف';
+
+  @override
+  String get stockCountExportPdf => 'تصدير PDF';
+
+  @override
+  String get stockCountExportExcel => 'تصدير Excel';
+
+  @override
+  String get stockCountExportCsv => 'تصدير CSV';
+
+  @override
+  String get stockCountPrintReceipt => 'طباعة إيصال حراري';
+
+  @override
+  String get stockCountFinalize => 'اعتماد الجرد';
+
+  @override
+  String get stockCountFinalizeConfirm =>
+      'هل تريد اعتماد جلسة الجرد؟ سيتم إقفال التعديلات.';
+
+  @override
+  String get stockCountAddItem => 'إضافة صنف';
+
+  @override
+  String get stockCountItemName => 'اسم الصنف';
+
+  @override
+  String get stockCountItemSku => 'رمز الصنف (SKU)';
+
+  @override
+  String get stockCountItemBarcode => 'الباركود';
+
+  @override
+  String get stockCountExpectedQty => 'الرصيد الدفتري';
+
+  @override
+  String get stockCountCountedQty => 'العد الفعلي';
+
+  @override
+  String get stockCountVariance => 'الفرق';
+
+  @override
+  String get stockCountMatchedLabel => 'متطابق';
+
+  @override
+  String get stockCountDiscrepancyLabel => 'فروقات';
+
+  @override
+  String get stockCountTotalItemsLabel => 'الأصناف';
+
+  @override
+  String get stockCountFilterAll => 'الكل';
+
+  @override
+  String get stockCountFilterMatched => 'متطابق';
+
+  @override
+  String get stockCountFilterVariance => 'به فارق';
+
+  @override
+  String get stockCountFilterUncounted => 'غير مجرود';
+
+  @override
+  String get stockCountSearchHint => 'بحث بالاسم أو رمز الصنف أو الباركود...';
+
+  @override
+  String stockCountBarcodeUnknown(String barcode) {
+    return 'الباركود \"$barcode\" غير موجود في الجلسة. هل تريد إضافته؟';
+  }
+
+  @override
+  String stockCountBatchApplied(int count) {
+    return 'تم تطبيق $count قراءات من المسح الجماعي';
+  }
+
+  @override
+  String get stockCountEmptyItems => 'لا توجد أصناف في هذه الجلسة';
+
+  @override
+  String get stockCountSessionTitleRequired => 'عنوان الجلسة مطلوب';
+
+  @override
+  String get stockCountWarehouseRequired => 'اسم المستودع مطلوب';
+
+  @override
+  String stockCountExportedMessage(String format) {
+    return 'تم تجهيز التقرير ($format)';
+  }
+
+  @override
+  String stockCountImportedMessage(int count) {
+    return 'تم استيراد $count صنف بنجاح';
+  }
+
+  @override
+  String get stockCountMainQty => 'الكمية الرئيسية';
+
+  @override
+  String get stockCountSubQty => 'الكمية الفرعية';
+
+  @override
+  String get stockCountAnalyticalQty => 'الكمية التحليلية';
+
+  @override
+  String get stockCountSubFactor => 'العبوة الفرعية';
+
+  @override
+  String get stockCountAnalyticalFactor => 'العبوة التحليلية';
+
+  @override
+  String stockCountNormalizedPreview(int main, int sub, int analytical) {
+    return 'بعد التحويل: $main رئيسية · $sub فرعية · $analytical تحليلية';
+  }
 }

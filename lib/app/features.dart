@@ -7,6 +7,9 @@ import 'package:feature_document_center/feature_document_center.dart';
 // fst:feature:notifications:start
 import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:notifications:end
+// fst:feature:stock_count:start
+import 'package:feature_stock_count/feature_stock_count.dart';
+// fst:feature:stock_count:end
 
 // fst:feature:_router:start
 import 'package:go_router/go_router.dart';
@@ -28,6 +31,9 @@ const List<FeatureModule> enabledFeatures = [
   _DocumentCenterModule(),
   // fst:document:center:end
   _ActivationModule(),
+  // fst:feature:stock_count:start
+  _StockCountModule(),
+  // fst:feature:stock_count:end
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
@@ -89,6 +95,34 @@ final class _ActivationModule extends FeatureModule {
   @override
   Iterable<RouteBase> get routes => activationRoutes;
 }
+
+// fst:feature:stock_count:start
+final class _StockCountModule extends FeatureModule {
+  const _StockCountModule();
+
+  @override
+  String get id => 'stock_count';
+
+  @override
+  FeatureNavigationRegistration get navigation =>
+      const FeatureNavigationRegistration(
+        routePath: StockCountRoutes.root,
+        routeName: StockCountRoutes.name,
+      );
+
+  @override
+  Iterable<RouteBase> get routes => stockCountRoutes;
+
+  @override
+  List<FeatureHubEntry> get hubEntries => [stockCountHubEntry];
+
+  @override
+  FeatureSyncController get syncController {
+    final ctrl = getIt<StockCountSyncController>();
+    return _FeatureSync(onStart: ctrl.start, onStop: ctrl.stop);
+  }
+}
+// fst:feature:stock_count:end
 
 // fst:feature-module-classes — `fst add-feature` inserts new module classes above
 

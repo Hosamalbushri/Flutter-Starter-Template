@@ -1,0 +1,123 @@
+import 'package:flutter/foundation.dart';
+
+/// Lifecycle status of a physical stock count session.
+enum StockCountStatus {
+  draft(0),
+  inProgress(1),
+  completed(2);
+
+  const StockCountStatus(this.code);
+
+  final int code;
+
+  static StockCountStatus fromCode(int code) {
+    return StockCountStatus.values.firstWhere(
+      (s) => s.code == code,
+      orElse: () => StockCountStatus.draft,
+    );
+  }
+}
+
+/// Pure domain entity representing an inventory stocktaking session.
+@immutable
+class StockCountSession {
+  const StockCountSession({
+    required this.id,
+    required this.title,
+    required this.warehouseName,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+    this.completedAt,
+    this.totalItems = 0,
+    this.countedItems = 0,
+    this.matchedItems = 0,
+    this.discrepancyItems = 0,
+  });
+
+  final String id;
+  final String title;
+  final String warehouseName;
+  final StockCountStatus status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? completedAt;
+  final int totalItems;
+  final int countedItems;
+  final int matchedItems;
+  final int discrepancyItems;
+
+  bool get isCompleted => status == StockCountStatus.completed;
+
+  StockCountSession copyWith({
+    String? id,
+    String? title,
+    String? warehouseName,
+    StockCountStatus? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? completedAt,
+    int? totalItems,
+    int? countedItems,
+    int? matchedItems,
+    int? discrepancyItems,
+  }) {
+    return StockCountSession(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      warehouseName: warehouseName ?? this.warehouseName,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      completedAt: completedAt ?? this.completedAt,
+      totalItems: totalItems ?? this.totalItems,
+      countedItems: countedItems ?? this.countedItems,
+      matchedItems: matchedItems ?? this.matchedItems,
+      discrepancyItems: discrepancyItems ?? this.discrepancyItems,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is StockCountSession &&
+        other.id == id &&
+        other.title == title &&
+        other.warehouseName == warehouseName &&
+        other.status == status &&
+        other.createdAt == createdAt &&
+        other.updatedAt == updatedAt &&
+        other.completedAt == completedAt &&
+        other.totalItems == totalItems &&
+        other.countedItems == countedItems &&
+        other.matchedItems == matchedItems &&
+        other.discrepancyItems == discrepancyItems;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    warehouseName,
+    status,
+    createdAt,
+    updatedAt,
+    completedAt,
+    totalItems,
+    countedItems,
+    matchedItems,
+    discrepancyItems,
+  );
+}
+
+/// Input payload for creating a new stock count session.
+@immutable
+class CreateStockSessionInput {
+  const CreateStockSessionInput({
+    required this.title,
+    required this.warehouseName,
+  });
+
+  final String title;
+  final String warehouseName;
+}

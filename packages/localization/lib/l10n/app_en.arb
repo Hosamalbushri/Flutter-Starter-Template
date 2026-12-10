@@ -1064,5 +1064,96 @@
     }
   },
   "inventoryCloseCounting": "Close Counting",
-  "inventoryCancelSession": "Cancel Session"
+  "inventoryCancelSession": "Cancel Session",
+  "stockCountTitle": "Stock Count",
+  "stockCountSubtitle": "Physical inventory & variance",
+  "stockCountEmptySessions": "No stock count sessions yet",
+  "stockCountEmptySessionsHint": "Create a new session or import book quantities to start counting.",
+  "stockCountNewSession": "New Session",
+  "stockCountSessionTitle": "Session Title",
+  "stockCountSessionTitleHint": "e.g. Q4 Main Warehouse Audit",
+  "stockCountWarehouse": "Warehouse / Location",
+  "stockCountWarehouseHint": "e.g. Main Warehouse A",
+  "stockCountCreateAction": "Create Session",
+  "stockCountStatusDraft": "Draft",
+  "stockCountStatusInProgress": "In Progress",
+  "stockCountStatusCompleted": "Completed",
+  "stockCountScanSingle": "Scan Barcode",
+  "stockCountScanBatch": "Batch Scan",
+  "stockCountImportItems": "Import Items",
+  "stockCountExportPdf": "Export PDF",
+  "stockCountExportExcel": "Export Excel",
+  "stockCountExportCsv": "Export CSV",
+  "stockCountPrintReceipt": "Print Receipt",
+  "stockCountFinalize": "Finalize Count",
+  "stockCountFinalizeConfirm": "Finalize this stock count session? Counts will be locked.",
+  "stockCountAddItem": "Add Item",
+  "stockCountItemName": "Item Name",
+  "stockCountItemSku": "SKU",
+  "stockCountItemBarcode": "Barcode",
+  "stockCountExpectedQty": "Book Qty",
+  "stockCountCountedQty": "Counted Qty",
+  "stockCountVariance": "Variance",
+  "stockCountMatchedLabel": "Matched",
+  "stockCountDiscrepancyLabel": "Discrepancies",
+  "stockCountTotalItemsLabel": "Items",
+  "stockCountFilterAll": "All",
+  "stockCountFilterMatched": "Matched",
+  "stockCountFilterVariance": "Variance",
+  "stockCountFilterUncounted": "Uncounted",
+  "stockCountSearchHint": "Search by name, SKU, or barcode...",
+  "stockCountBarcodeUnknown": "Barcode \"{barcode}\" is not in this session. Add it?",
+  "@stockCountBarcodeUnknown": {
+    "placeholders": {
+      "barcode": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountBatchApplied": "Applied {count} scanned items",
+  "@stockCountBatchApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountEmptyItems": "No items in this session",
+  "stockCountSessionTitleRequired": "Session title is required",
+  "stockCountWarehouseRequired": "Warehouse name is required",
+  "stockCountExportedMessage": "Report prepared ({format})",
+  "@stockCountExportedMessage": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountImportedMessage": "Imported {count} items successfully",
+  "@stockCountImportedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountMainQty": "Main Qty",
+  "stockCountSubQty": "Sub Qty",
+  "stockCountAnalyticalQty": "Analytical Qty",
+  "stockCountSubFactor": "Sub Pack Factor",
+  "stockCountAnalyticalFactor": "Analytical Pack Factor",
+  "stockCountNormalizedPreview": "Normalized: {main} Main · {sub} Sub · {analytical} Analytical",
+  "@stockCountNormalizedPreview": {
+    "placeholders": {
+      "main": {
+        "type": "int"
+      },
+      "sub": {
+        "type": "int"
+      },
+      "analytical": {
+        "type": "int"
+      }
+    }
+  }
 }

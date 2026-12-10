@@ -416,7 +416,7 @@ Future<void> openBookmarkUrl(BuildContext context, Bookmark bookmark) async {
 }
 
 void toast(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  AppSnackbar.show(context, message: message);
 }
 
 class VideoSection extends StatefulWidget {

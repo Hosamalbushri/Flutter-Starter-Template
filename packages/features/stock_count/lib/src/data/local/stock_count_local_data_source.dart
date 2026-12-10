@@ -1,0 +1,196 @@
+import 'package:database/database.dart';
+import 'package:injectable/injectable.dart' hide Order;
+import 'package:rev_sync/rev_sync.dart';
+
+/// ObjectBox-backed local store for stock count sessions and items.
+abstract interface class StockCountLocalDataSource
+    implements SyncLocalStore<StockCountSessionEntity> {
+  Future<List<StockCountSessionEntity>> listVisibleSessions();
+  Future<StockCountSessionEntity> putNewSession(StockCountSessionEntity entity);
+  Future<void> markSessionDeleted(String sessionUuid);
+
+  Future<List<StockCountItemEntity>> listItemsForSession(String sessionUuid);
+  Future<StockCountItemEntity?> getItemByUuid(String itemUuid);
+  Future<StockCountItemEntity?> findItemByBarcode(
+    String sessionUuid,
+    String barcode,
+  );
+  Future<StockCountItemEntity?> findItemBySku(String sessionUuid, String sku);
+  Future<StockCountItemEntity> putItem(StockCountItemEntity entity);
+  Future<void> putItems(List<StockCountItemEntity> entities);
+  Future<void> deleteItemsForSession(String sessionUuid);
+}
+
+@LazySingleton(as: StockCountLocalDataSource)
+class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
+  ObjectBoxStockCountDataSource(Store store)
+    : _sessionBox = store.box<StockCountSessionEntity>(),
+      _itemBox = store.box<StockCountItemEntity>();
+
+  final Box<StockCountSessionEntity> _sessionBox;
+  final Box<StockCountItemEntity> _itemBox;
+
+  @override
+  Future<List<StockCountSessionEntity>> listVisibleSessions() async {
+    final query = _sessionBox
+        .query(
+          StockCountSessionEntity_.syncStateCode.notEquals(
+            SyncState.pendingDelete.code,
+          ),
+        )
+        .order(StockCountSessionEntity_.createdAt, flags: Order.descending)
+        .build();
+    try {
+      return await query.findAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountSessionEntity?> getByUuid(String uuid) async {
+    final query = _sessionBox
+        .query(StockCountSessionEntity_.uuid.equals(uuid))
+        .build();
+    try {
+      return await query.findFirstAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountSessionEntity> putNewSession(
+    StockCountSessionEntity entity,
+  ) async {
+    entity.syncState = SyncState.pendingCreate;
+    await _sessionBox.putAsync(entity);
+    return entity;
+  }
+
+  @override
+  Future<void> put(StockCountSessionEntity row) async {
+    await _sessionBox.putAsync(row);
+  }
+
+  @override
+  Future<void> hardDelete(StockCountSessionEntity row) async {
+    await _sessionBox.removeAsync(row.id);
+    await deleteItemsForSession(row.uuid);
+  }
+
+  @override
+  Future<void> markSessionDeleted(String sessionUuid) async {
+    final existing = await getByUuid(sessionUuid);
+    if (existing == null) return;
+    if (existing.syncState == SyncState.pendingCreate) {
+      await _sessionBox.removeAsync(existing.id);
+      await deleteItemsForSession(sessionUuid);
+      return;
+    }
+    existing
+      ..syncState = SyncState.pendingDelete
+      ..updatedAt = DateTime.now().toUtc();
+    await _sessionBox.putAsync(existing);
+  }
+
+  @override
+  Future<List<StockCountSessionEntity>> listPending() async {
+    final query = _sessionBox
+        .query(
+          StockCountSessionEntity_.syncStateCode.notEquals(
+            SyncState.synced.code,
+          ),
+        )
+        .build();
+    try {
+      return await query.findAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<List<StockCountItemEntity>> listItemsForSession(
+    String sessionUuid,
+  ) async {
+    final query = _itemBox
+        .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
+        .order(StockCountItemEntity_.name)
+        .build();
+    try {
+      return await query.findAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountItemEntity?> getItemByUuid(String itemUuid) async {
+    final query = _itemBox
+        .query(StockCountItemEntity_.uuid.equals(itemUuid))
+        .build();
+    try {
+      return await query.findFirstAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountItemEntity?> findItemByBarcode(
+    String sessionUuid,
+    String barcode,
+  ) async {
+    final query = _itemBox
+        .query(
+          StockCountItemEntity_.sessionUuid
+              .equals(sessionUuid)
+              .and(StockCountItemEntity_.barcode.equals(barcode)),
+        )
+        .build();
+    try {
+      return await query.findFirstAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountItemEntity?> findItemBySku(
+    String sessionUuid,
+    String sku,
+  ) async {
+    final query = _itemBox
+        .query(
+          StockCountItemEntity_.sessionUuid
+              .equals(sessionUuid)
+              .and(StockCountItemEntity_.sku.equals(sku)),
+        )
+        .build();
+    try {
+      return await query.findFirstAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<StockCountItemEntity> putItem(StockCountItemEntity entity) async {
+    await _itemBox.putAsync(entity);
+    return entity;
+  }
+
+  @override
+  Future<void> putItems(List<StockCountItemEntity> entities) async {
+    if (entities.isEmpty) return;
+    await _itemBox.putManyAsync(entities);
+  }
+
+  @override
+  Future<void> deleteItemsForSession(String sessionUuid) async {
+    final items = await listItemsForSession(sessionUuid);
+    if (items.isEmpty) return;
+    await _itemBox.removeManyAsync([for (final item in items) item.id]);
+  }
+}

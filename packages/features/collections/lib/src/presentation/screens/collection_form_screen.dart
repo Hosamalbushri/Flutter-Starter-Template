@@ -82,9 +82,11 @@ class _CollectionFormViewState extends State<_CollectionFormView> {
           final message = state.failure!.message.isNotEmpty
               ? state.failure!.message
               : context.l10n.errorUnknown;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(message)));
+          AppSnackbar.show(
+            context,
+            message: message,
+            variant: AppSnackbarVariant.error,
+          );
         }
       },
       builder: (context, state) {

@@ -45,15 +45,19 @@ class _ProfileBodyState extends State<ProfileBody> {
   void _onDeleteAccountState(BuildContext context, DeleteAccountState state) {
     switch (state) {
       case DeleteAccountSuccess():
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.profileDeleteAccountSuccess)),
+        AppSnackbar.show(
+          context,
+          message: context.l10n.profileDeleteAccountSuccess,
+          variant: AppSnackbarVariant.success,
         );
         // Clearing the session flips the app to signed-out, so the router
         // redirects to the login screen.
         SessionScope.of(context).clearSession();
       case DeleteAccountFailure():
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.profileDeleteAccountError)),
+        AppSnackbar.show(
+          context,
+          message: context.l10n.profileDeleteAccountError,
+          variant: AppSnackbarVariant.error,
         );
       case DeleteAccountInitial() || DeleteAccountSubmitting():
         break;

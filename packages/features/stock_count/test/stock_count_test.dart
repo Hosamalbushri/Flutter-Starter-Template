@@ -1,0 +1,189 @@
+import 'package:architecture/architecture.dart';
+import 'package:feature_stock_count/feature_stock_count.dart';
+import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
+import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart';
+import 'package:feature_stock_count/src/domain/usecases/record_item_count.dart';
+import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_bloc.dart';
+import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_event.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockStockCountRepository extends Mock implements StockCountRepository {}
+
+void main() {
+  group('StockQuantityBreakdown', () {
+    test('carries analytical -> sub -> main using pack factors', () {
+      const input = StockQuantityBreakdown(main: 5, sub: 23, analytical: 26);
+      final normalized = input.normalize(subFactor: 24, analyticalFactor: 24);
+      // 26 analytical -> +1 sub, 2 analytical (sub becomes 24 -> +1 main, 0 sub)
+      expect(
+        normalized,
+        const StockQuantityBreakdown(main: 6, sub: 0, analytical: 2),
+      );
+    });
+
+    test('converts 24 analytical to 1 sub and 24 sub to 1 main', () {
+      const input1 = StockQuantityBreakdown(analytical: 24);
+      expect(
+        input1.normalize(subFactor: 24, analyticalFactor: 24),
+        const StockQuantityBreakdown(main: 0, sub: 1, analytical: 0),
+      );
+
+      const input2 = StockQuantityBreakdown(sub: 24);
+      expect(
+        input2.normalize(subFactor: 24, analyticalFactor: 24),
+        const StockQuantityBreakdown(main: 1, sub: 0, analytical: 0),
+      );
+    });
+
+    test('computes signed variance breakdown across tiers', () {
+      const expected = StockQuantityBreakdown(main: 5);
+      const counted = StockQuantityBreakdown(main: 4, sub: 23, analytical: 20);
+      final diffUnits =
+          counted.toTotalSmallestUnits(subFactor: 24, analyticalFactor: 24) -
+          expected.toTotalSmallestUnits(subFactor: 24, analyticalFactor: 24);
+      expect(diffUnits, -4);
+      expect(
+        StockQuantityBreakdown.fromTotalSmallestUnits(
+          diffUnits,
+          subFactor: 24,
+          analyticalFactor: 24,
+        ),
+        const StockQuantityBreakdown(main: 0, sub: 0, analytical: -4),
+      );
+    });
+  });
+
+  group('StockCountItem variance', () {
+    final now = DateTime(2026);
+
+    test('computes uncounted, matched, surplus, and shortage', () {
+      final uncounted = StockCountItem(
+        id: '1',
+        sessionId: 's1',
+        sku: 'SKU-1',
+        barcode: '111',
+        name: 'Item 1',
+        subUnitFactor: 24,
+        analyticalUnitFactor: 24,
+        expectedBreakdown: const StockQuantityBreakdown(main: 5),
+        expectedQty: 5,
+        countedQty: 0,
+        isCounted: false,
+        updatedAt: now,
+      );
+      expect(uncounted.varianceKind, StockVarianceKind.uncounted);
+
+      final matched = uncounted.copyWith(
+        countedBreakdown: const StockQuantityBreakdown(main: 5),
+        countedQty: 5,
+        isCounted: true,
+      );
+      expect(matched.varianceTotalUnits, 0);
+      expect(matched.varianceKind, StockVarianceKind.matched);
+
+      final surplus = uncounted.copyWith(
+        countedBreakdown: const StockQuantityBreakdown(main: 5, sub: 2),
+        countedQty: 5 + (2 / 24),
+        isCounted: true,
+      );
+      expect(surplus.varianceBreakdown, const StockQuantityBreakdown(sub: 2));
+      expect(surplus.varianceKind, StockVarianceKind.surplus);
+
+      final shortage = uncounted.copyWith(
+        countedBreakdown: const StockQuantityBreakdown(main: 4),
+        countedQty: 4,
+        isCounted: true,
+      );
+      expect(
+        shortage.varianceBreakdown,
+        const StockQuantityBreakdown(main: -1),
+      );
+      expect(shortage.varianceKind, StockVarianceKind.shortage);
+    });
+  });
+
+  group('CreateStockSessionUseCase', () {
+    late _MockStockCountRepository repo;
+    late CreateStockSessionUseCase useCase;
+
+    setUp(() {
+      repo = _MockStockCountRepository();
+      useCase = CreateStockSessionUseCase(repo);
+    });
+
+    test('rejects empty title or warehouse', () async {
+      final res1 = await useCase(
+        const CreateStockSessionInput(title: '  ', warehouseName: 'Main'),
+      );
+      expect(res1, isA<Err<StockCountSession>>());
+
+      final res2 = await useCase(
+        const CreateStockSessionInput(title: 'Q4', warehouseName: ''),
+      );
+      expect(res2, isA<Err<StockCountSession>>());
+    });
+  });
+
+  group('RecordItemCountUseCase', () {
+    test('rejects empty barcode', () async {
+      final repo = _MockStockCountRepository();
+      final useCase = RecordItemCountUseCase(repo);
+      final res = await useCase(
+        const RecordBarcodeCountParams(sessionId: 's1', barcode: '   '),
+      );
+      expect(res, isA<Err<StockCountItem?>>());
+    });
+  });
+
+  group('filterStockCountItems', () {
+    final now = DateTime(2026);
+    final items = [
+      StockCountItem(
+        id: '1',
+        sessionId: 's1',
+        sku: 'SKU-A',
+        barcode: '1001',
+        name: 'Apple',
+        expectedBreakdown: const StockQuantityBreakdown(main: 5),
+        countedBreakdown: const StockQuantityBreakdown(main: 5),
+        expectedQty: 5,
+        countedQty: 5,
+        isCounted: true,
+        updatedAt: now,
+      ),
+      StockCountItem(
+        id: '2',
+        sessionId: 's1',
+        sku: 'SKU-B',
+        barcode: '1002',
+        name: 'Banana',
+        expectedBreakdown: const StockQuantityBreakdown(main: 10),
+        countedBreakdown: const StockQuantityBreakdown(main: 8),
+        expectedQty: 10,
+        countedQty: 8,
+        isCounted: true,
+        updatedAt: now,
+      ),
+    ];
+
+    test('filters by variance and search query', () {
+      expect(
+        filterStockCountItems(
+          items,
+          filter: StockCountFilter.variance,
+          query: '',
+        ).map((e) => e.id),
+        ['2'],
+      );
+      expect(
+        filterStockCountItems(
+          items,
+          filter: StockCountFilter.all,
+          query: '1001',
+        ).map((e) => e.id),
+        ['1'],
+      );
+    });
+  });
+}

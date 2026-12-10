@@ -1,0 +1,70 @@
+import 'package:barcode_qr/barcode_qr.dart';
+
+import '../../../domain/entities/stock_count_item.dart';
+
+enum StockCountFilter { all, matched, variance, uncounted }
+
+sealed class StockCountDetailEvent {
+  const StockCountDetailEvent();
+}
+
+final class StockCountDetailLoadRequested extends StockCountDetailEvent {
+  const StockCountDetailLoadRequested(this.sessionId);
+
+  final String sessionId;
+}
+
+final class StockCountSearchChanged extends StockCountDetailEvent {
+  const StockCountSearchChanged(this.query);
+
+  final String query;
+}
+
+final class StockCountFilterChanged extends StockCountDetailEvent {
+  const StockCountFilterChanged(this.filter);
+
+  final StockCountFilter filter;
+}
+
+final class StockCountBarcodeScanned extends StockCountDetailEvent {
+  const StockCountBarcodeScanned(this.barcode, {this.delta = 1});
+
+  final String barcode;
+  final double delta;
+}
+
+final class StockCountBatchScanned extends StockCountDetailEvent {
+  const StockCountBatchScanned(this.items);
+
+  final List<BarcodeBatchItem> items;
+}
+
+final class StockCountItemQtyUpdated extends StockCountDetailEvent {
+  const StockCountItemQtyUpdated({
+    required this.itemId,
+    required this.mainQty,
+    this.subQty = 0,
+    this.analyticalQty = 0,
+    this.notes,
+  });
+
+  final String itemId;
+  final int mainQty;
+  final int subQty;
+  final int analyticalQty;
+  final String? notes;
+}
+
+final class StockCountItemAdded extends StockCountDetailEvent {
+  const StockCountItemAdded(this.input);
+
+  final StockCountItemInput input;
+}
+
+final class StockCountSessionFinalized extends StockCountDetailEvent {
+  const StockCountSessionFinalized();
+}
+
+final class StockCountUnknownBarcodeDismissed extends StockCountDetailEvent {
+  const StockCountUnknownBarcodeDismissed();
+}

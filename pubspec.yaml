@@ -65,6 +65,9 @@ workspace:
   - packages/features/document_center
   # fst:document:center:end
   - packages/features/activation
+  # fst:feature:stock_count:start
+  - packages/features/stock_count
+  # fst:feature:stock_count:end
   # fst:features — `fst add-feature` inserts new feature packages above this line
 
 # Dependencies specify other packages that your package needs in order to work.
@@ -120,6 +123,9 @@ dependencies:
   feature_document_center: ^0.1.0
   # fst:document:center:end
   feature_activation: ^0.1.0
+  # fst:feature:stock_count:start
+  feature_stock_count: ^0.1.0
+  # fst:feature:stock_count:end
   # fst:feature-deps — `fst add-feature` inserts new feature deps above this line
 
   flutter:
