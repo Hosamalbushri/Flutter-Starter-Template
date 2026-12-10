@@ -100,29 +100,49 @@ class _StockSessionsView extends StatelessWidget {
                 const StockSessionsLoadRequested(),
               );
             },
-            child: ListView.separated(
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.lg,
                 96,
               ),
-              itemCount: sessions.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+              itemCount: sessions.length + 1,
               itemBuilder: (context, index) {
-                final session = sessions[index];
-                return _SessionCard(
-                  session: session,
-                  onTap: () async {
-                    await context.push(StockCountRoutes.session(session.id));
-                    if (context.mounted) {
-                      context.read<StockSessionsBloc>().add(
-                        const StockSessionsLoadRequested(),
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: _SessionsKpiStrip(sessions: sessions),
+                  );
+                }
+                final session = sessions[index - 1];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: _SessionCard(
+                    key: ValueKey(session.id),
+                    session: session,
+                    onTap: () async {
+                      await context.push(StockCountRoutes.session(session.id));
+                      if (context.mounted) {
+                        context.read<StockSessionsBloc>().add(
+                          const StockSessionsLoadRequested(),
+                        );
+                      }
+                    },
+                    onDelete: () async {
+                      final confirmed = await AppConfirmDialog.show(
+                        context,
+                        title: l10n.commonDelete,
+                        message: l10n.stockCountDeleteSessionConfirm,
+                        confirmLabel: l10n.commonDelete,
+                        cancelLabel: l10n.commonCancel,
                       );
-                    }
-                  },
-                  onDelete: () => context.read<StockSessionsBloc>().add(
-                    StockSessionDeleted(session.id),
+                      if (confirmed && context.mounted) {
+                        context.read<StockSessionsBloc>().add(
+                          StockSessionDeleted(session.id),
+                        );
+                      }
+                    },
                   ),
                 );
               },
@@ -147,6 +167,93 @@ class _StockSessionsView extends StatelessWidget {
         ),
       );
     }
+  }
+}
+
+class _SessionsKpiStrip extends StatelessWidget {
+  const _SessionsKpiStrip({required this.sessions});
+
+  final List<StockCountSession> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final active = sessions.where((s) => !s.isCompleted).length;
+    final completed = sessions.where((s) => s.isCompleted).length;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _KpiBox(
+            label: l10n.stockCountTotalItemsLabel,
+            value: '${sessions.length}',
+            color: scheme.primary,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _KpiBox(
+            label: l10n.stockCountActiveSessions,
+            value: '$active',
+            color: scheme.tertiary,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _KpiBox(
+            label: l10n.stockCountCompletedSessions,
+            value: '$completed',
+            color: context.semanticColors.success,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KpiBox extends StatelessWidget {
+  const _KpiBox({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -222,6 +329,7 @@ class _CreateSessionDialogState extends State<_CreateSessionDialog> {
 
 class _SessionCard extends StatelessWidget {
   const _SessionCard({
+    super.key,
     required this.session,
     required this.onTap,
     required this.onDelete,
@@ -235,16 +343,22 @@ class _SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final statusLabel = switch (session.status) {
       StockCountStatus.draft => l10n.stockCountStatusDraft,
       StockCountStatus.inProgress => l10n.stockCountStatusInProgress,
       StockCountStatus.completed => l10n.stockCountStatusCompleted,
     };
     final statusColor = switch (session.status) {
-      StockCountStatus.draft => theme.colorScheme.outline,
-      StockCountStatus.inProgress => theme.colorScheme.primary,
-      StockCountStatus.completed => theme.colorScheme.tertiary,
+      StockCountStatus.draft => scheme.outline,
+      StockCountStatus.inProgress => scheme.primary,
+      StockCountStatus.completed => context.semanticColors.success,
     };
+
+    final progress = session.totalItems == 0
+        ? 0.0
+        : (session.countedItems / session.totalItems).clamp(0.0, 1.0);
+    final pct = (progress * 100).round();
 
     return AppCard(
       onTap: onTap,
@@ -254,46 +368,111 @@ class _SessionCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  session.title,
-                  style: theme.textTheme.titleMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.warehouse_outlined,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            session.warehouseName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              Chip(
-                label: Text(statusLabel),
-                side: BorderSide(color: statusColor),
-                visualDensity: VisualDensity.compact,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xxs,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: statusColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               IconButton(
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(Icons.delete_outline, size: 20),
                 onPressed: onDelete,
                 tooltip: l10n.commonDelete,
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Text(
+                '${l10n.stockCountProgressLabel}: $pct%',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${session.countedItems} / ${session.totalItems}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            session.warehouseName,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: scheme.surfaceContainerHighest,
+              color: statusColor,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               _StatPill(
                 label: l10n.stockCountTotalItemsLabel,
                 value: '${session.totalItems}',
               ),
-              const SizedBox(width: AppSpacing.md),
               _StatPill(
                 label: l10n.stockCountMatchedLabel,
                 value: '${session.matchedItems}',
+                color: context.semanticColors.success,
               ),
-              const SizedBox(width: AppSpacing.md),
               _StatPill(
                 label: l10n.stockCountDiscrepancyLabel,
                 value: '${session.discrepancyItems}',
+                color: session.discrepancyItems > 0 ? scheme.error : null,
               ),
             ],
           ),
@@ -304,24 +483,37 @@ class _SessionCard extends StatelessWidget {
 }
 
 class _StatPill extends StatelessWidget {
-  const _StatPill({required this.label, required this.value});
+  const _StatPill({
+    required this.label,
+    required this.value,
+    this.color,
+  });
 
   final String label;
   final String value;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xxs,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: (color ?? theme.colorScheme.surfaceContainerHighest).withValues(
+          alpha: color != null ? 0.12 : 1.0,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
-      child: Text('$label: $value', style: theme.textTheme.labelMedium),
+      child: Text(
+        '$label: $value',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: color ?? theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

@@ -88,6 +88,9 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
     gh.factory<_i176.ListSessionItemsUseCase>(
       () => _i176.ListSessionItemsUseCase(gh<_i368.StockCountRepository>()),
     );
+    gh.factory<_i176.ListSessionItemsPageUseCase>(
+      () => _i176.ListSessionItemsPageUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i952.ListStockSessionsUseCase>(
       () => _i952.ListStockSessionsUseCase(gh<_i368.StockCountRepository>()),
     );
@@ -103,7 +106,7 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
     gh.factory<_i222.StockCountDetailBloc>(
       () => _i222.StockCountDetailBloc(
         gh<_i992.GetStockSessionUseCase>(),
-        gh<_i176.ListSessionItemsUseCase>(),
+        gh<_i176.ListSessionItemsPageUseCase>(),
         gh<_i948.RecordItemCountUseCase>(),
         gh<_i948.SetItemCountedQtyUseCase>(),
         gh<_i419.FinalizeStockSessionUseCase>(),

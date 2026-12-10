@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+/// Packaging level targeted during rapid counting or barcode scanning.
+enum StockCountUnitLevel { main, sub, analytical }
+
 /// Represents a 3-tier packaging quantity:
 /// [main] (e.g. cartons), [sub] (e.g. packs), and [analytical] (e.g. pieces).
 @immutable
@@ -92,6 +95,25 @@ class StockQuantityBreakdown {
   }
 
   String formatCompact() => '$main / $sub / $analytical';
+
+  /// Adds [delta] to [level] and normalizes across packaging tiers.
+  StockQuantityBreakdown addToLevel(
+    int delta,
+    StockCountUnitLevel level, {
+    required int subFactor,
+    required int analyticalFactor,
+  }) {
+    final nextMain = level == StockCountUnitLevel.main ? main + delta : main;
+    final nextSub = level == StockCountUnitLevel.sub ? sub + delta : sub;
+    final nextAnalytical = level == StockCountUnitLevel.analytical
+        ? analytical + delta
+        : analytical;
+    return StockQuantityBreakdown(
+      main: nextMain < 0 ? 0 : nextMain,
+      sub: nextSub < 0 ? 0 : nextSub,
+      analytical: nextAnalytical < 0 ? 0 : nextAnalytical,
+    ).normalize(subFactor: subFactor, analyticalFactor: analyticalFactor);
+  }
 
   @override
   bool operator ==(Object other) {

@@ -712,5 +712,14 @@
   "stockCountAnalyticalQty": "الكمية التحليلية",
   "stockCountSubFactor": "العبوة الفرعية",
   "stockCountAnalyticalFactor": "العبوة التحليلية",
-  "stockCountNormalizedPreview": "بعد التحويل: {main} رئيسية · {sub} فرعية · {analytical} تحليلية"
+  "stockCountNormalizedPreview": "بعد التحويل: {main} رئيسية · {sub} فرعية · {analytical} تحليلية",
+  "stockCountQuickScanHint": "امسح أو اكتب الباركود / رقم الصنف + Enter",
+  "stockCountActiveUnit": "وحدة العدّ",
+  "stockCountMatchExpected": "مطابقة الدفتري",
+  "stockCountResetZero": "تصفير",
+  "stockCountInlineScanner": "كاميرا سريعة",
+  "stockCountProgressLabel": "الإنجاز",
+  "stockCountActiveSessions": "نشطة",
+  "stockCountCompletedSessions": "مكتملة",
+  "stockCountDeleteSessionConfirm": "هل تريد حذف جلسة الجرد وجميع أصنافها؟"
 }

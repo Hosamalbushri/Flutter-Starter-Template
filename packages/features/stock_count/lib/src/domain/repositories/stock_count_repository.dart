@@ -1,5 +1,6 @@
 import '../entities/stock_count_item.dart';
 import '../entities/stock_count_session.dart';
+import '../entities/stock_quantity_breakdown.dart';
 
 /// Domain contract for stock count sessions and items persistence.
 abstract interface class StockCountRepository {
@@ -15,12 +16,21 @@ abstract interface class StockCountRepository {
 
   Future<List<StockCountItem>> listItems(String sessionId);
 
+  Future<StockItemsPage> listItemsPage({
+    required String sessionId,
+    String query = '',
+    StockItemsFilter filter = StockItemsFilter.all,
+    int offset = 0,
+    int limit = 30,
+  });
+
   Future<StockCountItem> upsertItem(StockCountItemInput input);
 
   Future<StockCountItem?> recordCountByBarcode({
     required String sessionId,
     required String barcode,
     required double delta,
+    StockCountUnitLevel unit = StockCountUnitLevel.main,
   });
 
   Future<StockCountItem> setItemCountedBreakdown({

@@ -1,6 +1,7 @@
 import 'package:barcode_qr/barcode_qr.dart';
 
 import '../../../domain/entities/stock_count_item.dart';
+import '../../../domain/entities/stock_quantity_breakdown.dart';
 
 enum StockCountFilter { all, matched, variance, uncounted }
 
@@ -24,6 +25,16 @@ final class StockCountFilterChanged extends StockCountDetailEvent {
   const StockCountFilterChanged(this.filter);
 
   final StockCountFilter filter;
+}
+
+final class StockCountActiveUnitChanged extends StockCountDetailEvent {
+  const StockCountActiveUnitChanged(this.unit);
+
+  final StockCountUnitLevel unit;
+}
+
+final class StockCountInlineScannerToggled extends StockCountDetailEvent {
+  const StockCountInlineScannerToggled();
 }
 
 final class StockCountBarcodeScanned extends StockCountDetailEvent {
@@ -55,6 +66,12 @@ final class StockCountItemQtyUpdated extends StockCountDetailEvent {
   final String? notes;
 }
 
+final class StockCountItemMatchedExpected extends StockCountDetailEvent {
+  const StockCountItemMatchedExpected(this.itemId);
+
+  final String itemId;
+}
+
 final class StockCountItemAdded extends StockCountDetailEvent {
   const StockCountItemAdded(this.input);
 
@@ -67,4 +84,8 @@ final class StockCountSessionFinalized extends StockCountDetailEvent {
 
 final class StockCountUnknownBarcodeDismissed extends StockCountDetailEvent {
   const StockCountUnknownBarcodeDismissed();
+}
+
+final class StockCountNextPageRequested extends StockCountDetailEvent {
+  const StockCountNextPageRequested();
 }

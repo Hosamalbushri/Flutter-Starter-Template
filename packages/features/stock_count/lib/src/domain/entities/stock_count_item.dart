@@ -5,6 +5,23 @@ import 'stock_quantity_breakdown.dart';
 /// Variance classification for a stock count line item.
 enum StockVarianceKind { uncounted, matched, surplus, shortage }
 
+/// Filter criteria for querying paginated stock count items.
+enum StockItemsFilter { all, matched, variance, uncounted }
+
+/// Paginated slice of [StockCountItem]s returned from storage.
+@immutable
+class StockItemsPage {
+  const StockItemsPage({
+    required this.items,
+    required this.totalMatching,
+    required this.hasMore,
+  });
+
+  final List<StockCountItem> items;
+  final int totalMatching;
+  final bool hasMore;
+}
+
 /// Pure domain entity representing a single SKU/item inside a stock count session.
 @immutable
 class StockCountItem {

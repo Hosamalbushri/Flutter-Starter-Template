@@ -2366,4 +2366,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String stockCountNormalizedPreview(int main, int sub, int analytical) {
     return 'بعد التحويل: $main رئيسية · $sub فرعية · $analytical تحليلية';
   }
+
+  @override
+  String get stockCountQuickScanHint =>
+      'امسح أو اكتب الباركود / رقم الصنف + Enter';
+
+  @override
+  String get stockCountActiveUnit => 'وحدة العدّ';
+
+  @override
+  String get stockCountMatchExpected => 'مطابقة الدفتري';
+
+  @override
+  String get stockCountResetZero => 'تصفير';
+
+  @override
+  String get stockCountInlineScanner => 'كاميرا سريعة';
+
+  @override
+  String get stockCountProgressLabel => 'الإنجاز';
+
+  @override
+  String get stockCountActiveSessions => 'نشطة';
+
+  @override
+  String get stockCountCompletedSessions => 'مكتملة';
+
+  @override
+  String get stockCountDeleteSessionConfirm =>
+      'هل تريد حذف جلسة الجرد وجميع أصنافها؟';
 }

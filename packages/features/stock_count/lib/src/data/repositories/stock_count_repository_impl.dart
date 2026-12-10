@@ -87,6 +87,77 @@ class StockCountRepositoryImpl implements StockCountRepository {
   }
 
   @override
+  Future<StockItemsPage> listItemsPage({
+    required String sessionId,
+    String query = '',
+    StockItemsFilter filter = StockItemsFilter.all,
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    final isCountedFilter = switch (filter) {
+      StockItemsFilter.all => null,
+      StockItemsFilter.uncounted => false,
+      StockItemsFilter.matched || StockItemsFilter.variance => true,
+    };
+
+    if (filter == StockItemsFilter.all ||
+        filter == StockItemsFilter.uncounted) {
+      final page = await _local.listItemsPage(
+        sessionUuid: sessionId,
+        query: query,
+        isCountedFilter: isCountedFilter,
+        offset: offset,
+        limit: limit,
+      );
+      final mapped = page.items
+          .map(StockCountEntityMapper.itemToDomain)
+          .toList(growable: false);
+      return StockItemsPage(
+        items: mapped,
+        totalMatching: page.totalCount,
+        hasMore: offset + mapped.length < page.totalCount,
+      );
+    }
+
+    // For matched/variance (computed across 3-tier UOM totals), page through
+    // counted DB rows in bounded chunks without hydrating unmatched rows.
+    final matchedItems = <StockCountItem>[];
+    var cursor = 0;
+    const chunkSize = 100;
+    var totalScanned = 0;
+    var dbTotal = 0;
+    do {
+      final chunk = await _local.listItemsPage(
+        sessionUuid: sessionId,
+        query: query,
+        isCountedFilter: true,
+        offset: cursor,
+        limit: chunkSize,
+      );
+      dbTotal = chunk.totalCount;
+      totalScanned += chunk.items.length;
+      for (final entity in chunk.items) {
+        final item = StockCountEntityMapper.itemToDomain(entity);
+        final matches = filter == StockItemsFilter.matched
+            ? item.varianceKind == StockVarianceKind.matched
+            : item.varianceKind == StockVarianceKind.surplus ||
+                  item.varianceKind == StockVarianceKind.shortage;
+        if (matches) {
+          matchedItems.add(item);
+        }
+      }
+      cursor += chunkSize;
+    } while (totalScanned < dbTotal);
+
+    final slice = matchedItems.skip(offset).take(limit).toList(growable: false);
+    return StockItemsPage(
+      items: slice,
+      totalMatching: matchedItems.length,
+      hasMore: offset + slice.length < matchedItems.length,
+    );
+  }
+
+  @override
   Future<StockCountItem> upsertItem(StockCountItemInput input) async {
     final now = DateTime.now().toUtc();
     final sf = input.subUnitFactor < 1 ? 1 : input.subUnitFactor;
@@ -173,12 +244,15 @@ class StockCountRepositoryImpl implements StockCountRepository {
     required String sessionId,
     required String barcode,
     required double delta,
+    StockCountUnitLevel unit = StockCountUnitLevel.main,
   }) async {
-    final existing = await _local.findItemByBarcode(sessionId, barcode);
+    final existing =
+        await _local.findItemByBarcode(sessionId, barcode) ??
+        await _local.findItemBySku(sessionId, barcode);
     if (existing == null) return null;
 
     final now = DateTime.now().toUtc();
-    _applyDeltaToEntity(existing, delta.round(), now);
+    _applyDeltaToEntity(existing, delta.round(), now, unit: unit);
     await _local.putItem(existing);
     await _touchSessionInProgress(sessionId, now);
     return StockCountEntityMapper.itemToDomain(existing);
@@ -337,17 +411,18 @@ class StockCountRepositoryImpl implements StockCountRepository {
   void _applyDeltaToEntity(
     StockCountItemEntity entity,
     int delta,
-    DateTime now,
-  ) {
+    DateTime now, {
+    StockCountUnitLevel unit = StockCountUnitLevel.main,
+  }) {
     final sf = entity.subUnitFactor < 1 ? 1 : entity.subUnitFactor;
     final af = entity.analyticalUnitFactor < 1
         ? 1
         : entity.analyticalUnitFactor;
     final next = StockQuantityBreakdown(
-      main: (entity.countedMainQty + delta).clamp(0, 1 << 30),
+      main: entity.countedMainQty,
       sub: entity.countedSubQty,
       analytical: entity.countedAnalyticalQty,
-    ).normalize(subFactor: sf, analyticalFactor: af);
+    ).addToLevel(delta, unit, subFactor: sf, analyticalFactor: af);
 
     entity
       ..countedMainQty = next.main

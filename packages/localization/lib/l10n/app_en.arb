@@ -1155,5 +1155,14 @@
         "type": "int"
       }
     }
-  }
+  },
+  "stockCountQuickScanHint": "Scan or type barcode / SKU + Enter",
+  "stockCountActiveUnit": "Count Unit",
+  "stockCountMatchExpected": "Match Book",
+  "stockCountResetZero": "Reset",
+  "stockCountInlineScanner": "Quick Camera",
+  "stockCountProgressLabel": "Progress",
+  "stockCountActiveSessions": "Active",
+  "stockCountCompletedSessions": "Completed",
+  "stockCountDeleteSessionConfirm": "Delete this stock count session and all its items?"
 }

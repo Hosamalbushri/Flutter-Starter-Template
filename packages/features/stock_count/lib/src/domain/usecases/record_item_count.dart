@@ -2,6 +2,7 @@ import 'package:architecture/architecture.dart';
 import 'package:injectable/injectable.dart';
 
 import '../entities/stock_count_item.dart';
+import '../entities/stock_quantity_breakdown.dart';
 import '../repositories/stock_count_repository.dart';
 
 /// Parameters for recording a barcode scan or manual quantity update.
@@ -10,11 +11,13 @@ class RecordBarcodeCountParams {
     required this.sessionId,
     required this.barcode,
     this.delta = 1,
+    this.unit = StockCountUnitLevel.main,
   });
 
   final String sessionId;
   final String barcode;
   final double delta;
+  final StockCountUnitLevel unit;
 }
 
 @injectable
@@ -37,6 +40,7 @@ class RecordItemCountUseCase
         sessionId: param.sessionId,
         barcode: code,
         delta: param.delta,
+        unit: param.unit,
       ),
     );
   }

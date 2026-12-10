@@ -4267,6 +4267,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Normalized: {main} Main · {sub} Sub · {analytical} Analytical'**
   String stockCountNormalizedPreview(int main, int sub, int analytical);
+
+  /// No description provided for @stockCountQuickScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or type barcode / SKU + Enter'**
+  String get stockCountQuickScanHint;
+
+  /// No description provided for @stockCountActiveUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Count Unit'**
+  String get stockCountActiveUnit;
+
+  /// No description provided for @stockCountMatchExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Match Book'**
+  String get stockCountMatchExpected;
+
+  /// No description provided for @stockCountResetZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get stockCountResetZero;
+
+  /// No description provided for @stockCountInlineScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Camera'**
+  String get stockCountInlineScanner;
+
+  /// No description provided for @stockCountProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get stockCountProgressLabel;
+
+  /// No description provided for @stockCountActiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get stockCountActiveSessions;
+
+  /// No description provided for @stockCountCompletedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get stockCountCompletedSessions;
+
+  /// No description provided for @stockCountDeleteSessionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this stock count session and all its items?'**
+  String get stockCountDeleteSessionConfirm;
 }
 
 class _AppLocalizationsDelegate

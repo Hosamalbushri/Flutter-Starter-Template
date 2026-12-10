@@ -14,3 +14,40 @@ class ListSessionItemsUseCase extends UseCase<String, List<StockCountItem>> {
   Future<Result<List<StockCountItem>>> call(String param) =>
       runGuarded(() => _repository.listItems(param));
 }
+
+/// Parameters for paginated, database-filtered session items queries.
+class ListSessionItemsPageParams {
+  const ListSessionItemsPageParams({
+    required this.sessionId,
+    this.query = '',
+    this.filter = StockItemsFilter.all,
+    this.offset = 0,
+    this.limit = 30,
+  });
+
+  final String sessionId;
+  final String query;
+  final StockItemsFilter filter;
+  final int offset;
+  final int limit;
+}
+
+@injectable
+class ListSessionItemsPageUseCase
+    extends UseCase<ListSessionItemsPageParams, StockItemsPage> {
+  const ListSessionItemsPageUseCase(this._repository);
+
+  final StockCountRepository _repository;
+
+  @override
+  Future<Result<StockItemsPage>> call(ListSessionItemsPageParams param) =>
+      runGuarded(
+        () => _repository.listItemsPage(
+          sessionId: param.sessionId,
+          query: param.query,
+          filter: param.filter,
+          offset: param.offset,
+          limit: param.limit,
+        ),
+      );
+}

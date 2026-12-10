@@ -10,6 +10,13 @@ abstract interface class StockCountLocalDataSource
   Future<void> markSessionDeleted(String sessionUuid);
 
   Future<List<StockCountItemEntity>> listItemsForSession(String sessionUuid);
+  Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
+    required String sessionUuid,
+    String query = '',
+    bool? isCountedFilter,
+    int offset = 0,
+    int limit = 30,
+  });
   Future<StockCountItemEntity?> getItemByUuid(String itemUuid);
   Future<StockCountItemEntity?> findItemByBarcode(
     String sessionUuid,
@@ -122,6 +129,48 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       return await query.findAsync();
     } finally {
       query.close();
+    }
+  }
+
+  @override
+  Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
+    required String sessionUuid,
+    String query = '',
+    bool? isCountedFilter,
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    var condition = StockCountItemEntity_.sessionUuid.equals(sessionUuid);
+    final q = query.trim();
+    if (q.isNotEmpty) {
+      condition = condition.and(
+        StockCountItemEntity_.name
+            .contains(q, caseSensitive: false)
+            .or(StockCountItemEntity_.sku.contains(q, caseSensitive: false))
+            .or(
+              StockCountItemEntity_.barcode.contains(q, caseSensitive: false),
+            ),
+      );
+    }
+    if (isCountedFilter != null) {
+      condition = condition.and(
+        StockCountItemEntity_.isCounted.equals(isCountedFilter),
+      );
+    }
+
+    final built = _itemBox
+        .query(condition)
+        .order(StockCountItemEntity_.name)
+        .build();
+    try {
+      final totalCount = built.count();
+      built
+        ..offset = offset
+        ..limit = limit;
+      final items = await built.findAsync();
+      return (items: items, totalCount: totalCount);
+    } finally {
+      built.close();
     }
   }
 

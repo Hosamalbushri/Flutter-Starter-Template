@@ -1,4 +1,5 @@
 import 'package:app_ui/app_ui.dart';
+import 'package:architecture/architecture.dart';
 import 'package:barcode_qr/barcode_qr.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:flutter/material.dart';
@@ -11,12 +12,15 @@ import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_count_session.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
 import '../../domain/services/stock_count_import_delegate.dart';
+import '../../domain/usecases/list_session_items.dart';
 import '../../locator.dart';
 import '../bloc/stock_count_detail/stock_count_detail_bloc.dart';
 import '../bloc/stock_count_detail/stock_count_detail_event.dart';
 import '../bloc/stock_count_detail/stock_count_detail_state.dart';
+import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/stock_count_export_helper.dart';
 import '../widgets/stock_count_item_tile.dart';
+import '../widgets/stock_count_summary_header.dart';
 
 class StockCountSessionScreen extends StatelessWidget {
   const StockCountSessionScreen({super.key, required this.sessionId});
@@ -98,14 +102,22 @@ class _StockCountSessionView extends StatelessWidget {
           StockCountDetailLoaded(
             :final session,
             :final items,
-            :final searchQuery,
             :final filter,
+            :final activeUnit,
+            :final inlineScannerOpen,
+            :final hasMore,
+            :final isLoadingMore,
+            :final lastScannedItemId,
           ) =>
             _LoadedScaffold(
               session: session,
               items: items,
-              searchQuery: searchQuery,
               filter: filter,
+              activeUnit: activeUnit,
+              inlineScannerOpen: inlineScannerOpen,
+              hasMore: hasMore,
+              isLoadingMore: isLoadingMore,
+              lastScannedItemId: lastScannedItemId,
               onAddItem: () => _showAddItemDialog(context),
               onImport: () => _openImport(context, session.id),
               onSingleScan: () => _openSingleScan(context),
@@ -197,12 +209,16 @@ class _StockCountSessionView extends StatelessWidget {
   }
 }
 
-class _LoadedScaffold extends StatelessWidget {
+class _LoadedScaffold extends StatefulWidget {
   const _LoadedScaffold({
     required this.session,
     required this.items,
-    required this.searchQuery,
     required this.filter,
+    required this.activeUnit,
+    required this.inlineScannerOpen,
+    required this.hasMore,
+    required this.isLoadingMore,
+    required this.lastScannedItemId,
     required this.onAddItem,
     required this.onImport,
     required this.onSingleScan,
@@ -211,41 +227,101 @@ class _LoadedScaffold extends StatelessWidget {
 
   final StockCountSession session;
   final List<StockCountItem> items;
-  final String searchQuery;
   final StockCountFilter filter;
+  final StockCountUnitLevel activeUnit;
+  final bool inlineScannerOpen;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final String? lastScannedItemId;
   final VoidCallback onAddItem;
   final VoidCallback onImport;
   final VoidCallback onSingleScan;
   final VoidCallback onBatchScan;
 
   @override
+  State<_LoadedScaffold> createState() => _LoadedScaffoldState();
+}
+
+class _LoadedScaffoldState extends State<_LoadedScaffold> {
+  final _scrollCtrl = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollCtrl.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients || !widget.hasMore || widget.isLoadingMore) {
+      return;
+    }
+    final maxScroll = _scrollCtrl.position.maxScrollExtent;
+    final currentScroll = _scrollCtrl.position.pixels;
+    if (maxScroll > 0 && currentScroll >= maxScroll * 0.8) {
+      context.read<StockCountDetailBloc>().add(
+        const StockCountNextPageRequested(),
+      );
+    }
+  }
+
+  Future<void> _exportSession(BuildContext context) async {
+    final res = await getIt<ListSessionItemsUseCase>()(widget.session.id);
+    if (!context.mounted) return;
+    switch (res) {
+      case Ok(value: final allItems):
+        await StockCountExportHelper.openPreview(
+          context,
+          session: widget.session,
+          items: allItems,
+        );
+      case Err(:final failure):
+        AppSnackbar.show(
+          context,
+          message: failure.message,
+          variant: AppSnackbarVariant.error,
+        );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final filtered = filterStockCountItems(
-      items,
-      filter: filter,
-      query: searchQuery,
-    );
 
     return AppScaffold(
-      title: session.title,
+      title: widget.session.title,
       padding: EdgeInsets.zero,
       actions: [
+        if (!widget.session.isCompleted)
+          IconButton(
+            icon: Icon(
+              widget.inlineScannerOpen
+                  ? Icons.videocam_off_outlined
+                  : Icons.qr_code_scanner_rounded,
+            ),
+            tooltip: l10n.stockCountInlineScanner,
+            onPressed: () => context.read<StockCountDetailBloc>().add(
+              const StockCountInlineScannerToggled(),
+            ),
+          ),
         IconButton(
           icon: const Icon(Icons.upload_file_outlined),
           tooltip: l10n.stockCountImportItems,
-          onPressed: session.isCompleted ? null : onImport,
+          onPressed: widget.session.isCompleted ? null : widget.onImport,
         ),
         IconButton(
           icon: const Icon(Icons.print_outlined),
           tooltip: l10n.stockCountExportPdf,
-          onPressed: () => StockCountExportHelper.openPreview(
-            context,
-            session: session,
-            items: items,
-          ),
+          onPressed: () => _exportSession(context),
         ),
-        if (!session.isCompleted)
+        if (!widget.session.isCompleted)
           IconButton(
             icon: const Icon(Icons.check_circle_outline),
             tooltip: l10n.stockCountFinalize,
@@ -265,7 +341,7 @@ class _LoadedScaffold extends StatelessWidget {
             },
           ),
       ],
-      floatingActionButton: session.isCompleted
+      floatingActionButton: widget.session.isCompleted
           ? null
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -273,131 +349,178 @@ class _LoadedScaffold extends StatelessWidget {
               children: [
                 FloatingActionButton.small(
                   heroTag: 'stock_add_item',
-                  onPressed: onAddItem,
+                  onPressed: widget.onAddItem,
                   tooltip: l10n.stockCountAddItem,
                   child: const Icon(Icons.add),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                FloatingActionButton.small(
-                  heroTag: 'stock_batch_scan',
-                  onPressed: onBatchScan,
-                  tooltip: l10n.stockCountScanBatch,
-                  child: const Icon(Icons.qr_code_2),
-                ),
-                const SizedBox(height: AppSpacing.sm),
                 FloatingActionButton.extended(
-                  heroTag: 'stock_single_scan',
-                  onPressed: onSingleScan,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(l10n.stockCountScanSingle),
+                  heroTag: 'stock_batch_scan',
+                  onPressed: widget.onBatchScan,
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text(l10n.stockCountScanBatch),
                 ),
               ],
             ),
       body: Column(
         children: [
+          StockCountSummaryHeader(
+            session: widget.session,
+            activeFilter: widget.filter,
+            onFilterSelected: (f) => context.read<StockCountDetailBloc>().add(
+              StockCountFilterChanged(f),
+            ),
+          ),
+          if (!widget.session.isCompleted)
+            AnimatedSize(
+              duration: AppDurations.fast,
+              child: widget.inlineScannerOpen
+                  ? SizedBox(
+                      height: 210,
+                      child: AppBarcodeScannerView(
+                        config: const BarcodeScanConfig(
+                          autoCloseOnDetect: false,
+                          enableZoom: false,
+                          allowGalleryPick: false,
+                        ),
+                        onDetect: (result) {
+                          context.read<StockCountDetailBloc>().add(
+                            StockCountBarcodeScanned(result.rawValue),
+                          );
+                        },
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
               AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xs,
             ),
-            child: AppSearchField(
-              hint: l10n.stockCountSearchHint,
-              onChanged: (value) => context.read<StockCountDetailBloc>().add(
-                StockCountSearchChanged(value),
-              ),
-              onClear: () => context.read<StockCountDetailBloc>().add(
-                const StockCountSearchChanged(''),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
+            child: Column(
               children: [
-                _FilterChip(
-                  label: l10n.stockCountFilterAll,
-                  selected: filter == StockCountFilter.all,
-                  onTap: () => context.read<StockCountDetailBloc>().add(
-                    const StockCountFilterChanged(StockCountFilter.all),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppSearchField(
+                        hint: l10n.stockCountSearchHint,
+                        onChanged: (value) => context
+                            .read<StockCountDetailBloc>()
+                            .add(StockCountSearchChanged(value)),
+                        onClear: () => context.read<StockCountDetailBloc>().add(
+                          const StockCountSearchChanged(''),
+                        ),
+                      ),
+                    ),
+                    if (!widget.session.isCompleted) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      IconButton.filled(
+                        onPressed: widget.onSingleScan,
+                        tooltip: l10n.stockCountScanSingle,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                _FilterChip(
-                  label: l10n.stockCountFilterMatched,
-                  selected: filter == StockCountFilter.matched,
-                  onTap: () => context.read<StockCountDetailBloc>().add(
-                    const StockCountFilterChanged(StockCountFilter.matched),
+                if (!widget.session.isCompleted) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppSelector<StockCountUnitLevel>(
+                    value: widget.activeUnit,
+                    prefixIcon: FontAwesomeIcons.cubes,
+                    items: StockCountUnitLevel.values,
+                    itemLabel: (u) => switch (u) {
+                      StockCountUnitLevel.main => l10n.stockCountMainQty,
+                      StockCountUnitLevel.sub => l10n.stockCountSubQty,
+                      StockCountUnitLevel.analytical =>
+                        l10n.stockCountAnalyticalQty,
+                    },
+                    onChanged: (unit) {
+                      if (unit != null) {
+                        context.read<StockCountDetailBloc>().add(
+                          StockCountActiveUnitChanged(unit),
+                        );
+                      }
+                    },
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                _FilterChip(
-                  label: l10n.stockCountFilterVariance,
-                  selected: filter == StockCountFilter.variance,
-                  onTap: () => context.read<StockCountDetailBloc>().add(
-                    const StockCountFilterChanged(StockCountFilter.variance),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                _FilterChip(
-                  label: l10n.stockCountFilterUncounted,
-                  selected: filter == StockCountFilter.uncounted,
-                  onTap: () => context.read<StockCountDetailBloc>().add(
-                    const StockCountFilterChanged(StockCountFilter.uncounted),
-                  ),
-                ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
           Expanded(
-            child: filtered.isEmpty
+            child: widget.items.isEmpty
                 ? AppEmptyView(
                     icon: FontAwesomeIcons.boxOpen,
                     title: l10n.stockCountEmptyItems,
                     message: l10n.stockCountEmptySessionsHint,
                   )
-                : ListView.separated(
+                : ListView.builder(
+                    controller: _scrollCtrl,
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg,
                       AppSpacing.xs,
                       AppSpacing.lg,
-                      160,
+                      140,
                     ),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.sm),
+                    itemCount:
+                        widget.items.length + (widget.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
-                      final item = filtered[index];
-                      return StockCountItemTile(
-                        item: item,
-                        isReadOnly: session.isCompleted,
-                        onIncrement: () =>
-                            context.read<StockCountDetailBloc>().add(
-                              StockCountItemQtyUpdated(
-                                itemId: item.id,
-                                mainQty: item.countedBreakdown.main + 1,
-                                subQty: item.countedBreakdown.sub,
-                                analyticalQty:
-                                    item.countedBreakdown.analytical,
-                              ),
-                            ),
-                        onDecrement: () =>
-                            context.read<StockCountDetailBloc>().add(
-                              StockCountItemQtyUpdated(
-                                itemId: item.id,
-                                mainQty: (item.countedBreakdown.main - 1).clamp(
-                                  0,
-                                  1 << 30,
+                      if (index >= widget.items.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.lg,
+                          ),
+                          child: Center(child: AppLoading()),
+                        );
+                      }
+                      final item = widget.items[index];
+                      return RepaintBoundary(
+                        key: ValueKey(item.id),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: StockCountItemTile(
+                            item: item,
+                            isReadOnly: widget.session.isCompleted,
+                            isHighlighted: item.id == widget.lastScannedItemId,
+                            onIncrement: () {
+                              final next = item.countedBreakdown.addToLevel(
+                                1,
+                                widget.activeUnit,
+                                subFactor: item.subUnitFactor,
+                                analyticalFactor: item.analyticalUnitFactor,
+                              );
+                              context.read<StockCountDetailBloc>().add(
+                                StockCountItemQtyUpdated(
+                                  itemId: item.id,
+                                  mainQty: next.main,
+                                  subQty: next.sub,
+                                  analyticalQty: next.analytical,
                                 ),
-                                subQty: item.countedBreakdown.sub,
-                                analyticalQty:
-                                    item.countedBreakdown.analytical,
-                              ),
-                            ),
-                        onEdit: () => _editItemQty(context, item),
+                              );
+                            },
+                            onDecrement: () {
+                              final next = item.countedBreakdown.addToLevel(
+                                -1,
+                                widget.activeUnit,
+                                subFactor: item.subUnitFactor,
+                                analyticalFactor: item.analyticalUnitFactor,
+                              );
+                              context.read<StockCountDetailBloc>().add(
+                                StockCountItemQtyUpdated(
+                                  itemId: item.id,
+                                  mainQty: next.main,
+                                  subQty: next.sub,
+                                  analyticalQty: next.analytical,
+                                ),
+                              );
+                            },
+                            onMatchExpected: () => context
+                                .read<StockCountDetailBloc>()
+                                .add(StockCountItemMatchedExpected(item.id)),
+                            onEdit: () => _openQuickEditSheet(context, item),
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -407,10 +530,14 @@ class _LoadedScaffold extends StatelessWidget {
     );
   }
 
-  Future<void> _editItemQty(BuildContext context, StockCountItem item) async {
-    final result = await showDialog<StockQuantityBreakdown>(
-      context: context,
-      builder: (_) => _EditItemQtyDialog(item: item),
+  Future<void> _openQuickEditSheet(
+    BuildContext context,
+    StockCountItem item,
+  ) async {
+    final result = await QuickCountBottomSheet.show(
+      context,
+      item: item,
+      activeUnit: widget.activeUnit,
     );
 
     if (result != null && context.mounted) {
@@ -489,8 +616,7 @@ class _AddItemDialogState extends State<_AddItemDialog> {
               AppTextField(
                 controller: _nameCtrl,
                 label: l10n.stockCountItemName,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? '*' : null,
+                validator: (v) => (v == null || v.trim().isEmpty) ? '*' : null,
               ),
               const SizedBox(height: AppSpacing.sm),
               AppTextField(
@@ -559,8 +685,8 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                 1,
                 1 << 20,
               );
-              final af =
-                  (int.tryParse(_analyticalFactorCtrl.text.trim()) ?? 1).clamp(
+              final af = (int.tryParse(_analyticalFactorCtrl.text.trim()) ?? 1)
+                  .clamp(
                     1,
                     1 << 20,
                   );
@@ -587,153 +713,6 @@ class _AddItemDialogState extends State<_AddItemDialog> {
           child: Text(l10n.commonSave),
         ),
       ],
-    );
-  }
-}
-
-class _EditItemQtyDialog extends StatefulWidget {
-  const _EditItemQtyDialog({required this.item});
-
-  final StockCountItem item;
-
-  @override
-  State<_EditItemQtyDialog> createState() => _EditItemQtyDialogState();
-}
-
-class _EditItemQtyDialogState extends State<_EditItemQtyDialog> {
-  late final TextEditingController _mainCtrl;
-  late final TextEditingController _subCtrl;
-  late final TextEditingController _analyticalCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _mainCtrl = TextEditingController(
-      text: widget.item.countedBreakdown.main.toString(),
-    );
-    _subCtrl = TextEditingController(
-      text: widget.item.countedBreakdown.sub.toString(),
-    );
-    _analyticalCtrl = TextEditingController(
-      text: widget.item.countedBreakdown.analytical.toString(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _mainCtrl.dispose();
-    _subCtrl.dispose();
-    _analyticalCtrl.dispose();
-    super.dispose();
-  }
-
-  StockQuantityBreakdown _currentNormalized() {
-    final main = (int.tryParse(_mainCtrl.text.trim()) ?? 0).clamp(0, 1 << 20);
-    final sub = (int.tryParse(_subCtrl.text.trim()) ?? 0).clamp(0, 1 << 20);
-    final analytical = (int.tryParse(_analyticalCtrl.text.trim()) ?? 0).clamp(
-      0,
-      1 << 20,
-    );
-    return StockQuantityBreakdown(
-      main: main,
-      sub: sub,
-      analytical: analytical,
-    ).normalize(
-      subFactor: widget.item.subUnitFactor,
-      analyticalFactor: widget.item.analyticalUnitFactor,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final preview = _currentNormalized();
-
-    return AlertDialog(
-      title: Text(widget.item.name),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.item.subUnitFactor > 1 ||
-                widget.item.analyticalUnitFactor > 1) ...[
-              Text(
-                '${l10n.stockCountSubFactor}: ${widget.item.subUnitFactor} · '
-                '${l10n.stockCountAnalyticalFactor}: '
-                '${widget.item.analyticalUnitFactor}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            AppTextField(
-              controller: _mainCtrl,
-              keyboardType: TextInputType.number,
-              label: l10n.stockCountMainQty,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppTextField(
-              controller: _subCtrl,
-              keyboardType: TextInputType.number,
-              label: l10n.stockCountSubQty,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppTextField(
-              controller: _analyticalCtrl,
-              keyboardType: TextInputType.number,
-              label: l10n.stockCountAnalyticalQty,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.stockCountNormalizedPreview(
-                preview.main,
-                preview.sub,
-                preview.analytical,
-              ),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_currentNormalized()),
-          child: Text(l10n.commonSave),
-        ),
-      ],
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
     );
   }
 }

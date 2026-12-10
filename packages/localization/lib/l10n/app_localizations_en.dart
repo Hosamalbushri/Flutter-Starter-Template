@@ -2323,4 +2323,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String stockCountNormalizedPreview(int main, int sub, int analytical) {
     return 'Normalized: $main Main · $sub Sub · $analytical Analytical';
   }
+
+  @override
+  String get stockCountQuickScanHint => 'Scan or type barcode / SKU + Enter';
+
+  @override
+  String get stockCountActiveUnit => 'Count Unit';
+
+  @override
+  String get stockCountMatchExpected => 'Match Book';
+
+  @override
+  String get stockCountResetZero => 'Reset';
+
+  @override
+  String get stockCountInlineScanner => 'Quick Camera';
+
+  @override
+  String get stockCountProgressLabel => 'Progress';
+
+  @override
+  String get stockCountActiveSessions => 'Active';
+
+  @override
+  String get stockCountCompletedSessions => 'Completed';
+
+  @override
+  String get stockCountDeleteSessionConfirm =>
+      'Delete this stock count session and all its items?';
 }
