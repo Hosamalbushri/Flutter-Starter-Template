@@ -35,6 +35,11 @@ class RecordItemCountUseCase
         const Err(ValidationFailure('Barcode cannot be empty')),
       );
     }
+    if (param.delta.isNaN || param.delta.isInfinite) {
+      return Future.value(
+        const Err(ValidationFailure('Delta must be a finite number')),
+      );
+    }
     return runGuarded(
       () => _repository.recordCountByBarcode(
         sessionId: param.sessionId,
@@ -54,6 +59,7 @@ class SetItemCountParams {
     this.subQty = 0,
     this.analyticalQty = 0,
     this.notes,
+    this.markUncounted = false,
   });
 
   final String itemId;
@@ -61,6 +67,7 @@ class SetItemCountParams {
   final int subQty;
   final int analyticalQty;
   final String? notes;
+  final bool markUncounted;
 }
 
 @injectable
@@ -70,11 +77,22 @@ class SetItemCountedQtyUseCase
 
   final StockCountRepository _repository;
 
+  static const int _maxQty = 1 << 30;
+
   @override
   Future<Result<StockCountItem>> call(SetItemCountParams param) {
-    if (param.mainQty < 0 || param.subQty < 0 || param.analyticalQty < 0) {
+    if (!param.markUncounted &&
+        (param.mainQty < 0 || param.subQty < 0 || param.analyticalQty < 0)) {
       return Future.value(
         const Err(ValidationFailure('Counted quantities cannot be negative')),
+      );
+    }
+    if (!param.markUncounted &&
+        (param.mainQty > _maxQty ||
+            param.subQty > _maxQty ||
+            param.analyticalQty > _maxQty)) {
+      return Future.value(
+        const Err(ValidationFailure('Counted quantities exceed allowed limit')),
       );
     }
     return runGuarded(
@@ -84,6 +102,7 @@ class SetItemCountedQtyUseCase
         subQty: param.subQty,
         analyticalQty: param.analyticalQty,
         notes: param.notes,
+        markUncounted: param.markUncounted,
       ),
     );
   }

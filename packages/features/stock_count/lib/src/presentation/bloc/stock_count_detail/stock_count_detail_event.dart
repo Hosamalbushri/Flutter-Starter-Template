@@ -72,6 +72,26 @@ final class StockCountItemMatchedExpected extends StockCountDetailEvent {
   final String itemId;
 }
 
+final class StockCountItemResetToUncounted extends StockCountDetailEvent {
+  const StockCountItemResetToUncounted(this.itemId);
+
+  final String itemId;
+}
+
+final class StockCountLastActionUndone extends StockCountDetailEvent {
+  const StockCountLastActionUndone();
+}
+
+final class StockCountBarcodeLinkedToItem extends StockCountDetailEvent {
+  const StockCountBarcodeLinkedToItem({
+    required this.itemId,
+    required this.barcode,
+  });
+
+  final String itemId;
+  final String barcode;
+}
+
 final class StockCountItemAdded extends StockCountDetailEvent {
   const StockCountItemAdded(this.input);
 
@@ -84,6 +104,10 @@ final class StockCountSessionFinalized extends StockCountDetailEvent {
 
 final class StockCountUnknownBarcodeDismissed extends StockCountDetailEvent {
   const StockCountUnknownBarcodeDismissed();
+}
+
+final class StockCountExportRequested extends StockCountDetailEvent {
+  const StockCountExportRequested();
 }
 
 final class StockCountNextPageRequested extends StockCountDetailEvent {

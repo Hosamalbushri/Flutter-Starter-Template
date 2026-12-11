@@ -15,6 +15,9 @@ import '../bloc/stock_count_detail/stock_count_detail_state.dart';
 import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/quick_count_grid_tile.dart';
 import '../widgets/quick_count_spotlight_card.dart';
+import '../widgets/stock_bottom_dock.dart';
+import '../widgets/stock_count_scan_actions.dart';
+import '../widgets/stock_unit_tier_selector.dart';
 
 /// POS-inspired high-speed stock counting screen:
 /// - Mobile: Thumb-zone sticky bottom bar + spotlight card + paginated 2-col grid.
@@ -28,6 +31,8 @@ class QuickStockCountScreen extends StatefulWidget {
 
 class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
   final _scrollCtrl = ScrollController();
+  final _searchCtrl = TextEditingController();
+  int _lastHandledEffectId = 0;
 
   @override
   void initState() {
@@ -40,6 +45,7 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
     _scrollCtrl
       ..removeListener(_onScroll)
       ..dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -56,30 +62,6 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
       context.read<StockCountDetailBloc>().add(
         const StockCountNextPageRequested(),
       );
-    }
-  }
-
-  Future<void> _openSingleScan(BuildContext context) async {
-    final result = await Navigator.of(context).push<BarcodeScanResult>(
-      MaterialPageRoute(builder: (_) => const AppBarcodeScannerScreen()),
-    );
-    if (result != null && context.mounted) {
-      await HapticFeedback.mediumImpact();
-      if (!context.mounted) return;
-      context.read<StockCountDetailBloc>().add(
-        StockCountBarcodeScanned(result.rawValue),
-      );
-    }
-  }
-
-  Future<void> _openBatchScan(BuildContext context) async {
-    final results = await Navigator.of(context).push<List<BarcodeBatchItem>>(
-      MaterialPageRoute(builder: (_) => const AppBarcodeBatchScannerScreen()),
-    );
-    if (results != null && results.isNotEmpty && context.mounted) {
-      await HapticFeedback.mediumImpact();
-      if (!context.mounted) return;
-      context.read<StockCountDetailBloc>().add(StockCountBatchScanned(results));
     }
   }
 
@@ -122,6 +104,7 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
           mainQty: result.main,
           subQty: result.sub,
           analyticalQty: result.analytical,
+          notes: result.notes,
         ),
       );
     }
@@ -130,21 +113,84 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<StockCountDetailBloc, StockCountDetailState>(
+    return BlocConsumer<StockCountDetailBloc, StockCountDetailState>(
+      listenWhen: (prev, curr) {
+        if (ModalRoute.of(context)?.isCurrent != true) return false;
+        if (curr is! StockCountDetailLoaded || curr.effect == null) return false;
+        return curr.effect!.id != _lastHandledEffectId;
+      },
+      listener: (context, state) {
+        if (state is! StockCountDetailLoaded || state.effect == null) return;
+        final effect = state.effect!;
+        _lastHandledEffectId = effect.id;
+
+        switch (effect) {
+          case StockCountFinalizedEffect():
+            Navigator.of(context).pop();
+          case StockCountUnknownBarcodeEffect(:final barcode):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountBarcodeUnknown(barcode),
+              variant: AppSnackbarVariant.warning,
+            );
+            context.read<StockCountDetailBloc>().add(
+              const StockCountUnknownBarcodeDismissed(),
+            );
+          case StockCountBatchAppliedEffect(:final count):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountBatchApplied(count),
+              variant: AppSnackbarVariant.success,
+            );
+          case StockCountBarcodeLinkedEffect(:final itemName):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountBarcodeLinked(itemName),
+              variant: AppSnackbarVariant.success,
+            );
+          case StockCountUndoAvailableEffect(:final itemName):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountUndoMatch(itemName),
+              duration: const Duration(seconds: 5),
+              actionLabel: l10n.commonUndo,
+              onAction: () => context.read<StockCountDetailBloc>().add(
+                const StockCountLastActionUndone(),
+              ),
+            );
+          case StockCountExportReadyEffect():
+            break;
+          case StockCountDetailErrorEffect(:final message):
+            AppSnackbar.show(
+              context,
+              message: message,
+              variant: AppSnackbarVariant.error,
+            );
+        }
+      },
       builder: (context, state) {
         if (state is! StockCountDetailLoaded) {
           return AppScaffold(
             title: l10n.stockCountQuickMode,
             padding: EdgeInsets.zero,
-            body: const AppLoading(),
+            body: const AppSkeletonList(hasLeading: false),
           );
         }
 
-        final spotlightItem = state.lastScannedItemId != null
-            ? state.items
-                  .where((i) => i.id == state.lastScannedItemId)
-                  .firstOrNull
-            : null;
+        if (_searchCtrl.text != state.searchQuery) {
+          _searchCtrl.value = TextEditingValue(
+            text: state.searchQuery,
+            selection: TextSelection.collapsed(offset: state.searchQuery.length),
+          );
+        }
+
+        final spotlightItem =
+            state.spotlightItem ??
+            (state.lastScannedItemId != null
+                ? state.items
+                      .where((i) => i.id == state.lastScannedItemId)
+                      .firstOrNull
+                : null);
 
         return AppScaffold(
           title: l10n.stockCountQuickMode,
@@ -261,13 +307,17 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
                 children: [
                   Expanded(
                     child: AppSearchField(
+                      controller: _searchCtrl,
                       hint: l10n.stockCountSearchHint,
                       onChanged: (v) => context
                           .read<StockCountDetailBloc>()
                           .add(StockCountSearchChanged(v)),
-                      onClear: () => context.read<StockCountDetailBloc>().add(
-                        const StockCountSearchChanged(''),
-                      ),
+                      onClear: () {
+                        _searchCtrl.clear();
+                        context.read<StockCountDetailBloc>().add(
+                          const StockCountSearchChanged(''),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
@@ -275,7 +325,8 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
                     width: 48,
                     height: 48,
                     child: IconButton.filled(
-                      onPressed: () => _openSingleScan(context),
+                      onPressed: () =>
+                          StockCountScanActions.openSingleScan(context),
                       tooltip: l10n.stockCountScanSingle,
                       icon: const Icon(Icons.qr_code_scanner_rounded),
                     ),
@@ -283,39 +334,11 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  _UnitChip(
-                    label: l10n.stockCountMainQty,
-                    selected: state.activeUnit == StockCountUnitLevel.main,
-                    onTap: () => context.read<StockCountDetailBloc>().add(
-                      const StockCountActiveUnitChanged(
-                        StockCountUnitLevel.main,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  _UnitChip(
-                    label: l10n.stockCountSubQty,
-                    selected: state.activeUnit == StockCountUnitLevel.sub,
-                    onTap: () => context.read<StockCountDetailBloc>().add(
-                      const StockCountActiveUnitChanged(
-                        StockCountUnitLevel.sub,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  _UnitChip(
-                    label: l10n.stockCountAnalyticalQty,
-                    selected:
-                        state.activeUnit == StockCountUnitLevel.analytical,
-                    onTap: () => context.read<StockCountDetailBloc>().add(
-                      const StockCountActiveUnitChanged(
-                        StockCountUnitLevel.analytical,
-                      ),
-                    ),
-                  ),
-                ],
+              StockUnitTierSelector(
+                activeUnit: state.activeUnit,
+                onChanged: (unit) => context.read<StockCountDetailBloc>().add(
+                  StockCountActiveUnitChanged(unit),
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -470,7 +493,7 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
             icon: FontAwesomeIcons.qrcode,
             size: AppButtonSize.large,
             expand: true,
-            onPressed: () => _openBatchScan(context),
+            onPressed: () => StockCountScanActions.openBatchScan(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
@@ -497,69 +520,52 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
     final counted = session.countedItems;
     final pct = total == 0 ? 0 : ((counted / total) * 100).round();
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          border: Border(
-            top: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
+    return StockBottomDock(
+      child: Row(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$pct% · $counted/$total',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                '${l10n.stockCountDiscrepancyLabel}: ${session.discrepancyItems}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: session.discrepancyItems > 0
+                      ? scheme.error
+                      : context.semanticColors.success,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: AppButton(
+              label: l10n.stockCountScanBatch,
+              icon: FontAwesomeIcons.qrcode,
+              size: AppButtonSize.medium,
+              expand: true,
+              onPressed: () => StockCountScanActions.openBatchScan(context),
             ),
           ),
-        ),
-        child: Row(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$pct% · $counted/$total',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                Text(
-                  '${l10n.stockCountDiscrepancyLabel}: ${session.discrepancyItems}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: session.discrepancyItems > 0
-                        ? scheme.error
-                        : context.semanticColors.success,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
+          const SizedBox(width: AppSpacing.xs),
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton.filledTonal(
+              tooltip: l10n.stockCountFinalize,
+              onPressed: () => _confirmFinalize(context),
+              icon: const Icon(Icons.check_circle_outline),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: AppButton(
-                label: l10n.stockCountScanBatch,
-                icon: FontAwesomeIcons.qrcode,
-                size: AppButtonSize.medium,
-                expand: true,
-                onPressed: () => _openBatchScan(context),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: IconButton.filledTonal(
-                tooltip: l10n.stockCountFinalize,
-                onPressed: () => _confirmFinalize(context),
-                icon: const Icon(Icons.check_circle_outline),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -577,37 +583,6 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
       context.read<StockCountDetailBloc>().add(
         const StockCountSessionFinalized(),
       );
-      Navigator.of(context).pop();
     }
-  }
-}
-
-class _UnitChip extends StatelessWidget {
-  const _UnitChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: ChoiceChip(
-        label: Center(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        showCheckmark: false,
-      ),
-    );
   }
 }

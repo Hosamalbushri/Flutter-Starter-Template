@@ -5,9 +5,12 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_merge_compare.dart';
+import '../../domain/entities/stock_quantity_breakdown.dart';
 import '../../locator.dart';
 import '../bloc/stock_comparison/stock_comparison_cubit.dart';
+import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/stock_count_export_helper.dart';
+import '../widgets/stock_status_badge.dart';
 
 class StockComparisonScreen extends StatelessWidget {
   const StockComparisonScreen({
@@ -32,7 +35,7 @@ class StockComparisonScreen extends StatelessWidget {
   }
 }
 
-class _StockComparisonView extends StatelessWidget {
+class _StockComparisonView extends StatefulWidget {
   const _StockComparisonView({
     required this.sessionIdA,
     required this.sessionIdB,
@@ -42,15 +45,74 @@ class _StockComparisonView extends StatelessWidget {
   final String sessionIdB;
 
   @override
+  State<_StockComparisonView> createState() => _StockComparisonViewState();
+}
+
+class _StockComparisonViewState extends State<_StockComparisonView> {
+  int _lastHandledEffectId = 0;
+
+  Future<void> _openCustomResolve(
+    BuildContext context,
+    StockComparisonReport report,
+    StockComparisonRow row,
+  ) async {
+    final targetItem = !report.sessionB.isCompleted
+        ? row.itemB!
+        : row.itemA!;
+    final result = await QuickCountBottomSheet.show(
+      context,
+      item: targetItem,
+      activeUnit: StockCountUnitLevel.main,
+    );
+    if (result != null && context.mounted) {
+      await context.read<StockComparisonCubit>().resolveConflict(
+        row: row,
+        choice: ComparisonResolution.customBreakdown,
+        customBreakdown: StockQuantityBreakdown(
+          main: result.main,
+          sub: result.sub,
+          analytical: result.analytical,
+        ),
+        updateSessionA: !report.sessionA.isCompleted,
+        updateSessionB: !report.sessionB.isCompleted,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<StockComparisonCubit, StockComparisonState>(
+    return BlocConsumer<StockComparisonCubit, StockComparisonState>(
+      listenWhen: (prev, curr) {
+        if (ModalRoute.of(context)?.isCurrent != true) return false;
+        if (curr is! StockComparisonLoaded || curr.effect == null) return false;
+        return curr.effect!.id != _lastHandledEffectId;
+      },
+      listener: (context, state) {
+        if (state is! StockComparisonLoaded || state.effect == null) return;
+        final effect = state.effect!;
+        _lastHandledEffectId = effect.id;
+        switch (effect) {
+          case StockComparisonResolvedEffect():
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountConflictResolved,
+              variant: AppSnackbarVariant.success,
+            );
+          case StockComparisonErrorEffect(:final message):
+            AppSnackbar.show(
+              context,
+              message: message,
+              variant: AppSnackbarVariant.error,
+            );
+        }
+      },
       builder: (context, state) {
         return switch (state) {
           StockComparisonInitial() || StockComparisonLoading() => AppScaffold(
             title: l10n.stockCountComparisonTitle,
             padding: EdgeInsets.zero,
-            body: const AppLoading(),
+            body: const AppSkeletonList(hasLeading: false),
           ),
           StockComparisonFailure(:final message) => AppScaffold(
             title: l10n.stockCountComparisonTitle,
@@ -60,8 +122,8 @@ class _StockComparisonView extends StatelessWidget {
               message: message,
               retryLabel: l10n.commonRetry,
               onRetry: () => context.read<StockComparisonCubit>().load(
-                sessionIdA,
-                sessionIdB,
+                widget.sessionIdA,
+                widget.sessionIdB,
               ),
             ),
           ),
@@ -69,6 +131,7 @@ class _StockComparisonView extends StatelessWidget {
             :final report,
             :final filter,
             :final filteredRows,
+            :final isResolving,
           ) =>
             AppScaffold(
               title: l10n.stockCountComparisonTitle,
@@ -176,7 +239,29 @@ class _StockComparisonView extends StatelessWidget {
                                   padding: const EdgeInsets.only(
                                     bottom: AppSpacing.sm,
                                   ),
-                                  child: _ComparisonRowCard(row: row),
+                                  child: _ComparisonRowCard(
+                                    row: row,
+                                    canEditA: !report.sessionA.isCompleted,
+                                    canEditB: !report.sessionB.isCompleted,
+                                    isResolving: isResolving,
+                                    onAcceptA: () => context
+                                        .read<StockComparisonCubit>()
+                                        .resolveConflict(
+                                          row: row,
+                                          choice: ComparisonResolution.acceptA,
+                                        ),
+                                    onAcceptB: () => context
+                                        .read<StockComparisonCubit>()
+                                        .resolveConflict(
+                                          row: row,
+                                          choice: ComparisonResolution.acceptB,
+                                        ),
+                                    onCustom: () => _openCustomResolve(
+                                      context,
+                                      report,
+                                      row,
+                                    ),
+                                  ),
                                 ),
                               );
                             },
@@ -309,9 +394,23 @@ class _StatBadge extends StatelessWidget {
 }
 
 class _ComparisonRowCard extends StatelessWidget {
-  const _ComparisonRowCard({required this.row});
+  const _ComparisonRowCard({
+    required this.row,
+    required this.canEditA,
+    required this.canEditB,
+    required this.isResolving,
+    required this.onAcceptA,
+    required this.onAcceptB,
+    required this.onCustom,
+  });
 
   final StockComparisonRow row;
+  final bool canEditA;
+  final bool canEditB;
+  final bool isResolving;
+  final VoidCallback onAcceptA;
+  final VoidCallback onAcceptB;
+  final VoidCallback onCustom;
 
   @override
   Widget build(BuildContext context) {
@@ -344,25 +443,12 @@ class _ComparisonRowCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
-                ),
-                child: Text(
-                  row.diffUnits == 0
-                      ? l10n.stockCountMatchedLabel
-                      : '${l10n.stockCountDiffLabel}: ${row.diffBreakdown.formatCompact()}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: statusColor,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+              StockStatusBadge(
+                label: row.diffUnits == 0
+                    ? l10n.stockCountMatchedLabel
+                    : '${l10n.stockCountDiffLabel}: ${row.diffBreakdown.formatCompact()}',
+                color: statusColor,
+                borderRadius: AppRadius.xs,
               ),
             ],
           ),
@@ -404,6 +490,30 @@ class _ComparisonRowCard extends StatelessWidget {
               ),
             ],
           ),
+          if (row.status == StockComparisonStatus.conflict &&
+              (canEditA || canEditB)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                if (canEditB)
+                  ActionChip(
+                    label: Text(l10n.stockCountResolveAcceptA),
+                    onPressed: isResolving ? null : onAcceptA,
+                  ),
+                if (canEditA)
+                  ActionChip(
+                    label: Text(l10n.stockCountResolveAcceptB),
+                    onPressed: isResolving ? null : onAcceptB,
+                  ),
+                ActionChip(
+                  label: Text(l10n.stockCountResolveCustom),
+                  onPressed: isResolving ? null : onCustom,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

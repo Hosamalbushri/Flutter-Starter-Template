@@ -53,6 +53,14 @@ class StockQuantityBreakdown {
     final sf = subFactor < 1 ? 1 : subFactor;
     final af = analyticalFactor < 1 ? 1 : analyticalFactor;
 
+    if (main < 0 || sub < 0 || analytical < 0) {
+      return StockQuantityBreakdown.fromTotalSmallestUnits(
+        toTotalSmallestUnits(subFactor: sf, analyticalFactor: af),
+        subFactor: sf,
+        analyticalFactor: af,
+      );
+    }
+
     var nextMain = main;
     var nextSub = sub;
     var nextAnalytical = analytical;
@@ -96,23 +104,34 @@ class StockQuantityBreakdown {
 
   String formatCompact() => '$main / $sub / $analytical';
 
-  /// Adds [delta] to [level] and normalizes across packaging tiers.
+  /// Adds [delta] to [level] and normalizes across packaging tiers,
+  /// borrowing from higher tiers when [delta] is negative and clamping at 0.
   StockQuantityBreakdown addToLevel(
     int delta,
     StockCountUnitLevel level, {
     required int subFactor,
     required int analyticalFactor,
   }) {
-    final nextMain = level == StockCountUnitLevel.main ? main + delta : main;
-    final nextSub = level == StockCountUnitLevel.sub ? sub + delta : sub;
-    final nextAnalytical = level == StockCountUnitLevel.analytical
-        ? analytical + delta
-        : analytical;
-    return StockQuantityBreakdown(
-      main: nextMain < 0 ? 0 : nextMain,
-      sub: nextSub < 0 ? 0 : nextSub,
-      analytical: nextAnalytical < 0 ? 0 : nextAnalytical,
-    ).normalize(subFactor: subFactor, analyticalFactor: analyticalFactor);
+    final sf = subFactor < 1 ? 1 : subFactor;
+    final af = analyticalFactor < 1 ? 1 : analyticalFactor;
+    final multiplier = switch (level) {
+      StockCountUnitLevel.main => sf * af,
+      StockCountUnitLevel.sub => af,
+      StockCountUnitLevel.analytical => 1,
+    };
+    final currentTotal = toTotalSmallestUnits(
+      subFactor: sf,
+      analyticalFactor: af,
+    );
+    final nextTotal = currentTotal + (delta * multiplier);
+    if (nextTotal <= 0) {
+      return const StockQuantityBreakdown();
+    }
+    return StockQuantityBreakdown.fromTotalSmallestUnits(
+      nextTotal,
+      subFactor: sf,
+      analyticalFactor: af,
+    );
   }
 
   @override

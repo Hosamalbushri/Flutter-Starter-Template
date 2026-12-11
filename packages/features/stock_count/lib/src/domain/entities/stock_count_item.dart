@@ -59,6 +59,15 @@ class StockCountItem {
   final String notes;
   final DateTime updatedAt;
 
+  /// Canonical matching key (SKU preferred, then barcode, then ID).
+  String get matchKey {
+    final normalizedSku = sku.trim().toLowerCase();
+    if (normalizedSku.isNotEmpty) return 'sku:$normalizedSku';
+    final normalizedBarcode = barcode.trim().toLowerCase();
+    if (normalizedBarcode.isNotEmpty) return 'bar:$normalizedBarcode';
+    return 'id:$id';
+  }
+
   /// Total expected quantity in smallest units.
   int get expectedTotalUnits => expectedBreakdown.toTotalSmallestUnits(
     subFactor: subUnitFactor,

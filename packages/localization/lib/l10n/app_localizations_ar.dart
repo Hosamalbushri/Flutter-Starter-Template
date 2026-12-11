@@ -2440,4 +2440,78 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stockCountDiffLabel => 'الفارق';
+
+  @override
+  String get commonUndo => 'تراجع';
+
+  @override
+  String get stockCountFilterCompleted => 'مكتملة';
+
+  @override
+  String get stockCountSyncing => 'جاري المزامنة...';
+
+  @override
+  String get stockCountSyncError => 'خطأ في المزامنة';
+
+  @override
+  String get stockCountSyncedLabel => 'متزامن';
+
+  @override
+  String stockCountSelectedCount(int count) {
+    return '$count محدد';
+  }
+
+  @override
+  String get stockCountSwipeMatch => 'مطابقة';
+
+  @override
+  String get stockCountSwipeReset => 'تصفير';
+
+  @override
+  String stockCountUndoMatch(String name) {
+    return 'تم تحديث $name';
+  }
+
+  @override
+  String stockCountUndoDelete(String title) {
+    return 'تم حذف $title';
+  }
+
+  @override
+  String get stockCountJumpUncounted => 'التالي غير المجرود';
+
+  @override
+  String get stockCountNotesHint => 'أضف ملاحظة للعدّ (اختياري)';
+
+  @override
+  String get stockCountUnknownBarcodeTitle => 'باركود غير معروف';
+
+  @override
+  String get stockCountUnknownQuickAdd => 'إضافة صنف جديد سريعاً';
+
+  @override
+  String get stockCountUnknownSearchLink => 'بحث وربط بصنف حالي';
+
+  @override
+  String get stockCountUnknownSkip => 'تخطي';
+
+  @override
+  String stockCountBarcodeLinked(String name) {
+    return 'تم ربط الباركود بالصنف $name';
+  }
+
+  @override
+  String get stockCountResolveAcceptA => 'اعتماد الجارد 1';
+
+  @override
+  String get stockCountResolveAcceptB => 'اعتماد الجارد 2';
+
+  @override
+  String get stockCountResolveCustom => 'تحديد كمية';
+
+  @override
+  String get stockCountConflictResolved => 'تمت تسوية الاختلاف';
+
+  @override
+  String get stockCountSessionLockedHint => 'الجلسة معتمدة (للقراءة فقط)';
 }

@@ -39,11 +39,18 @@ abstract interface class StockCountRepository {
     required int subQty,
     required int analyticalQty,
     String? notes,
+    bool markUncounted = false,
+  });
+
+  Future<StockCountItem> linkBarcodeToItem({
+    required String itemId,
+    required String barcode,
   });
 
   Future<int> applyBatchCounts({
     required String sessionId,
     required Map<String, double> barcodeDeltas,
+    StockCountUnitLevel unit = StockCountUnitLevel.main,
   });
 
   Future<int> importItems({

@@ -4,6 +4,7 @@ import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_session.dart';
 import '../bloc/stock_count_detail/stock_count_detail_event.dart';
+import 'stock_progress_bar.dart';
 
 class StockCountSummaryHeader extends StatelessWidget {
   const StockCountSummaryHeader({
@@ -65,14 +66,7 @@ class StockCountSummaryHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: scheme.surfaceContainerHighest,
-            ),
-          ),
+          StockProgressBar(value: progress),
           const SizedBox(height: AppSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

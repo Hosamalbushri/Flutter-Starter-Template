@@ -33,10 +33,11 @@ class MergeStockSessionsUseCase
   Future<Result<StockCountMergeResult>> call(
     MergeStockSessionsParams param,
   ) async {
-    if (param.sessionIds.length < 2) {
+    final uniqueSessionIds = param.sessionIds.toSet().toList(growable: false);
+    if (uniqueSessionIds.length < 2) {
       return const Err(
         ValidationFailure(
-          'At least two sessions are required to merge.',
+          'At least two distinct sessions are required to merge.',
         ),
       );
     }
@@ -52,15 +53,16 @@ class MergeStockSessionsUseCase
       final grouped =
           <String, List<({String sourceLabel, StockCountItem item})>>{};
 
-      for (var sIdx = 0; sIdx < param.sessionIds.length; sIdx++) {
-        final sessionId = param.sessionIds[sIdx];
+      for (final sessionId in uniqueSessionIds) {
         final session = await _repository.getSession(sessionId);
-        final sourceLabel = session?.title ?? 'S${sIdx + 1}';
+        if (session == null) {
+          throw StateError('Stock count session $sessionId not found.');
+        }
+        final sourceLabel = session.title;
         final items = await _repository.listItems(sessionId);
 
         for (final item in items) {
-          final key = _itemMatchKey(item);
-          grouped.putIfAbsent(key, () => []).add((
+          grouped.putIfAbsent(item.matchKey, () => []).add((
             sourceLabel: sourceLabel,
             item: item,
           ));
@@ -95,7 +97,11 @@ class MergeStockSessionsUseCase
                   ) ==
                   0 &&
               item.expectedTotalUnits > 0) {
-            expected = item.expectedBreakdown;
+            expected = StockQuantityBreakdown.fromTotalSmallestUnits(
+              item.expectedTotalUnits,
+              subFactor: t.subUnitFactor,
+              analyticalFactor: t.analyticalUnitFactor,
+            );
           }
           if (item.isCounted) {
             isCounted = true;
@@ -142,18 +148,10 @@ class MergeStockSessionsUseCase
       final refreshed = (await _repository.getSession(created.id)) ?? created;
       return StockCountMergeResult(
         mergedSession: refreshed,
-        sourceSessionCount: param.sessionIds.length,
+        sourceSessionCount: uniqueSessionIds.length,
         totalMergedItems: inputs.length,
         overlappingItemsCount: overlappingCount,
       );
     });
-  }
-
-  static String _itemMatchKey(StockCountItem item) {
-    final sku = item.sku.trim().toLowerCase();
-    if (sku.isNotEmpty) return 'sku:$sku';
-    final barcode = item.barcode.trim().toLowerCase();
-    if (barcode.isNotEmpty) return 'bar:$barcode';
-    return 'id:${item.id}';
   }
 }

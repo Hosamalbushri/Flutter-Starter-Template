@@ -4405,6 +4405,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diff'**
   String get stockCountDiffLabel;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
+  /// No description provided for @stockCountFilterCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get stockCountFilterCompleted;
+
+  /// No description provided for @stockCountSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing...'**
+  String get stockCountSyncing;
+
+  /// No description provided for @stockCountSyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync error'**
+  String get stockCountSyncError;
+
+  /// No description provided for @stockCountSyncedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get stockCountSyncedLabel;
+
+  /// No description provided for @stockCountSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String stockCountSelectedCount(int count);
+
+  /// No description provided for @stockCountSwipeMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get stockCountSwipeMatch;
+
+  /// No description provided for @stockCountSwipeReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get stockCountSwipeReset;
+
+  /// No description provided for @stockCountUndoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {name}'**
+  String stockCountUndoMatch(String name);
+
+  /// No description provided for @stockCountUndoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {title}'**
+  String stockCountUndoDelete(String title);
+
+  /// No description provided for @stockCountJumpUncounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Next uncounted'**
+  String get stockCountJumpUncounted;
+
+  /// No description provided for @stockCountNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add count note (optional)'**
+  String get stockCountNotesHint;
+
+  /// No description provided for @stockCountUnknownBarcodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Barcode'**
+  String get stockCountUnknownBarcodeTitle;
+
+  /// No description provided for @stockCountUnknownQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Add New Item'**
+  String get stockCountUnknownQuickAdd;
+
+  /// No description provided for @stockCountUnknownSearchLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Search & Link Existing SKU'**
+  String get stockCountUnknownSearchLink;
+
+  /// No description provided for @stockCountUnknownSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get stockCountUnknownSkip;
+
+  /// No description provided for @stockCountBarcodeLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode linked to {name}'**
+  String stockCountBarcodeLinked(String name);
+
+  /// No description provided for @stockCountResolveAcceptA.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept A'**
+  String get stockCountResolveAcceptA;
+
+  /// No description provided for @stockCountResolveAcceptB.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept B'**
+  String get stockCountResolveAcceptB;
+
+  /// No description provided for @stockCountResolveCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get stockCountResolveCustom;
+
+  /// No description provided for @stockCountConflictResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict resolved'**
+  String get stockCountConflictResolved;
+
+  /// No description provided for @stockCountSessionLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Session finalized (read-only)'**
+  String get stockCountSessionLockedHint;
 }
 
 class _AppLocalizationsDelegate

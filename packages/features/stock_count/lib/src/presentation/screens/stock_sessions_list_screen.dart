@@ -1,18 +1,24 @@
+import 'dart:async';
+
 import 'package:app_ui/app_ui.dart';
-import 'package:architecture/architecture.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
+import 'package:rev_sync/rev_sync.dart';
 
 import '../../domain/entities/stock_count_session.dart';
-import '../../domain/usecases/merge_stock_sessions.dart';
 import '../../locator.dart';
 import '../bloc/stock_sessions/stock_sessions_bloc.dart';
 import '../bloc/stock_sessions/stock_sessions_event.dart';
 import '../bloc/stock_sessions/stock_sessions_state.dart';
 import '../stock_count_routes.dart';
+import '../widgets/stock_bottom_dock.dart';
+import '../widgets/stock_progress_bar.dart';
+import '../widgets/stock_status_badge.dart';
+import 'stock_count_session_screen.dart';
 
 class StockSessionsListScreen extends StatelessWidget {
   const StockSessionsListScreen({super.key});
@@ -22,358 +28,688 @@ class StockSessionsListScreen extends StatelessWidget {
     return BlocProvider(
       create: (_) =>
           getIt<StockSessionsBloc>()..add(const StockSessionsLoadRequested()),
-      child: const _StockSessionsView(),
+      child: const _StockSessionsListView(),
     );
   }
 }
 
-class _StockSessionsView extends StatefulWidget {
-  const _StockSessionsView();
+class _StockSessionsListView extends StatefulWidget {
+  const _StockSessionsListView();
 
   @override
-  State<_StockSessionsView> createState() => _StockSessionsViewState();
+  State<_StockSessionsListView> createState() => _StockSessionsListViewState();
 }
 
-class _StockSessionsViewState extends State<_StockSessionsView> {
-  bool _selectionMode = false;
-  final List<String> _selectedIds = [];
+class _StockSessionsListViewState extends State<_StockSessionsListView> {
+  final _searchCtrl = TextEditingController();
+  String? _selectedDetailSessionId;
+  int _lastHandledEffectId = 0;
 
-  void _toggleSelectionMode() {
-    setState(() {
-      _selectionMode = !_selectionMode;
-      _selectedIds.clear();
-    });
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
-  void _toggleItem(String id) {
-    setState(() {
-      if (_selectedIds.contains(id)) {
-        _selectedIds.remove(id);
-      } else {
-        _selectedIds.add(id);
-      }
-    });
-  }
-
-  Future<void> _mergeSelected(
-    BuildContext context,
-    List<StockCountSession> allSessions,
-  ) async {
+  Future<void> _openCreateSheet(BuildContext context) async {
     final l10n = context.l10n;
-    final first = allSessions
-        .where((s) => s.id == _selectedIds.first)
-        .firstOrNull;
-    final input = await showDialog<({String title, String warehouse})>(
-      context: context,
-      builder: (_) => _CreateSessionDialog(
-        dialogTitle: l10n.stockCountMergeSessions,
-        initialTitle:
-            '${l10n.stockCountMergeSessions} (${_selectedIds.length})',
-        initialWarehouse: first?.warehouseName ?? '',
-      ),
+    final result = await _showSessionFormSheet(
+      context,
+      sheetTitle: l10n.stockCountNewSession,
+      confirmLabel: l10n.stockCountNewSession,
     );
-    if (input == null || !context.mounted) return;
-
-    final res = await getIt<MergeStockSessionsUseCase>()(
-      MergeStockSessionsParams(
-        sessionIds: List<String>.of(_selectedIds),
-        title: input.title,
-        warehouseName: input.warehouse,
-      ),
-    );
-    if (!context.mounted) return;
-
-    switch (res) {
-      case Ok(value: final merged):
-        setState(() {
-          _selectionMode = false;
-          _selectedIds.clear();
-        });
-        AppSnackbar.show(
-          context,
-          message: l10n.stockCountMergedSuccess(
-            merged.sourceSessionCount,
-            merged.overlappingItemsCount,
-          ),
-          variant: AppSnackbarVariant.success,
-        );
-        context.read<StockSessionsBloc>().add(
-          const StockSessionsLoadRequested(),
-        );
-        await context.push(StockCountRoutes.session(merged.mergedSession.id));
-      case Err(:final failure):
-        AppSnackbar.show(
-          context,
-          message: failure.message,
-          variant: AppSnackbarVariant.error,
-        );
+    if (result != null && context.mounted) {
+      context.read<StockSessionsBloc>().add(
+        StockSessionCreated(
+          title: result.title,
+          warehouseName: result.warehouse,
+        ),
+      );
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _openMergeSheet(
+    BuildContext context,
+    StockSessionsLoaded state,
+  ) async {
     final l10n = context.l10n;
-    return AppScaffold(
-      title: l10n.stockCountTitle,
-      padding: EdgeInsets.zero,
-      actions: [
-        if (_selectionMode && _selectedIds.length == 2)
-          IconButton(
-            tooltip: l10n.stockCountCompareSessions,
-            icon: const Icon(Icons.compare_arrows_rounded),
-            onPressed: () {
-              final a = _selectedIds[0];
-              final b = _selectedIds[1];
-              setState(() {
-                _selectionMode = false;
-                _selectedIds.clear();
-              });
-              context.push(StockCountRoutes.compare(a, b));
-            },
-          ),
-        if (_selectionMode && _selectedIds.length >= 2)
-          BlocBuilder<StockSessionsBloc, StockSessionsState>(
-            builder: (context, state) {
-              final sessions = state is StockSessionsLoaded
-                  ? state.sessions
-                  : const <StockCountSession>[];
-              return IconButton(
-                tooltip: l10n.stockCountMergeSessions,
-                icon: const Icon(Icons.merge_type_rounded),
-                onPressed: () => _mergeSelected(context, sessions),
-              );
-            },
-          ),
-        IconButton(
-          tooltip: l10n.stockCountSelectTwoSessions,
-          icon: Icon(
-            _selectionMode ? Icons.close : Icons.checklist_rounded,
-          ),
-          onPressed: _toggleSelectionMode,
-        ),
-        if (!_selectionMode)
-          BlocBuilder<StockSessionsBloc, StockSessionsState>(
-            builder: (context, state) {
-              final isSyncing = state is StockSessionsLoaded && state.isSyncing;
-              return IconButton(
-                onPressed: isSyncing
-                    ? null
-                    : () => context.read<StockSessionsBloc>().add(
-                        const StockSessionsSyncRequested(),
-                      ),
-                icon: isSyncing
-                    ? const SizedBox(
-                        width: AppIconSize.md,
-                        height: AppIconSize.md,
-                        child: CircularProgressIndicator(
-                          strokeWidth: AppBorderWidth.progress,
-                        ),
-                      )
-                    : const Icon(Icons.sync),
-              );
-            },
-          ),
-      ],
-      floatingActionButton: _selectionMode
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _showCreateSessionDialog(context),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.stockCountNewSession),
-            ),
-      body: BlocConsumer<StockSessionsBloc, StockSessionsState>(
-        listener: (context, state) {
-          if (state is StockSessionsLoaded && state.errorMessage != null) {
-            AppSnackbar.show(
-              context,
-              message: state.errorMessage!,
-              variant: AppSnackbarVariant.error,
-            );
-          }
-        },
-        builder: (context, state) => switch (state) {
-          StockSessionsInitial() ||
-          StockSessionsLoading() => const AppLoading(),
-          StockSessionsFailure(:final message) => AppErrorView(
-            title: l10n.stockCountTitle,
-            message: message,
-            retryLabel: l10n.commonRetry,
-            onRetry: () => context.read<StockSessionsBloc>().add(
-              const StockSessionsLoadRequested(),
-            ),
-          ),
-          StockSessionsLoaded(:final sessions) when sessions.isEmpty =>
-            AppEmptyView(
-              icon: FontAwesomeIcons.boxesStacked,
-              title: l10n.stockCountEmptySessions,
-              message: l10n.stockCountEmptySessionsHint,
-              action: FilledButton.icon(
-                onPressed: () => _showCreateSessionDialog(context),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.stockCountNewSession),
-              ),
-            ),
-          StockSessionsLoaded(:final sessions) => RefreshIndicator(
-            onRefresh: () async {
-              context.read<StockSessionsBloc>().add(
-                const StockSessionsLoadRequested(),
-              );
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                96,
-              ),
-              itemCount: sessions.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: _SessionsKpiStrip(sessions: sessions),
-                  );
-                }
-                final session = sessions[index - 1];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: _SessionCard(
-                    key: ValueKey(session.id),
-                    session: session,
-                    isSelectionMode: _selectionMode,
-                    isSelected: _selectedIds.contains(session.id),
-                    onTap: () async {
-                      if (_selectionMode) {
-                        _toggleItem(session.id);
-                        return;
-                      }
-                      await context.push(StockCountRoutes.session(session.id));
-                      if (context.mounted) {
-                        context.read<StockSessionsBloc>().add(
-                          const StockSessionsLoadRequested(),
-                        );
-                      }
-                    },
-                    onDelete: () async {
-                      final confirmed = await AppConfirmDialog.show(
-                        context,
-                        title: l10n.commonDelete,
-                        message: l10n.stockCountDeleteSessionConfirm,
-                        confirmLabel: l10n.commonDelete,
-                        cancelLabel: l10n.commonCancel,
-                      );
-                      if (confirmed && context.mounted) {
-                        context.read<StockSessionsBloc>().add(
-                          StockSessionDeleted(session.id),
-                        );
-                      }
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-        },
-      ),
+    final first = state.sessions
+        .where((s) => state.selectedSessionIds.contains(s.id))
+        .firstOrNull;
+    final input = await _showSessionFormSheet(
+      context,
+      sheetTitle: l10n.stockCountMergeSessions,
+      initialTitle:
+          '${l10n.stockCountMergeSessions} (${state.selectedSessionIds.length})',
+      initialWarehouse: first?.warehouseName ?? '',
+      confirmLabel: l10n.stockCountMergeSessions,
     );
-  }
-
-  Future<void> _showCreateSessionDialog(BuildContext context) async {
-    final input = await showDialog<({String title, String warehouse})>(
-      context: context,
-      builder: (_) => const _CreateSessionDialog(),
-    );
-
     if (input != null && context.mounted) {
       context.read<StockSessionsBloc>().add(
-        StockSessionCreated(
+        StockSessionsMerged(
           title: input.title,
           warehouseName: input.warehouse,
         ),
       );
     }
   }
-}
 
-class _SessionsKpiStrip extends StatelessWidget {
-  const _SessionsKpiStrip({required this.sessions});
-
-  final List<StockCountSession> sessions;
+  Future<({String title, String warehouse})?> _showSessionFormSheet(
+    BuildContext context, {
+    required String sheetTitle,
+    required String confirmLabel,
+    String initialTitle = '',
+    String initialWarehouse = '',
+  }) {
+    final l10n = context.l10n;
+    return showModalBottomSheet<({String title, String warehouse})>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return _SessionFormBottomSheet(
+          sheetTitle: sheetTitle,
+          confirmLabel: confirmLabel,
+          titleLabel: l10n.stockCountSessionTitle,
+          warehouseLabel: l10n.stockCountWarehouse,
+          cancelLabel: l10n.commonCancel,
+          initialTitle: initialTitle,
+          initialWarehouse: initialWarehouse,
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final active = sessions.where((s) => !s.isCompleted).length;
-    final completed = sessions.where((s) => s.isCompleted).length;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _KpiBox(
-            label: l10n.stockCountTotalItemsLabel,
-            value: '${sessions.length}',
-            color: scheme.primary,
+    return BlocConsumer<StockSessionsBloc, StockSessionsState>(
+      listenWhen: (prev, curr) {
+        if (ModalRoute.of(context)?.isCurrent != true) return false;
+        if (curr is! StockSessionsLoaded || curr.effect == null) return false;
+        return curr.effect!.id != _lastHandledEffectId;
+      },
+      listener: (context, state) {
+        if (state is! StockSessionsLoaded || state.effect == null) return;
+        final effect = state.effect!;
+        _lastHandledEffectId = effect.id;
+
+        switch (effect) {
+          case StockSessionsUndoDeleteEffect(:final sessionTitle):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountUndoDelete(sessionTitle),
+              duration: StockSessionsBloc.undoWindow,
+              actionLabel: l10n.commonUndo,
+              onAction: () {
+                context.read<StockSessionsBloc>().add(
+                  const StockSessionDeleteUndone(),
+                );
+              },
+            );
+          case StockSessionsMergedEffect(:final result):
+            AppSnackbar.show(
+              context,
+              message: l10n.stockCountMergedSuccess(
+                result.sourceSessionCount,
+                result.overlappingItemsCount,
+              ),
+              variant: AppSnackbarVariant.success,
+            );
+            unawaited(
+              context.push(StockCountRoutes.session(result.mergedSession.id)),
+            );
+          case StockSessionsErrorEffect(:final message):
+            AppSnackbar.show(
+              context,
+              message: message,
+              variant: AppSnackbarVariant.error,
+            );
+        }
+      },
+      builder: (context, state) {
+        final loaded = state is StockSessionsLoaded ? state : null;
+        final isSelectionMode = loaded?.isSelectionMode ?? false;
+        final syncSubtitle = loaded == null
+            ? null
+            : switch (loaded.syncStatus) {
+                SyncStatus.syncing => l10n.stockCountSyncing,
+                SyncStatus.error => l10n.stockCountSyncError,
+                SyncStatus.idle => l10n.stockCountSyncedLabel,
+              };
+
+        return AppScaffold(
+          title: isSelectionMode
+              ? l10n.stockCountSelectedCount(loaded!.selectedSessionIds.length)
+              : l10n.stockCountTitle,
+          subtitle: isSelectionMode ? null : syncSubtitle,
+          padding: EdgeInsets.zero,
+          actions: [
+            if (loaded != null && loaded.isSyncing)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: AppLoading(size: AppIconSize.md),
+              )
+            else
+              IconButton(
+                tooltip: l10n.stockCountSyncing,
+                icon: const FaIcon(
+                  FontAwesomeIcons.arrowsRotate,
+                  size: AppIconSize.md,
+                ),
+                onPressed: () => context.read<StockSessionsBloc>().add(
+                  const StockSessionsSyncRequested(),
+                ),
+              ),
+            IconButton(
+              tooltip: isSelectionMode
+                  ? l10n.commonCancel
+                  : l10n.stockCountMergeSessions,
+              icon: FaIcon(
+                isSelectionMode
+                    ? FontAwesomeIcons.xmark
+                    : FontAwesomeIcons.listCheck,
+                size: AppIconSize.md,
+              ),
+              onPressed: () {
+                final bloc = context.read<StockSessionsBloc>();
+                if (isSelectionMode) {
+                  bloc.add(const StockSessionSelectionCleared());
+                } else if (loaded != null && loaded.visibleSessions.isNotEmpty) {
+                  bloc.add(
+                    StockSessionSelectionToggled(
+                      loaded.visibleSessions.first.id,
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+          floatingActionButton: isSelectionMode
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => _openCreateSheet(context),
+                  icon: const FaIcon(
+                    FontAwesomeIcons.plus,
+                    size: AppIconSize.md,
+                  ),
+                  label: Text(l10n.stockCountNewSession),
+                ),
+          bottomNavigationBar: isSelectionMode && loaded != null
+              ? _ContextualSelectionBar(
+                  selectedCount: loaded.selectedSessionIds.length,
+                  onCompare: loaded.selectedSessionIds.length == 2
+                      ? () {
+                          final ids = loaded.selectedSessionIds.toList();
+                          context.read<StockSessionsBloc>().add(
+                            const StockSessionSelectionCleared(),
+                          );
+                          unawaited(
+                            context.push(
+                              StockCountRoutes.compare(ids[0], ids[1]),
+                            ),
+                          );
+                        }
+                      : null,
+                  onMerge: loaded.selectedSessionIds.length >= 2
+                      ? () => _openMergeSheet(context, loaded)
+                      : null,
+                  onClear: () => context.read<StockSessionsBloc>().add(
+                    const StockSessionSelectionCleared(),
+                  ),
+                )
+              : null,
+          body: _buildBody(context, state),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(BuildContext context, StockSessionsState state) {
+    final l10n = context.l10n;
+    switch (state) {
+      case StockSessionsInitial():
+      case StockSessionsLoading():
+        return const AppSkeletonList(hasLeading: true);
+      case StockSessionsFailure(:final message):
+        return AppErrorView(
+          title: l10n.stockCountTitle,
+          message: message,
+          retryLabel: l10n.commonRetry,
+          onRetry: () => context.read<StockSessionsBloc>().add(
+            const StockSessionsLoadRequested(),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _KpiBox(
-            label: l10n.stockCountActiveSessions,
-            value: '$active',
-            color: scheme.tertiary,
+        );
+      case StockSessionsLoaded():
+        final visible = state.visibleSessions;
+        final activeSessions = visible
+            .where((s) => !s.isCompleted)
+            .toList(growable: false);
+        final completedSessions = visible
+            .where((s) => s.isCompleted)
+            .toList(growable: false);
+
+        if (_selectedDetailSessionId != null &&
+            !state.sessions.any((s) => s.id == _selectedDetailSessionId)) {
+          _selectedDetailSessionId = null;
+        }
+
+        final masterPane = Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xs,
+              ),
+              child: AppSearchField(
+                controller: _searchCtrl,
+                hint: l10n.stockCountSearchHint,
+                onChanged: (value) => context.read<StockSessionsBloc>().add(
+                  StockSessionsSearchChanged(value),
+                ),
+                onClear: () {
+                  _searchCtrl.clear();
+                  context.read<StockSessionsBloc>().add(
+                    const StockSessionsSearchChanged(''),
+                  );
+                },
+              ),
+            ),
+            _FolderFilterBar(
+              selected: state.filter,
+              allCount: state.sessions.length,
+              activeCount: state.sessions.where((s) => !s.isCompleted).length,
+              completedCount: state.sessions.where((s) => s.isCompleted).length,
+              onChanged: (f) => context.read<StockSessionsBloc>().add(
+                StockSessionsFilterChanged(f),
+              ),
+            ),
+            Expanded(
+              child: visible.isEmpty
+                  ? AppEmptyView(
+                      icon: FontAwesomeIcons.boxesStacked,
+                      title: l10n.stockCountEmptySessions,
+                      message: l10n.stockCountEmptySessionsHint,
+                      action: AppButton(
+                        label: l10n.stockCountNewSession,
+                        onPressed: () => _openCreateSheet(context),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () async {
+                        context.read<StockSessionsBloc>().add(
+                          const StockSessionsLoadRequested(),
+                        );
+                      },
+                      child: AppSlidableAutoCloseGroup(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            AppSpacing.sm,
+                            AppSpacing.lg,
+                            AppSpacing.xxxl * 2,
+                          ),
+                          children: [
+                            if (activeSessions.isNotEmpty) ...[
+                              AppSectionHeader(
+                                title:
+                                    '${l10n.stockCountActiveSessions} (${activeSessions.length})',
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              for (final session in activeSessions)
+                                _buildSessionRow(context, state, session),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
+                            if (completedSessions.isNotEmpty) ...[
+                              AppSectionHeader(
+                                title:
+                                    '${l10n.stockCountCompletedSessions} (${completedSessions.length})',
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              for (final session in completedSessions)
+                                _buildSessionRow(context, state, session),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        );
+
+        return AppListDetailPane(
+          master: masterPane,
+          detail: _selectedDetailSessionId == null
+              ? null
+              : StockCountSessionScreen(
+                  key: ValueKey(_selectedDetailSessionId),
+                  sessionId: _selectedDetailSessionId!,
+                  embeddedMode: true,
+                  onSessionMutated: () {
+                    if (context.mounted) {
+                      context.read<StockSessionsBloc>().add(
+                        const StockSessionsLoadRequested(),
+                      );
+                    }
+                  },
+                ),
+          placeholder: AppEmptyView(
+            icon: FontAwesomeIcons.clipboardList,
+            title: l10n.stockCountTitle,
+            message: l10n.stockCountSubtitle,
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _KpiBox(
-            label: l10n.stockCountCompletedSessions,
-            value: '$completed',
-            color: context.semanticColors.success,
+        );
+    }
+  }
+
+  Widget _buildSessionRow(
+    BuildContext context,
+    StockSessionsLoaded state,
+    StockCountSession session,
+  ) {
+    final l10n = context.l10n;
+    final isSelected = state.selectedSessionIds.contains(session.id);
+    final isWide = MediaQuery.sizeOf(context).width >= 700;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppSlidable(
+        groupTag: 'stock_sessions',
+        enabled: !state.isSelectionMode,
+        endActions: [
+          AppSlidableAction.delete(
+            label: l10n.commonDelete,
+            onPressed: (_) {
+              context.read<StockSessionsBloc>().add(
+                StockSessionDeleted(session.id),
+              );
+            },
           ),
+        ],
+        child: _SessionTile(
+          session: session,
+          isSelectionMode: state.isSelectionMode,
+          isSelected: isSelected,
+          isActiveDetail: isWide && _selectedDetailSessionId == session.id,
+          onTap: () async {
+            if (state.isSelectionMode) {
+              unawaited(HapticFeedback.selectionClick());
+              context.read<StockSessionsBloc>().add(
+                StockSessionSelectionToggled(session.id),
+              );
+              return;
+            }
+            if (isWide) {
+              setState(() => _selectedDetailSessionId = session.id);
+              return;
+            }
+            await context.push<void>(StockCountRoutes.session(session.id));
+            if (context.mounted) {
+              context.read<StockSessionsBloc>().add(
+                const StockSessionsLoadRequested(),
+              );
+            }
+          },
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            context.read<StockSessionsBloc>().add(
+              StockSessionSelectionToggled(session.id),
+            );
+          },
         ),
-      ],
+      ),
     );
   }
 }
 
-class _KpiBox extends StatelessWidget {
-  const _KpiBox({
-    required this.label,
-    required this.value,
-    required this.color,
+class _FolderFilterBar extends StatelessWidget {
+  const _FolderFilterBar({
+    required this.selected,
+    required this.allCount,
+    required this.activeCount,
+    required this.completedCount,
+    required this.onChanged,
   });
 
-  final String label;
-  final String value;
-  final Color color;
+  final StockSessionsFilter selected;
+  final int allCount;
+  final int activeCount;
+  final int completedCount;
+  final ValueChanged<StockSessionsFilter> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+    final l10n = context.l10n;
+    final scheme = context.colorScheme;
+    final items = [
+      (StockSessionsFilter.all, l10n.stockCountFilterAll, allCount),
+      (StockSessionsFilter.active, l10n.stockCountActiveSessions, activeCount),
+      (
+        StockSessionsFilter.completed,
+        l10n.stockCountFilterCompleted,
+        completedCount,
       ),
+    ];
+
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
+        ),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (context, index) {
+          final (filter, label, count) = items[index];
+          final active = selected == filter;
+          return FilterChip(
+            selected: active,
+            showCheckmark: false,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  '$count',
+                  style: context.textTheme.labelSmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: active
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            onSelected: (_) {
+              HapticFeedback.selectionClick();
+              onChanged(filter);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SessionTile extends StatelessWidget {
+  const _SessionTile({
+    required this.session,
+    required this.isSelectionMode,
+    required this.isSelected,
+    required this.isActiveDetail,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final StockCountSession session;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final bool isActiveDetail;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    final l10n = context.l10n;
+    final progress = session.totalItems == 0
+        ? 0.0
+        : session.countedItems / session.totalItems;
+    final statusColor = session.isCompleted
+        ? semantic.success
+        : session.status == StockCountStatus.inProgress
+        ? scheme.primary
+        : scheme.outline;
+
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: AppCard(
+        onTap: onTap,
+        color: isSelected || isActiveDetail
+            ? scheme.primaryContainer.withValues(alpha: 0.28)
+            : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Row(
+            children: [
+              if (isSelectionMode) ...[
+                Checkbox(
+                  value: isSelected,
+                  onChanged: (_) => onTap(),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ] else ...[
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  alignment: Alignment.center,
+                  child: FaIcon(
+                    session.isCompleted
+                        ? FontAwesomeIcons.circleCheck
+                        : FontAwesomeIcons.clipboardList,
+                    size: AppIconSize.md,
+                    color: statusColor,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session.title,
+                      style: context.textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      session.warehouseName,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              StockStatusBadge(
+                label: session.isCompleted
+                    ? l10n.stockCountStatusCompleted
+                    : session.status == StockCountStatus.inProgress
+                    ? l10n.stockCountStatusInProgress
+                    : l10n.stockCountStatusDraft,
+                color: statusColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          StockProgressBar(value: progress, color: statusColor),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Text(
+                '${session.countedItems}/${session.totalItems}',
+                style: context.textTheme.bodySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              if (session.discrepancyItems > 0)
+                Text(
+                  '${l10n.stockCountFilterVariance}: ${session.discrepancyItems}',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: semantic.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+}
+
+class _ContextualSelectionBar extends StatelessWidget {
+  const _ContextualSelectionBar({
+    required this.selectedCount,
+    required this.onCompare,
+    required this.onMerge,
+    required this.onClear,
+  });
+
+  final int selectedCount;
+  final VoidCallback? onCompare;
+  final VoidCallback? onMerge;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return StockBottomDock(
+      child: Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              label: l10n.stockCountCompareSessions,
+              icon: FontAwesomeIcons.codeCompare,
+              variant: AppButtonVariant.outlined,
+              onPressed: onCompare,
             ),
           ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppButton(
+              label: l10n.stockCountMergeSessions,
+              icon: FontAwesomeIcons.objectGroup,
+              onPressed: onMerge,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          IconButton(
+            tooltip: l10n.commonCancel,
+            onPressed: onClear,
+            icon: const FaIcon(
+              FontAwesomeIcons.xmark,
+              size: AppIconSize.md,
             ),
           ),
         ],
@@ -382,25 +718,33 @@ class _KpiBox extends StatelessWidget {
   }
 }
 
-class _CreateSessionDialog extends StatefulWidget {
-  const _CreateSessionDialog({
-    this.dialogTitle,
+class _SessionFormBottomSheet extends StatefulWidget {
+  const _SessionFormBottomSheet({
+    required this.sheetTitle,
+    required this.confirmLabel,
+    required this.titleLabel,
+    required this.warehouseLabel,
+    required this.cancelLabel,
     this.initialTitle = '',
     this.initialWarehouse = '',
   });
 
-  final String? dialogTitle;
+  final String sheetTitle;
+  final String confirmLabel;
+  final String titleLabel;
+  final String warehouseLabel;
+  final String cancelLabel;
   final String initialTitle;
   final String initialWarehouse;
 
   @override
-  State<_CreateSessionDialog> createState() => _CreateSessionDialogState();
+  State<_SessionFormBottomSheet> createState() =>
+      _SessionFormBottomSheetState();
 }
 
-class _CreateSessionDialogState extends State<_CreateSessionDialog> {
+class _SessionFormBottomSheetState extends State<_SessionFormBottomSheet> {
   late final TextEditingController _titleCtrl;
   late final TextEditingController _warehouseCtrl;
-  final _formKey = GlobalKey<FormState>();
 
   @override
   void initState() {
@@ -416,254 +760,63 @@ class _CreateSessionDialogState extends State<_CreateSessionDialog> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(widget.dialogTitle ?? l10n.stockCountNewSession),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(
-              controller: _titleCtrl,
-              label: l10n.stockCountSessionTitle,
-              hint: l10n.stockCountSessionTitleHint,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? l10n.stockCountSessionTitleRequired
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              controller: _warehouseCtrl,
-              label: l10n.stockCountWarehouse,
-              hint: l10n.stockCountWarehouseHint,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? l10n.stockCountWarehouseRequired
-                  : null,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              Navigator.of(context).pop((
-                title: _titleCtrl.text.trim(),
-                warehouse: _warehouseCtrl.text.trim(),
-              ));
-            }
-          },
-          child: Text(l10n.stockCountCreateAction),
-        ),
-      ],
-    );
+  void _submit() {
+    final title = _titleCtrl.text.trim();
+    final warehouse = _warehouseCtrl.text.trim();
+    if (title.isEmpty || warehouse.isEmpty) return;
+    Navigator.of(context).pop((title: title, warehouse: warehouse));
   }
-}
-
-class _SessionCard extends StatelessWidget {
-  const _SessionCard({
-    super.key,
-    required this.session,
-    required this.onTap,
-    required this.onDelete,
-    this.isSelectionMode = false,
-    this.isSelected = false,
-  });
-
-  final StockCountSession session;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-  final bool isSelectionMode;
-  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final statusLabel = switch (session.status) {
-      StockCountStatus.draft => l10n.stockCountStatusDraft,
-      StockCountStatus.inProgress => l10n.stockCountStatusInProgress,
-      StockCountStatus.completed => l10n.stockCountStatusCompleted,
-    };
-    final statusColor = switch (session.status) {
-      StockCountStatus.draft => scheme.outline,
-      StockCountStatus.inProgress => scheme.primary,
-      StockCountStatus.completed => context.semanticColors.success,
-    };
-
-    final progress = session.totalItems == 0
-        ? 0.0
-        : (session.countedItems / session.totalItems).clamp(0.0, 1.0);
-    final pct = (progress * 100).round();
-
-    return AppCard(
-      onTap: onTap,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            widget.sheetTitle,
+            style: context.textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppTextField(
+            controller: _titleCtrl,
+            label: widget.titleLabel,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppTextField(
+            controller: _warehouseCtrl,
+            label: widget.warehouseLabel,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              if (isSelectionMode) ...[
-                Checkbox(
-                  value: isSelected,
-                  onChanged: (_) => onTap(),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.warehouse_outlined,
-                          size: 14,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            session.warehouseName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: AppButton(
+                  label: widget.cancelLabel,
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xxs,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppButton(
+                  label: widget.confirmLabel,
+                  onPressed: _submit,
                 ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline, size: 20),
-                onPressed: onDelete,
-                tooltip: l10n.commonDelete,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Text(
-                '${l10n.stockCountProgressLabel}: $pct%',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${session.countedItems} / ${session.totalItems}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: scheme.surfaceContainerHighest,
-              color: statusColor,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              _StatPill(
-                label: l10n.stockCountTotalItemsLabel,
-                value: '${session.totalItems}',
-              ),
-              _StatPill(
-                label: l10n.stockCountMatchedLabel,
-                value: '${session.matchedItems}',
-                color: context.semanticColors.success,
-              ),
-              _StatPill(
-                label: l10n.stockCountDiscrepancyLabel,
-                value: '${session.discrepancyItems}',
-                color: session.discrepancyItems > 0 ? scheme.error : null,
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.label,
-    required this.value,
-    this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: (color ?? theme.colorScheme.surfaceContainerHighest).withValues(
-          alpha: color != null ? 0.12 : 1.0,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Text(
-        '$label: $value',
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: color ?? theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

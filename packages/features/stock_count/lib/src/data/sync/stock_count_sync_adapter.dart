@@ -13,7 +13,7 @@ class StockCountSyncAdapter
 
   final StockCountRemoteDataSource _remote;
 
-  static const _retryable4xx = {401, 403, 408, 429};
+  static const _retryable4xx = {408, 429};
 
   @override
   String get resource => 'stock_counts';

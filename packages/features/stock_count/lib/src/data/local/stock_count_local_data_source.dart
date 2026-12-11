@@ -10,6 +10,9 @@ abstract interface class StockCountLocalDataSource
   Future<void> markSessionDeleted(String sessionUuid);
 
   Future<List<StockCountItemEntity>> listItemsForSession(String sessionUuid);
+  Future<List<StockCountItemEntity>> listItemsForSessions(
+    List<String> sessionUuids,
+  );
   Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
     required String sessionUuid,
     String query = '',
@@ -124,6 +127,21 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     final query = _itemBox
         .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
         .order(StockCountItemEntity_.name)
+        .build();
+    try {
+      return await query.findAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
+  Future<List<StockCountItemEntity>> listItemsForSessions(
+    List<String> sessionUuids,
+  ) async {
+    if (sessionUuids.isEmpty) return const [];
+    final query = _itemBox
+        .query(StockCountItemEntity_.sessionUuid.oneOf(sessionUuids))
         .build();
     try {
       return await query.findAsync();

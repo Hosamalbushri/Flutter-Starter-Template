@@ -2396,4 +2396,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockCountDiffLabel => 'Diff';
+
+  @override
+  String get commonUndo => 'Undo';
+
+  @override
+  String get stockCountFilterCompleted => 'Completed';
+
+  @override
+  String get stockCountSyncing => 'Syncing...';
+
+  @override
+  String get stockCountSyncError => 'Sync error';
+
+  @override
+  String get stockCountSyncedLabel => 'Synced';
+
+  @override
+  String stockCountSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get stockCountSwipeMatch => 'Match';
+
+  @override
+  String get stockCountSwipeReset => 'Reset';
+
+  @override
+  String stockCountUndoMatch(String name) {
+    return 'Updated $name';
+  }
+
+  @override
+  String stockCountUndoDelete(String title) {
+    return 'Deleted $title';
+  }
+
+  @override
+  String get stockCountJumpUncounted => 'Next uncounted';
+
+  @override
+  String get stockCountNotesHint => 'Add count note (optional)';
+
+  @override
+  String get stockCountUnknownBarcodeTitle => 'Unknown Barcode';
+
+  @override
+  String get stockCountUnknownQuickAdd => 'Quick Add New Item';
+
+  @override
+  String get stockCountUnknownSearchLink => 'Search & Link Existing SKU';
+
+  @override
+  String get stockCountUnknownSkip => 'Skip';
+
+  @override
+  String stockCountBarcodeLinked(String name) {
+    return 'Barcode linked to $name';
+  }
+
+  @override
+  String get stockCountResolveAcceptA => 'Accept A';
+
+  @override
+  String get stockCountResolveAcceptB => 'Accept B';
+
+  @override
+  String get stockCountResolveCustom => 'Custom';
+
+  @override
+  String get stockCountConflictResolved => 'Conflict resolved';
+
+  @override
+  String get stockCountSessionLockedHint => 'Session finalized (read-only)';
 }

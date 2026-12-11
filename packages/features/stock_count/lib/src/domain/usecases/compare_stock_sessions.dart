@@ -47,10 +47,10 @@ class CompareStockSessionsUseCase
       final itemsB = await _repository.listItems(param.sessionIdB);
 
       final mapA = <String, StockCountItem>{
-        for (final item in itemsA) _matchKey(item): item,
+        for (final item in itemsA) item.matchKey: item,
       };
       final mapB = <String, StockCountItem>{
-        for (final item in itemsB) _matchKey(item): item,
+        for (final item in itemsB) item.matchKey: item,
       };
 
       final allKeys = <String>{...mapA.keys, ...mapB.keys};
@@ -141,12 +141,4 @@ class CompareStockSessionsUseCase
     StockComparisonStatus.matched => 3,
     StockComparisonStatus.bothUncounted => 4,
   };
-
-  static String _matchKey(StockCountItem item) {
-    final sku = item.sku.trim().toLowerCase();
-    if (sku.isNotEmpty) return 'sku:$sku';
-    final barcode = item.barcode.trim().toLowerCase();
-    if (barcode.isNotEmpty) return 'bar:$barcode';
-    return 'id:${item.id}';
-  }
 }

@@ -1,4 +1,5 @@
 import 'package:architecture/architecture.dart';
+import 'package:document_engine/document_engine.dart';
 import 'package:feature_stock_count/feature_stock_count.dart';
 import 'package:feature_stock_count/src/domain/entities/stock_merge_compare.dart';
 import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
@@ -385,5 +386,112 @@ void main() {
         expect(report.rows.first.diffUnits, 2);
       },
     );
+  });
+
+  group('Regression fixes', () {
+    test('addToLevel borrows from higher tiers on negative delta and clamps at 0', () {
+      const initial = StockQuantityBreakdown(main: 1);
+      final afterSub = initial.addToLevel(
+        -1,
+        StockCountUnitLevel.sub,
+        subFactor: 24,
+        analyticalFactor: 24,
+      );
+      expect(afterSub, const StockQuantityBreakdown(main: 0, sub: 23));
+
+      final clamped = afterSub.addToLevel(
+        -2,
+        StockCountUnitLevel.main,
+        subFactor: 24,
+        analyticalFactor: 24,
+      );
+      expect(clamped, const StockQuantityBreakdown());
+    });
+
+    test('MergeStockSessionsUseCase rejects duplicate session IDs', () async {
+      final repo = _MockStockCountRepository();
+      final useCase = MergeStockSessionsUseCase(repo);
+      final res = await useCase(
+        const MergeStockSessionsParams(
+          sessionIds: ['s1', 's1'],
+          title: 'Merged',
+          warehouseName: 'Main',
+        ),
+      );
+      expect(res, isA<Err<StockCountMergeResult>>());
+    });
+
+    test('RecordItemCountUseCase and SetItemCountedQtyUseCase validate bounds', () async {
+      final repo = _MockStockCountRepository();
+      final recordUseCase = RecordItemCountUseCase(repo);
+      final nanRes = await recordUseCase(
+        const RecordBarcodeCountParams(
+          sessionId: 's1',
+          barcode: '123',
+          delta: double.nan,
+        ),
+      );
+      expect(nanRes, isA<Err<StockCountItem?>>());
+
+      final setUseCase = SetItemCountedQtyUseCase(repo);
+      final overflowRes = await setUseCase(
+        const SetItemCountParams(itemId: 'i1', mainQty: (1 << 30) + 1),
+      );
+      expect(overflowRes, isA<Err<StockCountItem>>());
+    });
+
+    test('StockCountImportDelegate skips duplicates on DuplicatePolicy.skip and clears targetSessionId', () async {
+      final repo = _MockStockCountRepository();
+      final now = DateTime(2026);
+      when(() => repo.listItems('s1')).thenAnswer(
+        (_) async => [
+          StockCountItem(
+            id: '1',
+            sessionId: 's1',
+            sku: 'SKU-1',
+            barcode: '111',
+            name: 'Existing',
+            updatedAt: now,
+          ),
+        ],
+      );
+      when(
+        () => repo.importItems(
+          sessionId: 's1',
+          items: any(named: 'items'),
+        ),
+      ).thenAnswer((inv) async {
+        final items = inv.namedArguments[#items] as List<StockCountItemInput>;
+        return items.length;
+      });
+
+      final delegate = StockCountImportDelegate(repo)..targetSessionId = 's1';
+      final report = await delegate.executeImport(
+        validRows: [
+          DocumentRow(
+            index: 0,
+            cells: const {
+              'sku': TextDocumentValue('SKU-1'),
+              'barcode': TextDocumentValue('111'),
+              'name': TextDocumentValue('Dup'),
+            },
+          ),
+          DocumentRow(
+            index: 1,
+            cells: const {
+              'sku': TextDocumentValue('SKU-2'),
+              'barcode': TextDocumentValue('222'),
+              'name': TextDocumentValue('New Item'),
+            },
+          ),
+        ],
+        duplicatePolicy: DuplicatePolicy.skip,
+      );
+
+      expect(report.duplicateCount, 1);
+      expect(report.importedCount, 1);
+      expect(report.failedCount, 0);
+      expect(delegate.targetSessionId, isNull);
+    });
   });
 }

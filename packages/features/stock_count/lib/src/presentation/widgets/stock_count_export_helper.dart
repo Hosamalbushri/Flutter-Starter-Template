@@ -98,9 +98,13 @@ abstract final class StockCountExportHelper {
       DocumentColumn.text(id: 'variance', label: varianceLabel),
     ];
 
+    final shortId = session.id.length > 8
+        ? session.id.substring(0, 8)
+        : session.id;
     final config = UnifiedPrintConfig(
       title: session.title,
-      fileNamePrefix: 'stock_count_${session.id.substring(0, 8)}',
+      fileNamePrefix: 'stock_count_$shortId',
+      maxPreviewRows: 150,
       datasetBuilder: (_) => kIsWeb
           ? Future.value(
               buildDataset(
@@ -192,58 +196,72 @@ abstract final class StockCountExportHelper {
     }
 
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final skuLabel = l10n.stockCountItemSku;
+    final nameLabel = l10n.stockCountItemName;
+    final expectedLabel = l10n.stockCountExpectedQty;
+    final counterALabel = l10n.stockCountCounterA;
+    final counterBLabel = l10n.stockCountCounterB;
+    final diffLabel = l10n.stockCountDiffLabel;
+    final comparisonTitle = l10n.stockCountComparisonTitle;
+    final rowsSnapshot = List<StockComparisonRow>.unmodifiable(report.rows);
+    final sessionATitle = report.sessionA.title;
+    final sessionBTitle = report.sessionB.title;
+
     final columns = <DocumentColumn>[
-      DocumentColumn.text(id: 'sku', label: l10n.stockCountItemSku),
-      DocumentColumn.text(id: 'name', label: l10n.stockCountItemName),
-      DocumentColumn.text(id: 'expected', label: l10n.stockCountExpectedQty),
-      DocumentColumn.text(id: 'counterA', label: l10n.stockCountCounterA),
-      DocumentColumn.text(id: 'counterB', label: l10n.stockCountCounterB),
-      DocumentColumn.text(id: 'diff', label: l10n.stockCountDiffLabel),
+      DocumentColumn.text(id: 'sku', label: skuLabel),
+      DocumentColumn.text(id: 'name', label: nameLabel),
+      DocumentColumn.text(id: 'expected', label: expectedLabel),
+      DocumentColumn.text(id: 'counterA', label: counterALabel),
+      DocumentColumn.text(id: 'counterB', label: counterBLabel),
+      DocumentColumn.text(id: 'diff', label: diffLabel),
     ];
 
-    final definition = DocumentDefinition(
-      id: 'stock_count_comparison',
-      title:
-          '${l10n.stockCountComparisonTitle}: ${report.sessionA.title} vs ${report.sessionB.title}',
-      columns: columns,
-    );
+    DocumentDataset buildComparisonDataset() {
+      final definition = DocumentDefinition(
+        id: 'stock_count_comparison',
+        title: '$comparisonTitle: $sessionATitle vs $sessionBTitle',
+        columns: columns,
+      );
+      final rows = [
+        for (var i = 0; i < rowsSnapshot.length; i++)
+          DocumentRow(
+            index: i,
+            cells: <String, DocumentValue>{
+              'sku': TextDocumentValue(rowsSnapshot[i].sku),
+              'name': TextDocumentValue(rowsSnapshot[i].name),
+              'expected': TextDocumentValue(
+                rowsSnapshot[i].expectedBreakdown.formatCompact(),
+              ),
+              'counterA': TextDocumentValue(
+                rowsSnapshot[i].itemA?.isCounted == true
+                    ? rowsSnapshot[i].itemA!.countedBreakdown.formatCompact()
+                    : '-',
+              ),
+              'counterB': TextDocumentValue(
+                rowsSnapshot[i].itemB?.isCounted == true
+                    ? rowsSnapshot[i].itemB!.countedBreakdown.formatCompact()
+                    : '-',
+              ),
+              'diff': TextDocumentValue(
+                rowsSnapshot[i].diffBreakdown.formatCompact(),
+              ),
+            },
+          ),
+      ];
+      return DocumentDataset(definition: definition, rows: rows);
+    }
 
-    final rows = [
-      for (var i = 0; i < report.rows.length; i++)
-        DocumentRow(
-          index: i,
-          cells: <String, DocumentValue>{
-            'sku': TextDocumentValue(report.rows[i].sku),
-            'name': TextDocumentValue(report.rows[i].name),
-            'expected': TextDocumentValue(
-              report.rows[i].expectedBreakdown.formatCompact(),
-            ),
-            'counterA': TextDocumentValue(
-              report.rows[i].itemA?.isCounted == true
-                  ? report.rows[i].itemA!.countedBreakdown.formatCompact()
-                  : '-',
-            ),
-            'counterB': TextDocumentValue(
-              report.rows[i].itemB?.isCounted == true
-                  ? report.rows[i].itemB!.countedBreakdown.formatCompact()
-                  : '-',
-            ),
-            'diff': TextDocumentValue(
-              report.rows[i].diffBreakdown.formatCompact(),
-            ),
-          },
-        ),
-    ];
-
-    final dataset = DocumentDataset(definition: definition, rows: rows);
     final config = UnifiedPrintConfig(
-      title: l10n.stockCountComparisonTitle,
+      title: comparisonTitle,
       fileNamePrefix: 'stock_comparison',
-      datasetBuilder: (_) => Future.value(dataset),
+      maxPreviewRows: 150,
+      datasetBuilder: (_) => kIsWeb
+          ? Future.value(buildComparisonDataset())
+          : Isolate.run(buildComparisonDataset),
       emptyMessage: l10n.stockCountEmptyItems,
       reportDefinition: ReportDefinition(
         id: 'stock_count_comparison',
-        title: '${report.sessionA.title} vs ${report.sessionB.title}',
+        title: '$sessionATitle vs $sessionBTitle',
         columns: columns,
         textDirection: isRtl
             ? DocumentTextDirection.rtl

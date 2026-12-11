@@ -7,6 +7,64 @@ import 'stock_count_detail_event.dart';
 
 part 'stock_count_detail_state.freezed.dart';
 
+@immutable
+class StockCountUndoSnapshot {
+  const StockCountUndoSnapshot({
+    required this.previousItem,
+    required this.itemName,
+  });
+
+  final StockCountItem previousItem;
+  final String itemName;
+}
+
+sealed class StockCountDetailEffect {
+  const StockCountDetailEffect(this.id);
+
+  final int id;
+}
+
+final class StockCountUnknownBarcodeEffect extends StockCountDetailEffect {
+  const StockCountUnknownBarcodeEffect(super.id, this.barcode);
+
+  final String barcode;
+}
+
+final class StockCountBatchAppliedEffect extends StockCountDetailEffect {
+  const StockCountBatchAppliedEffect(super.id, this.count);
+
+  final int count;
+}
+
+final class StockCountBarcodeLinkedEffect extends StockCountDetailEffect {
+  const StockCountBarcodeLinkedEffect(super.id, this.itemName);
+
+  final String itemName;
+}
+
+final class StockCountFinalizedEffect extends StockCountDetailEffect {
+  const StockCountFinalizedEffect(super.id);
+}
+
+final class StockCountUndoAvailableEffect extends StockCountDetailEffect {
+  const StockCountUndoAvailableEffect(super.id, this.itemName);
+
+  final String itemName;
+}
+
+final class StockCountExportReadyEffect extends StockCountDetailEffect {
+  const StockCountExportReadyEffect(super.id, this.session, this.items);
+
+  final StockCountSession session;
+  final List<StockCountItem> items;
+}
+
+final class StockCountDetailErrorEffect extends StockCountDetailEffect {
+  const StockCountDetailErrorEffect(super.id, this.message);
+
+  final String message;
+}
+
 @freezed
 sealed class StockCountDetailState with _$StockCountDetailState {
   const factory StockCountDetailState.initial() = StockCountDetailInitial;
@@ -22,9 +80,11 @@ sealed class StockCountDetailState with _$StockCountDetailState {
     @Default(false) bool isLoadingMore,
     @Default(0) int totalMatching,
     String? lastScannedItemId,
-    String? unknownBarcode,
-    String? infoMessage,
-    String? errorMessage,
+    StockCountItem? spotlightItem,
+    @Default(<String>{}) Set<String> pendingItemIds,
+    @Default(false) bool isFinalizing,
+    StockCountUndoSnapshot? lastUndo,
+    StockCountDetailEffect? effect,
   }) = StockCountDetailLoaded;
   const factory StockCountDetailState.failure(String message) =
       StockCountDetailFailure;

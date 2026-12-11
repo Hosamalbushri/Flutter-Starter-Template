@@ -1188,5 +1188,55 @@
   "stockCountCounterB": "Counter B",
   "stockCountConflictsOnly": "Conflicts",
   "stockCountOnlyInOne": "Single Side",
-  "stockCountDiffLabel": "Diff"
+  "stockCountDiffLabel": "Diff",
+  "commonUndo": "Undo",
+  "stockCountFilterCompleted": "Completed",
+  "stockCountSyncing": "Syncing...",
+  "stockCountSyncError": "Sync error",
+  "stockCountSyncedLabel": "Synced",
+  "stockCountSelectedCount": "{count} selected",
+  "@stockCountSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountSwipeMatch": "Match",
+  "stockCountSwipeReset": "Reset",
+  "stockCountUndoMatch": "Updated {name}",
+  "@stockCountUndoMatch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountUndoDelete": "Deleted {title}",
+  "@stockCountUndoDelete": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountJumpUncounted": "Next uncounted",
+  "stockCountNotesHint": "Add count note (optional)",
+  "stockCountUnknownBarcodeTitle": "Unknown Barcode",
+  "stockCountUnknownQuickAdd": "Quick Add New Item",
+  "stockCountUnknownSearchLink": "Search & Link Existing SKU",
+  "stockCountUnknownSkip": "Skip",
+  "stockCountBarcodeLinked": "Barcode linked to {name}",
+  "@stockCountBarcodeLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountResolveAcceptA": "Accept A",
+  "stockCountResolveAcceptB": "Accept B",
+  "stockCountResolveCustom": "Custom",
+  "stockCountConflictResolved": "Conflict resolved",
+  "stockCountSessionLockedHint": "Session finalized (read-only)"
 }
