@@ -165,6 +165,9 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:feature:stock_count:start
   await FeatureStockCountPackageModule().init(gh);
   // fst:feature:stock_count:end
+  // fst:feature:core_settings:start
+  await FeatureCoreSettingsPackageModule().init(gh);
+  // fst:feature:core_settings:end
 
   registerReaderFallbacks(getIt);
   // fst:document:engine:start

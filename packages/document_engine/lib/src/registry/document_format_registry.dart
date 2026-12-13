@@ -8,6 +8,8 @@ import '../import/import_adapter.dart';
 import '../json/json_export_adapter.dart';
 import '../json/json_import_adapter.dart';
 import '../json/json_streaming_import_adapter.dart';
+import '../model/document_engine_settings.dart';
+import '../pdf/pdf_options.dart';
 import '../pdf/pdf_report_renderer.dart';
 import '../print/print_adapter.dart';
 import '../print/thermal/thermal_report_adapter.dart';
@@ -37,6 +39,37 @@ class DocumentFormatRegistry {
     registry.registerReportRenderer(const CsvReportRenderer());
     registry.registerReportRenderer(const PdfReportRenderer());
     registry.registerPrintAdapter(ThermalReportAdapter());
+    return registry;
+  }
+
+  /// Creates a registry configured with persisted [DocumentEngineSettings].
+  factory DocumentFormatRegistry.withSettings(
+    DocumentEngineSettings settings, {
+    bool isRtl = false,
+  }) {
+    final registry = DocumentFormatRegistry();
+    registry.registerImportAdapter(const CsvImportAdapter());
+    registry.registerExportAdapter(
+      CsvExportAdapter(options: settings.toCsvExportOptions()),
+    );
+    registry.registerImportAdapter(const JsonImportAdapter());
+    registry.registerExportAdapter(
+      JsonExportAdapter(options: settings.toJsonExportOptions()),
+    );
+    registry.registerImportAdapter(const XlsxImportAdapter());
+    registry.registerExportAdapter(
+      XlsxExportAdapter(options: settings.toXlsxExportOptions(isRtl: isRtl)),
+    );
+    registry.registerStreamingImportAdapter(const CsvStreamingImportAdapter());
+    registry.registerStreamingImportAdapter(const JsonStreamingImportAdapter());
+    registry.registerStreamingImportAdapter(const XlsxStreamingImportAdapter());
+    registry.registerReportRenderer(const CsvReportRenderer());
+    registry.registerReportRenderer(
+      PdfReportRenderer(options: settings.applyToPdfOptions(const PdfReportOptions())),
+    );
+    registry.registerPrintAdapter(
+      ThermalReportAdapter(paperWidth: settings.thermalPaperWidth),
+    );
     return registry;
   }
 

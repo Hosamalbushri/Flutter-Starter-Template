@@ -29,6 +29,7 @@ export 'src/json/json_streaming_import_adapter.dart';
 export 'src/model/document_column.dart';
 export 'src/model/document_dataset.dart';
 export 'src/model/document_definition.dart';
+export 'src/model/document_engine_settings.dart';
 export 'src/model/document_metadata.dart';
 export 'src/model/document_row.dart';
 export 'src/model/document_row_json_codec.dart';

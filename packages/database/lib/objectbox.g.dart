@@ -20,6 +20,7 @@ import 'src/entities/collection_entity.dart';
 import 'src/entities/company_entity.dart';
 import 'src/entities/import_staged_row_entity.dart';
 import 'src/entities/notification_entity.dart';
+import 'src/entities/package_settings_entity.dart';
 import 'src/entities/stock_count_item_entity.dart';
 import 'src/entities/stock_count_session_entity.dart';
 import 'src/entities/sync_cursor_entity.dart';
@@ -645,6 +646,72 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(12, 2239342770519129568),
+    name: 'PackageSettingsEntity',
+    lastPropertyId: const obx_int.IdUid(9, 1979538128572032829),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1442983941496885786),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 7646845124618011271),
+        name: 'uuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(16, 7688620998517906185),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 371591912712052813),
+        name: 'packageId',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(17, 7531379941703494675),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4782276676852584255),
+        name: 'payloadJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 2044399696681116629),
+        name: 'createdAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7747414529133887043),
+        name: 'updatedAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 7912328876259511469),
+        name: 'serverUpdatedAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 3773545632674540506),
+        name: 'rev',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 1979538128572032829),
+        name: 'syncStateCode',
+        type: 6,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -690,8 +757,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(11, 323160705847644085),
-    lastIndexId: const obx_int.IdUid(15, 5700654150830858596),
+    lastEntityId: const obx_int.IdUid(12, 2239342770519129568),
+    lastIndexId: const obx_int.IdUid(17, 7531379941703494675),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [3075112426909969205, 2605784533233725862],
@@ -1612,6 +1679,102 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    PackageSettingsEntity: obx_int.EntityDefinition<PackageSettingsEntity>(
+      model: _entities[9],
+      toOneRelations: (PackageSettingsEntity object) => [],
+      toManyRelations: (PackageSettingsEntity object) => {},
+      getId: (PackageSettingsEntity object) => object.id,
+      setId: (PackageSettingsEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (PackageSettingsEntity object, fb.Builder fbb) {
+        final uuidOffset = fbb.writeString(object.uuid);
+        final packageIdOffset = fbb.writeString(object.packageId);
+        final payloadJsonOffset = fbb.writeString(object.payloadJson);
+        fbb.startTable(10);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, uuidOffset);
+        fbb.addOffset(2, packageIdOffset);
+        fbb.addOffset(3, payloadJsonOffset);
+        fbb.addInt64(4, object.createdAt.microsecondsSinceEpoch * 1000);
+        fbb.addInt64(5, object.updatedAt.microsecondsSinceEpoch * 1000);
+        fbb.addInt64(
+          6,
+          object.serverUpdatedAt == null
+              ? null
+              : object.serverUpdatedAt!.microsecondsSinceEpoch * 1000,
+        );
+        fbb.addInt64(7, object.rev);
+        fbb.addInt64(8, object.syncStateCode);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final serverUpdatedAtValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          16,
+        );
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final packageIdParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final createdAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 12, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final updatedAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 14, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final payloadJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final serverUpdatedAtParam = serverUpdatedAtValue == null
+            ? null
+            : DateTime.fromMicrosecondsSinceEpoch(
+                (serverUpdatedAtValue / 1000).round(),
+                isUtc: true,
+              );
+        final syncStateCodeParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          20,
+          0,
+        );
+        final revParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final object = PackageSettingsEntity(
+          uuid: uuidParam,
+          packageId: packageIdParam,
+          createdAt: createdAtParam,
+          updatedAt: updatedAtParam,
+          id: idParam,
+          payloadJson: payloadJsonParam,
+          serverUpdatedAt: serverUpdatedAtParam,
+          syncStateCode: syncStateCodeParam,
+          rev: revParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -2076,5 +2239,54 @@ class CompanyEntity_ {
   /// See [CompanyEntity.syncStateCode].
   static final syncStateCode = obx.QueryIntegerProperty<CompanyEntity>(
     _entities[8].properties[10],
+  );
+}
+
+/// [PackageSettingsEntity] entity fields to define ObjectBox queries.
+class PackageSettingsEntity_ {
+  /// See [PackageSettingsEntity.id].
+  static final id = obx.QueryIntegerProperty<PackageSettingsEntity>(
+    _entities[9].properties[0],
+  );
+
+  /// See [PackageSettingsEntity.uuid].
+  static final uuid = obx.QueryStringProperty<PackageSettingsEntity>(
+    _entities[9].properties[1],
+  );
+
+  /// See [PackageSettingsEntity.packageId].
+  static final packageId = obx.QueryStringProperty<PackageSettingsEntity>(
+    _entities[9].properties[2],
+  );
+
+  /// See [PackageSettingsEntity.payloadJson].
+  static final payloadJson = obx.QueryStringProperty<PackageSettingsEntity>(
+    _entities[9].properties[3],
+  );
+
+  /// See [PackageSettingsEntity.createdAt].
+  static final createdAt = obx.QueryDateNanoProperty<PackageSettingsEntity>(
+    _entities[9].properties[4],
+  );
+
+  /// See [PackageSettingsEntity.updatedAt].
+  static final updatedAt = obx.QueryDateNanoProperty<PackageSettingsEntity>(
+    _entities[9].properties[5],
+  );
+
+  /// See [PackageSettingsEntity.serverUpdatedAt].
+  static final serverUpdatedAt =
+      obx.QueryDateNanoProperty<PackageSettingsEntity>(
+        _entities[9].properties[6],
+      );
+
+  /// See [PackageSettingsEntity.rev].
+  static final rev = obx.QueryIntegerProperty<PackageSettingsEntity>(
+    _entities[9].properties[7],
+  );
+
+  /// See [PackageSettingsEntity.syncStateCode].
+  static final syncStateCode = obx.QueryIntegerProperty<PackageSettingsEntity>(
+    _entities[9].properties[8],
   );
 }

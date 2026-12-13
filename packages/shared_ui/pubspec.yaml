@@ -22,7 +22,9 @@ dependencies:
   # fst:document:engine:end
   font_awesome_flutter: ^11.0.0
   go_router: ^17.3.0
+  google_fonts: ^8.2.0
   localization: ^0.1.0
+  path_provider: ^2.1.6
   # fst:document:engine:start
   printing: ^5.15.1
   # fst:document:engine:end

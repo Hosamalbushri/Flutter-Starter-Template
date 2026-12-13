@@ -128,7 +128,43 @@ void main() {
               .value;
       expect(reset['font'], 'dejavu_sans');
     });
+
+    test('delegates reads and writes to attached sync bridge', () async {
+      final bridge = _FakeSyncBridge();
+      repository.setSyncBridge(bridge);
+
+      await repository.saveRawSettings('sample_pkg', <String, Object?>{
+        'font': 'courier',
+      });
+      expect(bridge.stored['sample_pkg'], isNotNull);
+
+      bridge.stored['sample_pkg'] = '{"font":"times"}';
+      final loaded =
+          (repository.getRawSettings('sample_pkg') as Ok<Map<String, Object?>>)
+              .value;
+      expect(loaded['font'], 'times');
+
+      await repository.resetRawSettings('sample_pkg');
+      expect(bridge.stored.containsKey('sample_pkg'), isFalse);
+    });
   });
+}
+
+class _FakeSyncBridge implements PackageSettingsLocalSyncBridge {
+  final Map<String, String> stored = <String, String>{};
+
+  @override
+  String? readPayloadJson(String packageId) => stored[packageId];
+
+  @override
+  Future<void> writePayloadJson(String packageId, String payloadJson) async {
+    stored[packageId] = payloadJson;
+  }
+
+  @override
+  Future<void> deletePayload(String packageId) async {
+    stored.remove(packageId);
+  }
 }
 
 Map<String, Object?> _toJson(_SamplePackageSettings value) => value.toJson();

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -127,13 +129,22 @@ class PdfReportRenderer implements ReportRenderer {
     PdfReportOptions options,
   ) async {
     final renderer = PdfReportRenderer(options: options);
+    final (resolvedRegular, resolvedBold) = BundledPdfFonts.resolve(
+      options.fontFamily,
+    );
+    final customRegular = options.baseFontBytes != null
+        ? pw.Font.ttf(ByteData.sublistView(options.baseFontBytes!))
+        : null;
+    final customBold = options.boldFontBytes != null
+        ? pw.Font.ttf(ByteData.sublistView(options.boldFontBytes!))
+        : customRegular;
     final doc = pw.Document(
       title: definition.title,
       author: definition.metadata.author,
       subject: definition.subtitle,
       theme: pw.ThemeData.withFont(
-        base: options.baseFont ?? BundledPdfFonts.regular,
-        bold: options.boldFont ?? BundledPdfFonts.bold,
+        base: options.baseFont ?? customRegular ?? resolvedRegular,
+        bold: options.boldFont ?? customBold ?? resolvedBold,
       ),
     );
 
@@ -174,99 +185,153 @@ class PdfReportRenderer implements ReportRenderer {
     pw.Context context,
     ReportDefinition definition,
   ) {
+    final logoBytes = _decodeLogo(options.headerCenterLogoBase64);
     final hasCustomColumns =
         (options.headerLeftText?.trim().isNotEmpty ?? false) ||
         (options.headerCenterText?.trim().isNotEmpty ?? false) ||
-        (options.headerRightText?.trim().isNotEmpty ?? false);
+        (options.headerRightText?.trim().isNotEmpty ?? false) ||
+        logoBytes != null;
 
     if (context.pageNumber > 1 &&
-        definition.header == null &&
-        !hasCustomColumns) {
-      return pw.SizedBox(height: 12);
+        (!options.repeatHeaderOnAllPages ||
+            (definition.header == null && !hasCustomColumns))) {
+      return pw.SizedBox(height: 8);
     }
 
+    final headerTextStyle = pw.TextStyle(
+      fontSize: options.footerFontSize + 1,
+      fontWeight: pw.FontWeight.bold,
+      color: PdfColors.black,
+    );
+
     return pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 16),
+      margin: const pw.EdgeInsets.only(bottom: 10),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           if (hasCustomColumns) ...[
             pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
                 pw.Expanded(
-                  child: pw.Text(
-                    options.headerLeftText ?? '',
-                    textAlign: pw.TextAlign.left,
-                    style: pw.TextStyle(
-                      fontSize: options.footerFontSize,
-                      color: PdfColors.grey700,
+                  child: pw.Directionality(
+                    textDirection: pw.TextDirection.ltr,
+                    child: pw.Text(
+                      options.headerLeftText ?? '',
+                      textAlign: pw.TextAlign.left,
+                      style: headerTextStyle,
                     ),
                   ),
                 ),
                 pw.Expanded(
-                  child: pw.Text(
-                    options.headerCenterText ?? '',
-                    textAlign: pw.TextAlign.center,
-                    style: pw.TextStyle(
-                      fontSize: options.footerFontSize,
-                      color: PdfColors.grey700,
-                    ),
-                  ),
+                  child: logoBytes != null
+                      ? pw.Center(
+                          child: pw.Image(
+                            pw.MemoryImage(logoBytes),
+                            height: 44,
+                            fit: pw.BoxFit.contain,
+                          ),
+                        )
+                      : pw.Text(
+                          options.headerCenterText ?? '',
+                          textAlign: pw.TextAlign.center,
+                          style: headerTextStyle,
+                        ),
                 ),
                 pw.Expanded(
-                  child: pw.Text(
-                    options.headerRightText ?? '',
-                    textAlign: pw.TextAlign.right,
-                    style: pw.TextStyle(
-                      fontSize: options.footerFontSize,
-                      color: PdfColors.grey700,
+                  child: pw.Directionality(
+                    textDirection: pw.TextDirection.rtl,
+                    child: pw.Text(
+                      options.headerRightText ?? '',
+                      textAlign: pw.TextAlign.right,
+                      style: headerTextStyle,
                     ),
                   ),
                 ),
               ],
             ),
-            pw.SizedBox(height: 8),
+            pw.SizedBox(height: 6),
+            pw.Divider(color: PdfColors.black, thickness: 1.2, height: 1),
+            pw.SizedBox(height: 6),
           ],
-          pw.Text(
-            definition.title,
-            style: pw.TextStyle(
-              fontSize: options.titleFontSize,
-              fontWeight: pw.FontWeight.bold,
-              color: options.primaryColor,
-            ),
-          ),
-          if (definition.subtitle case final sub? when sub.isNotEmpty) ...[
-            pw.SizedBox(height: 4),
-            pw.Text(
-              sub,
-              style: pw.TextStyle(
-                fontSize: options.subtitleFontSize,
-                color: PdfColors.grey700,
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  definition.title,
+                  style: pw.TextStyle(
+                    fontSize: options.subtitleFontSize + 2,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.black,
+                  ),
+                ),
               ),
-            ),
-          ],
+              if (definition.subtitle case final sub? when sub.isNotEmpty)
+                pw.Text(
+                  sub,
+                  style: pw.TextStyle(
+                    fontSize: options.bodyFontSize + 0.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.grey800,
+                  ),
+                ),
+            ],
+          ),
           if (definition.parameters.isNotEmpty) ...[
             pw.SizedBox(height: 6),
-            pw.Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              children: definition.parameters.entries.map((e) {
-                return pw.Text(
-                  '${e.key}: ${e.value}',
-                  style: const pw.TextStyle(
-                    fontSize: 9,
-                    color: PdfColors.grey600,
-                  ),
-                );
-              }).toList(),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 5,
+              ),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.black, width: 0.7),
+              ),
+              child: pw.Wrap(
+                spacing: 16,
+                runSpacing: 4,
+                children: definition.parameters.entries.map((e) {
+                  return pw.Row(
+                    mainAxisSize: pw.MainAxisSize.min,
+                    children: [
+                      pw.Text(
+                        '${e.key}: ',
+                        style: pw.TextStyle(
+                          fontSize: options.bodyFontSize,
+                          color: PdfColors.grey800,
+                        ),
+                      ),
+                      pw.Text(
+                        '${e.value}',
+                        style: pw.TextStyle(
+                          fontSize: options.bodyFontSize,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.black,
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
             ),
+          ] else if (!hasCustomColumns) ...[
+            pw.SizedBox(height: 4),
+            pw.Divider(color: PdfColors.black, thickness: 1, height: 1),
           ],
-          pw.SizedBox(height: 8),
-          pw.Divider(color: options.primaryColor, thickness: 1),
         ],
       ),
     );
+  }
+
+  static Uint8List? _decodeLogo(String? encoded) {
+    if (encoded == null || encoded.trim().isEmpty) return null;
+    try {
+      return base64Decode(encoded.trim());
+    } on Object {
+      return null;
+    }
   }
 
   pw.Widget _buildPageFooter(
@@ -275,69 +340,77 @@ class PdfReportRenderer implements ReportRenderer {
     pw.TextDirection textDirection,
   ) {
     return pw.Container(
-      margin: const pw.EdgeInsets.only(top: 12),
-      padding: const pw.EdgeInsets.only(top: 6),
+      margin: const pw.EdgeInsets.only(top: 10),
+      padding: const pw.EdgeInsets.only(top: 5),
       decoration: const pw.BoxDecoration(
         border: pw.Border(
-          top: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+          top: pw.BorderSide(color: PdfColors.black, width: 0.7),
         ),
       ),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          if (options.includeTimestamp)
-            _buildGeneratedAt(definition)
-          else
-            pw.SizedBox(),
-          if (options.footerText case final customFooter?
-              when customFooter.trim().isNotEmpty)
-            pw.Expanded(
-              child: pw.Text(
-                customFooter,
-                textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(
-                  fontSize: options.footerFontSize,
-                  color: PdfColors.grey700,
-                ),
-              ),
+          pw.Expanded(
+            child: pw.Align(
+              alignment: definition.isRtl
+                  ? pw.Alignment.centerRight
+                  : pw.Alignment.centerLeft,
+              child: (options.footerText?.trim().isNotEmpty ?? false)
+                  ? pw.Text(
+                      options.footerText!.trim(),
+                      style: pw.TextStyle(
+                        fontSize: options.footerFontSize,
+                        color: PdfColors.grey800,
+                      ),
+                    )
+                  : pw.SizedBox(),
             ),
+          ),
           if (options.includePageNumbers)
             pw.Text(
               definition.isRtl
-                  ? 'الصفحة ${context.pageNumber} من ${context.pagesCount}'
+                  ? 'صفحة ${context.pageNumber} من ${context.pagesCount}'
                   : 'Page ${context.pageNumber} of ${context.pagesCount}',
               style: pw.TextStyle(
                 fontSize: options.footerFontSize,
-                color: PdfColors.grey600,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.black,
               ),
             ),
+          pw.Expanded(
+            child: pw.Align(
+              alignment: definition.isRtl
+                  ? pw.Alignment.centerLeft
+                  : pw.Alignment.centerRight,
+              child: options.includeTimestamp
+                  ? _buildGeneratedAt(definition)
+                  : pw.SizedBox(),
+            ),
+          ),
         ],
       ),
     );
   }
 
   pw.Widget _buildGeneratedAt(ReportDefinition definition) {
-    final generatedAt =
-        '${DateTime.now().toUtc().toIso8601String().substring(0, 16).replaceFirst('T', ' ')} UTC';
-    final style = pw.TextStyle(
-      fontSize: options.footerFontSize,
-      color: PdfColors.grey600,
-    );
+    final now = DateTime.now();
+    final dd = now.day.toString().padLeft(2, '0');
+    final mm = now.month.toString().padLeft(2, '0');
+    final yyyy = now.year.toString();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final min = now.minute.toString().padLeft(2, '0');
+    final ss = now.second.toString().padLeft(2, '0');
+    final formatted = '$dd-$mm-$yyyy $hh:$min:$ss';
 
-    if (!definition.isRtl) {
-      return pw.Text('Generated: $generatedAt', style: style);
-    }
-
-    return pw.Row(
-      mainAxisSize: pw.MainAxisSize.min,
-      children: [
-        pw.Text('تاريخ الإنشاء:', style: style),
-        pw.SizedBox(width: 3),
-        pw.Directionality(
-          textDirection: pw.TextDirection.ltr,
-          child: pw.Text(generatedAt, style: style),
+    return pw.Directionality(
+      textDirection: pw.TextDirection.ltr,
+      child: pw.Text(
+        formatted,
+        style: pw.TextStyle(
+          fontSize: options.footerFontSize,
+          color: PdfColors.black,
         ),
-      ],
+      ),
     );
   }
 
@@ -361,16 +434,22 @@ class PdfReportRenderer implements ReportRenderer {
         ? definition.columns.reversed
         : definition.columns;
 
+    final headerBg = options.headerBackgroundColor ==
+            const PdfColor.fromInt(0xFFF5F5F5)
+        ? const PdfColor.fromInt(0xFFE8EBEF)
+        : options.headerBackgroundColor;
+
     pw.TableRow buildHeaderRow() {
       final headerCells = displayColumns.map((col) {
         return pw.Container(
           padding: pw.EdgeInsets.symmetric(
             horizontal: horizontalPadding,
-            vertical: verticalPadding + 1,
+            vertical: verticalPadding + 1.5,
           ),
           alignment: _resolveAlignment(col.alignment, textDirection),
           child: pw.Text(
             col.label,
+            textAlign: pw.TextAlign.center,
             style: pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: headerFontSize,
@@ -381,20 +460,21 @@ class PdfReportRenderer implements ReportRenderer {
       }).toList();
 
       return pw.TableRow(
-        decoration: pw.BoxDecoration(color: options.headerBackgroundColor),
+        repeat: options.repeatTableHeaderOnAllPages,
+        decoration: pw.BoxDecoration(color: headerBg),
         children: headerCells,
       );
     }
 
     pw.Table wrapTable(List<pw.TableRow> rows) => pw.Table(
       border: options.showGridLines
-          ? pw.TableBorder.all(color: PdfColors.grey300, width: 0.5)
+          ? pw.TableBorder.all(color: PdfColors.black, width: 0.6)
           : const pw.TableBorder(
               horizontalInside: pw.BorderSide(
-                color: PdfColors.grey200,
+                color: PdfColors.grey400,
                 width: 0.5,
               ),
-              bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+              bottom: pw.BorderSide(color: PdfColors.black, width: 0.6),
             ),
       children: rows,
     );
@@ -403,11 +483,13 @@ class PdfReportRenderer implements ReportRenderer {
     var currentRows = <pw.TableRow>[buildHeaderRow()];
     var rowsInCurrentChunk = 0;
 
-    void flushChunk({bool includeHeaderOnNext = true}) {
+    void flushChunk({bool? includeHeaderOnNext}) {
+      final repeatHeader =
+          includeHeaderOnNext ?? options.repeatTableHeaderOnAllPages;
       if (currentRows.isNotEmpty) {
         tables.add(wrapTable(currentRows));
       }
-      currentRows = includeHeaderOnNext
+      currentRows = repeatHeader
           ? <pw.TableRow>[buildHeaderRow()]
           : <pw.TableRow>[];
       rowsInCurrentChunk = 0;
@@ -445,6 +527,8 @@ class PdfReportRenderer implements ReportRenderer {
         final row = group.rows[rowIdx];
         final rowCells = displayColumns.map((col) {
           final val = row[col.id];
+          final display = val.isNull ? '-' : val.displayValue;
+          final isNegative = _isNegativeNumberText(display);
           return pw.Container(
             padding: pw.EdgeInsets.symmetric(
               horizontal: horizontalPadding,
@@ -452,8 +536,13 @@ class PdfReportRenderer implements ReportRenderer {
             ),
             alignment: _resolveAlignment(col.alignment, textDirection),
             child: pw.Text(
-              val.isNull ? '-' : val.displayValue,
-              style: pw.TextStyle(fontSize: bodyFontSize),
+              display,
+              style: pw.TextStyle(
+                fontSize: bodyFontSize,
+                fontWeight:
+                    isNegative ? pw.FontWeight.bold : pw.FontWeight.normal,
+                color: isNegative ? _negativeTextColor : PdfColors.black,
+              ),
             ),
           );
         }).toList();
@@ -482,6 +571,7 @@ class PdfReportRenderer implements ReportRenderer {
                     ? (definition.isRtl ? 'الإجمالي الفرعي' : 'Subtotal')
                     : '');
 
+          final isNegative = _isNegativeNumberText(text);
           return pw.Container(
             padding: pw.EdgeInsets.symmetric(
               horizontal: horizontalPadding,
@@ -493,7 +583,7 @@ class PdfReportRenderer implements ReportRenderer {
               style: pw.TextStyle(
                 fontWeight: pw.FontWeight.bold,
                 fontSize: bodyFontSize,
-                color: PdfColors.grey900,
+                color: isNegative ? _negativeTextColor : PdfColors.black,
               ),
             ),
           );
@@ -521,6 +611,7 @@ class PdfReportRenderer implements ReportRenderer {
                   ? (definition.isRtl ? 'الإجمالي الكلي' : 'Grand Total')
                   : '');
 
+        final isNegative = _isNegativeNumberText(text);
         return pw.Container(
           padding: pw.EdgeInsets.symmetric(
             horizontal: horizontalPadding,
@@ -532,7 +623,7 @@ class PdfReportRenderer implements ReportRenderer {
             style: pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: headerFontSize,
-              color: PdfColors.black,
+              color: isNegative ? _negativeTextColor : PdfColors.black,
             ),
           ),
         );
@@ -540,7 +631,9 @@ class PdfReportRenderer implements ReportRenderer {
 
       currentRows.add(
         pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+          decoration: const pw.BoxDecoration(
+            color: PdfColor.fromInt(0xFFDCE1E7),
+          ),
           children: grandTotalCells,
         ),
       );
@@ -676,5 +769,15 @@ class PdfReportRenderer implements ReportRenderer {
       case ColumnAlignment.end:
         return isRtl ? pw.Alignment.centerLeft : pw.Alignment.centerRight;
     }
+  }
+
+  static const PdfColor _negativeTextColor = PdfColor.fromInt(0xFFB71C1C);
+
+  static bool _isNegativeNumberText(String text) {
+    final trimmed = text.trim();
+    if (!trimmed.startsWith('-')) return false;
+    final cleaned = trimmed.replaceAll(',', '');
+    final parsed = num.tryParse(cleaned);
+    return parsed != null && parsed < 0;
   }
 }

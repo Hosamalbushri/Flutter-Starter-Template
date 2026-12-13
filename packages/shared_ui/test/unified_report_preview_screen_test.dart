@@ -257,5 +257,50 @@ void main() {
       expect(find.byType(PdfPreview), findsNothing);
     },
   );
+
+  testWidgets(
+    'UnifiedReportPreviewScreen applies UnifiedPrintHelper.settingsResolver',
+    (tester) async {
+      addTearDown(() => UnifiedPrintHelper.settingsResolver = null);
+      var resolverCalled = false;
+      UnifiedPrintHelper.settingsResolver = () {
+        resolverCalled = true;
+        return const DocumentEngineSettings(
+          headerRightText: 'Global Right',
+          footerText: 'Global Footer',
+          fontFamily: 'helvetica',
+          pageSize: PdfPageSize.a5,
+        );
+      };
+
+      final (definition, dataset) = ReferenceReportFixtures.createSalesReport();
+      final config = UnifiedPrintConfig(
+        title: 'Resolved Settings Print',
+        fileNamePrefix: 'resolved_settings',
+        showQuotaBanner: false,
+        dataset: dataset,
+        reportDefinition: definition,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: UnifiedReportPreviewScreen(config: config),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(() async {
+        for (var i = 0; i < 40; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+          if (find.byType(PdfPreview).evaluate().isNotEmpty) break;
+        }
+      });
+
+      expect(resolverCalled, isTrue);
+      expect(find.byType(PdfPreview), findsOneWidget);
+    },
+  );
   // fst:document:engine:end
 }

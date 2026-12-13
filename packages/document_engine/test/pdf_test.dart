@@ -65,8 +65,19 @@ void main() {
 
       expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
       expect(pdfSource, contains('/ToUnicode'));
-      expect(pdfSource, contains('DejaVuSans'));
+      expect(pdfSource, contains('TraditionalArabic'));
       expect(bytes.length, greaterThan(10000));
+    });
+
+    test('embeds bundled Cairo font when fontFamily is cairo', () async {
+      final (definition, dataset) =
+          ReferenceReportFixtures.createSupplierStatementReport();
+      const cairoRenderer = PdfReportRenderer(
+        options: PdfReportOptions(fontFamily: 'cairo'),
+      );
+      final bytes = await cairoRenderer.render(definition, dataset);
+      final pdfSource = latin1.decode(bytes, allowInvalid: true);
+      expect(pdfSource, contains('Cairo'));
     });
 
     test('renders multi-page dataset across page boundaries', () async {

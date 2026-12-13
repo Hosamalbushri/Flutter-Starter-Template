@@ -20,6 +20,7 @@ export 'src/widgets/app_confirm_dialog.dart';
 export 'src/widgets/app_empty_view.dart';
 export 'src/widgets/app_error_view.dart';
 export 'src/widgets/app_filter_bar.dart';
+export 'src/widgets/app_font_picker_sheet.dart';
 export 'src/widgets/app_link_preview.dart';
 export 'src/widgets/app_link_preview_thumbnail.dart';
 export 'src/widgets/app_list_detail_pane.dart';

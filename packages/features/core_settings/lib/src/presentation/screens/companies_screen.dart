@@ -2,6 +2,7 @@ import 'package:app_ui/app_ui.dart';
 import 'package:core_settings/core_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
 import '../../locator.dart';
@@ -30,9 +31,11 @@ class _CompaniesView extends StatelessWidget {
     final l10n = context.l10n;
     return AppScaffold(
       title: l10n.coreSettingsCompaniesSection,
+      subtitle: l10n.coreSettingsCompaniesDesc,
+      padding: EdgeInsets.zero,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateCompanyDialog(context),
-        icon: const Icon(Icons.add_business_outlined),
+        icon: const FaIcon(FontAwesomeIcons.plus, size: AppIconSize.sm),
         label: Text(l10n.coreSettingsCreateCompany),
       ),
       body: BlocConsumer<CompaniesCubit, CompaniesState>(
@@ -52,23 +55,30 @@ class _CompaniesView extends StatelessWidget {
           }
           if (state.companies.isEmpty) {
             return AppEmptyView(
+              icon: FontAwesomeIcons.building,
               message: l10n.coreSettingsNoCompanies,
               action: AppButton(
                 label: l10n.coreSettingsCreateCompany,
+                icon: FontAwesomeIcons.plus,
                 onPressed: () => _showCreateCompanyDialog(context),
               ),
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: state.companies.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-            itemBuilder: (context, index) {
-              final company = state.companies[index];
-              final isActive = state.activeCompany?.id == company.id;
-              return _CompanyCard(company: company, isActive: isActive);
-            },
+          return AppPageLayout.settings(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < state.companies.length; i++) ...[
+                  if (i > 0) const SizedBox(height: AppSpacing.md),
+                  _CompanyCard(
+                    company: state.companies[i],
+                    isActive: state.activeCompany?.id == state.companies[i].id,
+                  ),
+                ],
+                const SizedBox(height: 80),
+              ],
+            ),
           );
         },
       ),
@@ -116,7 +126,7 @@ class _CreateCompanyDialogState extends State<_CreateCompanyDialog> {
             controller: _nameController,
             label: l10n.coreSettingsCompanyName,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           AppTextField(
             controller: _codeController,
             label: l10n.coreSettingsCompanyCode,
@@ -156,6 +166,7 @@ class _CompanyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<CompaniesCubit>();
+    final colorScheme = context.colorScheme;
 
     return AppCard(
       child: Column(
@@ -163,35 +174,95 @@ class _CompanyCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                alignment: Alignment.center,
+                child: FaIcon(
+                  FontAwesomeIcons.building,
+                  size: AppIconSize.md,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  company.code == null
-                      ? company.name
-                      : '${company.name} (${company.code})',
-                  style: AppTypography.cardTitle(context.textTheme),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      company.name,
+                      style: AppTypography.cardTitle(context.textTheme),
+                    ),
+                    if (company.code case final code? when code.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        code,
+                        style: AppTypography.caption(context.textTheme)
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               if (isActive)
-                Chip(label: Text(l10n.coreSettingsActiveBadge))
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FaIcon(
+                        FontAwesomeIcons.circleCheck,
+                        size: AppIconSize.xs,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        l10n.coreSettingsActiveBadge,
+                        style: AppTypography.label(context.textTheme)?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               else
                 AppButton(
                   label: l10n.coreSettingsSetActive,
-                  variant: AppButtonVariant.text,
+                  variant: AppButtonVariant.tonal,
                   size: AppButtonSize.small,
                   onPressed: () => cubit.setActiveCompany(company.id),
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
+          const Divider(height: 1),
+          const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
               for (final currency in company.currencies)
                 ActionChip(
-                  avatar: currency.isDefault
-                      ? const Icon(Icons.star, size: AppIconSize.sm)
-                      : null,
+                  avatar: FaIcon(
+                    currency.isDefault
+                        ? FontAwesomeIcons.solidStar
+                        : FontAwesomeIcons.coins,
+                    size: AppIconSize.xs,
+                    color: currency.isDefault
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
                   label: Text(
                     '${currency.code} (${currency.symbol}) · '
                     '${currency.exchangeRate}',
@@ -204,7 +275,7 @@ class _CompanyCard extends StatelessWidget {
                         ),
                 ),
               ActionChip(
-                avatar: const Icon(Icons.add, size: AppIconSize.sm),
+                avatar: const FaIcon(FontAwesomeIcons.plus, size: AppIconSize.xs),
                 label: Text(l10n.coreSettingsAddCurrency),
                 onPressed: () => _showAddCurrencyDialog(context, company.id),
               ),
@@ -268,17 +339,17 @@ class _AddCurrencyDialogState extends State<_AddCurrencyDialog> {
               controller: _codeController,
               label: l10n.coreSettingsCurrencyCode,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _nameController,
               label: l10n.coreSettingsCurrencyName,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _symbolController,
               label: l10n.coreSettingsCurrencySymbol,
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _rateController,
               keyboardType: const TextInputType.numberWithOptions(

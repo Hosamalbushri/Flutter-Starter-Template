@@ -13,10 +13,15 @@ import 'package:shared_contracts/shared_contracts.dart';
 
 import 'entitlements_scope.dart';
 import 'feature_gate.dart';
+import 'pdf_font_resolver.dart';
 
 /// Entry point for opening the unified report preview, print, share, and
 /// export screen from any feature package.
 abstract final class UnifiedPrintHelper {
+  /// Optional hook populated by `core_settings` (when enabled) to supply
+  /// persisted [DocumentEngineSettings] to all unified preview/export flows.
+  static DocumentEngineSettings? Function()? settingsResolver;
+
   /// Opens [UnifiedReportPreviewScreen] on the root navigator so shell bottom
   /// navigation bars stay hidden.
   static Future<void> openPreview(
@@ -77,7 +82,10 @@ class _UnifiedReportPreviewScreenState
   @override
   void initState() {
     super.initState();
-    _options = widget.config.pdfOptions;
+    final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
+    _options = resolvedSettings != null
+        ? resolvedSettings.applyToPdfOptions(widget.config.pdfOptions)
+        : widget.config.pdfOptions;
   }
 
   @override
@@ -130,7 +138,9 @@ class _UnifiedReportPreviewScreenState
             )
           : dataset;
 
-      final renderer = PdfReportRenderer(options: _options);
+      final resolvedOptions = await PdfFontResolver.resolve(_options);
+      if (!mounted || requestId != _requestId || token.isCancelled) return;
+      final renderer = PdfReportRenderer(options: resolvedOptions);
       final raw = await renderer.render(
         widget.config.reportDefinition,
         previewDataset,
@@ -188,8 +198,9 @@ class _UnifiedReportPreviewScreenState
 
     setState(() => _isExporting = true);
     try {
+      final resolvedOptions = await PdfFontResolver.resolve(_options);
       final raw = await PdfReportRenderer(
-        options: _options,
+        options: resolvedOptions,
       ).render(widget.config.reportDefinition, dataset);
       return Uint8List.fromList(raw);
     } finally {
@@ -262,8 +273,11 @@ class _UnifiedReportPreviewScreenState
         widget.config.reportDefinition,
         dataset,
       );
+      final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
       final adapter = ThermalReportAdapter(
-        paperWidth: widget.config.thermalPaperWidth,
+        paperWidth:
+            resolvedSettings?.thermalPaperWidth ??
+            widget.config.thermalPaperWidth,
       );
       final bytes = adapter.renderReport(evaluated);
       if (widget.config.onThermalPrintBytes != null) {
@@ -304,27 +318,41 @@ class _UnifiedReportPreviewScreenState
         if (!_isPreviewTruncated && _pdfBytes != null) {
           exportBytes = _pdfBytes!;
         } else {
+          final resolvedOptions = await PdfFontResolver.resolve(_options);
           exportBytes = Uint8List.fromList(
             await PdfReportRenderer(
-              options: _options,
+              options: resolvedOptions,
             ).render(widget.config.reportDefinition, dataset),
           );
         }
       } else {
+        final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
+        final isRtl = widget.config.reportDefinition.isRtl;
         final raw = kIsWeb
-            ? await DocumentFormatRegistry.standard()
+            ? await (resolvedSettings != null
+                      ? DocumentFormatRegistry.withSettings(
+                          resolvedSettings,
+                          isRtl: isRtl,
+                        )
+                      : DocumentFormatRegistry.standard())
                   .getExportAdapter(format)
                   .export(
                     dataset,
                     const ExportDefinition(protectFormulas: true),
                   )
             : await Isolate.run(
-                () => DocumentFormatRegistry.standard()
-                    .getExportAdapter(format)
-                    .export(
-                      dataset,
-                      const ExportDefinition(protectFormulas: true),
-                    ),
+                () =>
+                    (resolvedSettings != null
+                            ? DocumentFormatRegistry.withSettings(
+                                resolvedSettings,
+                                isRtl: isRtl,
+                              )
+                            : DocumentFormatRegistry.standard())
+                        .getExportAdapter(format)
+                        .export(
+                          dataset,
+                          const ExportDefinition(protectFormulas: true),
+                        ),
               );
         exportBytes = Uint8List.fromList(raw);
       }

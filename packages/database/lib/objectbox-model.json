@@ -537,10 +537,68 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "12:2239342770519129568",
+      "lastPropertyId": "9:1979538128572032829",
+      "name": "PackageSettingsEntity",
+      "properties": [
+        {
+          "id": "1:1442983941496885786",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7646845124618011271",
+          "name": "uuid",
+          "indexId": "16:7688620998517906185",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:371591912712052813",
+          "name": "packageId",
+          "indexId": "17:7531379941703494675",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "4:4782276676852584255",
+          "name": "payloadJson",
+          "type": 9
+        },
+        {
+          "id": "5:2044399696681116629",
+          "name": "createdAt",
+          "type": 12
+        },
+        {
+          "id": "6:7747414529133887043",
+          "name": "updatedAt",
+          "type": 12
+        },
+        {
+          "id": "7:7912328876259511469",
+          "name": "serverUpdatedAt",
+          "type": 12
+        },
+        {
+          "id": "8:3773545632674540506",
+          "name": "rev",
+          "type": 6
+        },
+        {
+          "id": "9:1979538128572032829",
+          "name": "syncStateCode",
+          "type": 6
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "11:323160705847644085",
-  "lastIndexId": "15:5700654150830858596",
+  "lastEntityId": "12:2239342770519129568",
+  "lastIndexId": "17:7531379941703494675",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

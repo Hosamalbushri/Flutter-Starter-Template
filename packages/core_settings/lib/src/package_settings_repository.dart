@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 import 'package:storage/storage.dart';
 
 /// Supported input field types for dynamic package settings rendering.
-enum SettingsFieldType { text, number, toggle, select }
+enum SettingsFieldType { text, multiline, number, toggle, select, image, font }
 
 /// Declarative definition of a single configurable setting field owned by a
 /// workspace package.
@@ -16,7 +16,9 @@ class SettingsFieldDefinition {
   const SettingsFieldDefinition({
     required this.key,
     required this.label,
+    this.localizedLabels = const <String, String>{},
     this.hint,
+    this.localizedHints = const <String, String>{},
     this.type = SettingsFieldType.text,
     this.defaultValue,
     this.options = const <String>[],
@@ -25,11 +27,17 @@ class SettingsFieldDefinition {
   /// JSON key under which this field is stored.
   final String key;
 
-  /// Human-readable field label.
+  /// Default (fallback) field label.
   final String label;
+
+  /// Optional per-locale labels (e.g. `{'ar': '...', 'en': '...'}`).
+  final Map<String, String> localizedLabels;
 
   /// Optional helper/hint text.
   final String? hint;
+
+  /// Optional per-locale hints.
+  final Map<String, String> localizedHints;
 
   /// Visual input type.
   final SettingsFieldType type;
@@ -39,6 +47,14 @@ class SettingsFieldDefinition {
 
   /// Allowed values when [type] is [SettingsFieldType.select].
   final List<String> options;
+
+  /// Resolves the localized label for [languageCode], falling back to [label].
+  String resolveLabel(String languageCode) =>
+      localizedLabels[languageCode] ?? label;
+
+  /// Resolves the localized hint for [languageCode], falling back to [hint].
+  String? resolveHint(String languageCode) =>
+      localizedHints[languageCode] ?? hint;
 }
 
 /// Declarative settings section contributed by an owning package so
@@ -49,21 +65,37 @@ class PackageSettingsSection {
   const PackageSettingsSection({
     required this.packageId,
     required this.title,
+    this.localizedTitles = const <String, String>{},
     this.subtitle,
+    this.localizedSubtitles = const <String, String>{},
     this.fields = const <SettingsFieldDefinition>[],
   });
 
   /// Unique identifier of the owning package (e.g. `document_engine`).
   final String packageId;
 
-  /// Section display title.
+  /// Default (fallback) section display title.
   final String title;
+
+  /// Optional per-locale titles (e.g. `{'ar': '...', 'en': '...'}`).
+  final Map<String, String> localizedTitles;
 
   /// Optional section subtitle.
   final String? subtitle;
 
+  /// Optional per-locale subtitles.
+  final Map<String, String> localizedSubtitles;
+
   /// Ordered list of fields rendered for this package.
   final List<SettingsFieldDefinition> fields;
+
+  /// Resolves the localized title for [languageCode], falling back to [title].
+  String resolveTitle(String languageCode) =>
+      localizedTitles[languageCode] ?? title;
+
+  /// Resolves the localized subtitle for [languageCode].
+  String? resolveSubtitle(String languageCode) =>
+      localizedSubtitles[languageCode] ?? subtitle;
 
   /// Builds a default JSON map from [fields].
   Map<String, Object?> buildDefaults() {
@@ -99,8 +131,24 @@ class PackageSettingsDescriptor<T> {
   final Map<String, Object?> Function(T value) toJson;
 }
 
+/// Optional database + sync bridge allowing [PackageSettingsRepository] to
+/// persist and synchronize settings in ObjectBox when an account scope is open.
+abstract interface class PackageSettingsLocalSyncBridge {
+  /// Reads the persisted JSON string for [packageId], or `null` if absent.
+  String? readPayloadJson(String packageId);
+
+  /// Persists [payloadJson] for [packageId] and queues sync.
+  Future<void> writePayloadJson(String packageId, String payloadJson);
+
+  /// Deletes persisted settings for [packageId] and queues sync if needed.
+  Future<void> deletePayload(String packageId);
+}
+
 /// Persists and resolves package-specific settings across workspace packages.
 abstract interface class PackageSettingsRepository {
+  /// Attaches or detaches the ObjectBox/sync bridge for the active account.
+  void setSyncBridge(PackageSettingsLocalSyncBridge? bridge);
+
   /// Registers a [PackageSettingsDescriptor] so its `packageId` and defaults
   /// can be discovered at runtime.
   void register<T>(PackageSettingsDescriptor<T> descriptor);
@@ -150,10 +198,16 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
   static const String _keyPrefix = 'core_settings.pkg.';
 
   final SharedPreferences _prefs;
+  PackageSettingsLocalSyncBridge? _syncBridge;
   final Map<String, PackageSettingsDescriptor<Object?>> _descriptors =
       <String, PackageSettingsDescriptor<Object?>>{};
   final Map<String, PackageSettingsSection> _sections =
       <String, PackageSettingsSection>{};
+
+  @override
+  void setSyncBridge(PackageSettingsLocalSyncBridge? bridge) {
+    _syncBridge = bridge;
+  }
 
   @override
   void register<T>(PackageSettingsDescriptor<T> descriptor) {
@@ -225,7 +279,9 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
     }
     try {
       final json = descriptor.toJson(value);
-      await _prefs.setString(_storageKey(normalizedId), jsonEncode(json));
+      final encoded = jsonEncode(json);
+      await _prefs.setString(_storageKey(normalizedId), encoded);
+      await _syncBridge?.writePayloadJson(normalizedId, encoded);
       return Ok<T>(value);
     } on Object catch (error) {
       return Err<T>(
@@ -245,6 +301,7 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
       );
     }
     await _prefs.remove(_storageKey(normalizedId));
+    await _syncBridge?.deletePayload(normalizedId);
     return Ok<T>(descriptor.defaultValue);
   }
 
@@ -257,7 +314,9 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
       );
     }
     try {
-      final raw = _prefs.getString(_storageKey(normalizedId));
+      final raw =
+          _syncBridge?.readPayloadJson(normalizedId) ??
+          _prefs.getString(_storageKey(normalizedId));
       if (raw == null || raw.isEmpty) {
         final defaults =
             _sections[normalizedId]?.buildDefaults() ??
@@ -298,7 +357,9 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
       );
     }
     try {
-      await _prefs.setString(_storageKey(normalizedId), jsonEncode(json));
+      final encoded = jsonEncode(json);
+      await _prefs.setString(_storageKey(normalizedId), encoded);
+      await _syncBridge?.writePayloadJson(normalizedId, encoded);
       return Ok<Map<String, Object?>>(Map<String, Object?>.unmodifiable(json));
     } on Object catch (error) {
       return Err<Map<String, Object?>>(
@@ -318,6 +379,7 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
       );
     }
     await _prefs.remove(_storageKey(normalizedId));
+    await _syncBridge?.deletePayload(normalizedId);
     final defaults =
         _sections[normalizedId]?.buildDefaults() ?? const <String, Object?>{};
     return Ok<Map<String, Object?>>(

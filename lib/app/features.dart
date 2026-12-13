@@ -20,6 +20,9 @@ import 'package:feature_stock_count/feature_stock_count.dart';
 // fst:feature:_router:start
 import 'package:go_router/go_router.dart';
 // fst:feature:_router:end
+// fst:package:core_settings:start
+import 'package:shared_ui/shared_ui.dart';
+// fst:package:core_settings:end
 
 // fst:feature:_infra:start
 import 'di/injection.dart';
@@ -97,7 +100,10 @@ final class _DocumentCenterModule extends FeatureModule {
   Future<void> initialize() async {
     // fst:package:core_settings:start
     if (getIt.isRegistered<PackageSettingsRepository>()) {
-      registerDocumentPrintSettings(getIt<PackageSettingsRepository>());
+      final repo = getIt<PackageSettingsRepository>();
+      registerDocumentPrintSettings(repo);
+      UnifiedPrintHelper.settingsResolver = () =>
+          readDocumentEngineSettings(repo);
     }
     // fst:package:core_settings:end
   }

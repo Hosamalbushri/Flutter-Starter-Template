@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:meta/meta.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -41,6 +43,8 @@ class PdfReportOptions {
     this.includeTimestamp = true,
     this.baseFont,
     this.boldFont,
+    this.baseFontBytes,
+    this.boldFontBytes,
     this.titleFontSize = 18.0,
     this.subtitleFontSize = 11.0,
     this.headerFontSize = 10.0,
@@ -57,9 +61,12 @@ class PdfReportOptions {
     this.stripedRowColor = const PdfColor.fromInt(0xFFF9FAFB),
     this.headerRightText,
     this.headerCenterText,
+    this.headerCenterLogoBase64,
     this.headerLeftText,
     this.footerText,
-    this.fontFamily = 'dejavu_sans',
+    this.repeatHeaderOnAllPages = true,
+    this.repeatTableHeaderOnAllPages = true,
+    this.fontFamily = 'tradi',
   });
 
   /// Standard paper dimension.
@@ -89,6 +96,15 @@ class PdfReportOptions {
   ///
   /// When omitted, the bundled offline DejaVu Sans Bold font is used.
   final pw.Font? boldFont;
+
+  /// Isolate-sendable raw TTF/OTF bytes for the regular font.
+  ///
+  /// Prefer passing bytes over [baseFont] so PDF generation can still execute
+  /// inside a background Isolate without blocking the UI thread.
+  final Uint8List? baseFontBytes;
+
+  /// Isolate-sendable raw TTF/OTF bytes for the bold font.
+  final Uint8List? boldFontBytes;
 
   /// Font size for the report title in the page header.
   final double titleFontSize;
@@ -139,11 +155,20 @@ class PdfReportOptions {
   /// Optional center column text in the page header.
   final String? headerCenterText;
 
+  /// Optional base64-encoded company logo rendered in the center header column.
+  final String? headerCenterLogoBase64;
+
   /// Optional left column text in the page header.
   final String? headerLeftText;
 
   /// Optional custom text in the page footer.
   final String? footerText;
+
+  /// Whether to repeat the full page header on pages after page 1.
+  final bool repeatHeaderOnAllPages;
+
+  /// Whether to repeat the table column header row at the top of each page.
+  final bool repeatTableHeaderOnAllPages;
 
   /// Preferred font family identifier for PDF rendering.
   final String fontFamily;
@@ -158,6 +183,8 @@ class PdfReportOptions {
     bool? includeTimestamp,
     pw.Font? baseFont,
     pw.Font? boldFont,
+    Uint8List? baseFontBytes,
+    Uint8List? boldFontBytes,
     double? titleFontSize,
     double? subtitleFontSize,
     double? headerFontSize,
@@ -174,8 +201,11 @@ class PdfReportOptions {
     PdfColor? stripedRowColor,
     String? headerRightText,
     String? headerCenterText,
+    String? headerCenterLogoBase64,
     String? headerLeftText,
     String? footerText,
+    bool? repeatHeaderOnAllPages,
+    bool? repeatTableHeaderOnAllPages,
     String? fontFamily,
   }) => PdfReportOptions(
     pageSize: pageSize ?? this.pageSize,
@@ -186,6 +216,8 @@ class PdfReportOptions {
     includeTimestamp: includeTimestamp ?? this.includeTimestamp,
     baseFont: baseFont ?? this.baseFont,
     boldFont: boldFont ?? this.boldFont,
+    baseFontBytes: baseFontBytes ?? this.baseFontBytes,
+    boldFontBytes: boldFontBytes ?? this.boldFontBytes,
     titleFontSize: titleFontSize ?? this.titleFontSize,
     subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
     headerFontSize: headerFontSize ?? this.headerFontSize,
@@ -203,8 +235,14 @@ class PdfReportOptions {
     stripedRowColor: stripedRowColor ?? this.stripedRowColor,
     headerRightText: headerRightText ?? this.headerRightText,
     headerCenterText: headerCenterText ?? this.headerCenterText,
+    headerCenterLogoBase64:
+        headerCenterLogoBase64 ?? this.headerCenterLogoBase64,
     headerLeftText: headerLeftText ?? this.headerLeftText,
     footerText: footerText ?? this.footerText,
+    repeatHeaderOnAllPages:
+        repeatHeaderOnAllPages ?? this.repeatHeaderOnAllPages,
+    repeatTableHeaderOnAllPages:
+        repeatTableHeaderOnAllPages ?? this.repeatTableHeaderOnAllPages,
     fontFamily: fontFamily ?? this.fontFamily,
   );
 
@@ -214,6 +252,7 @@ class PdfReportOptions {
     headerCenterText: settings.headerCenterText,
     headerLeftText: settings.headerLeftText,
     footerText: settings.footerText,
+    repeatTableHeaderOnAllPages: settings.repeatTableHeaderOnAllPages,
     fontFamily: settings.fontFamily,
   );
 

@@ -9,7 +9,8 @@ class PdfPrintSettings {
     this.headerCenterText,
     this.headerLeftText,
     this.footerText,
-    this.fontFamily = 'dejavu_sans',
+    this.repeatTableHeaderOnAllPages = true,
+    this.fontFamily = 'tradi',
   });
 
   /// Deserializes [PdfPrintSettings] from a JSON map.
@@ -19,7 +20,9 @@ class PdfPrintSettings {
       headerCenterText: json['headerCenterText'] as String?,
       headerLeftText: json['headerLeftText'] as String?,
       footerText: json['footerText'] as String?,
-      fontFamily: json['fontFamily'] as String? ?? 'dejavu_sans',
+      repeatTableHeaderOnAllPages:
+          json['repeatTableHeaderOnAllPages'] as bool? ?? true,
+      fontFamily: json['fontFamily'] as String? ?? 'tradi',
     );
   }
 
@@ -34,6 +37,9 @@ class PdfPrintSettings {
 
   /// Custom text rendered in the page footer.
   final String? footerText;
+
+  /// Whether to repeat the table column header row on every PDF page.
+  final bool repeatTableHeaderOnAllPages;
 
   /// Preferred font family name for printed PDF documents.
   final String fontFamily;
@@ -50,6 +56,7 @@ class PdfPrintSettings {
     String? headerCenterText,
     String? headerLeftText,
     String? footerText,
+    bool? repeatTableHeaderOnAllPages,
     String? fontFamily,
   }) {
     return PdfPrintSettings(
@@ -57,6 +64,8 @@ class PdfPrintSettings {
       headerCenterText: headerCenterText ?? this.headerCenterText,
       headerLeftText: headerLeftText ?? this.headerLeftText,
       footerText: footerText ?? this.footerText,
+      repeatTableHeaderOnAllPages:
+          repeatTableHeaderOnAllPages ?? this.repeatTableHeaderOnAllPages,
       fontFamily: fontFamily ?? this.fontFamily,
     );
   }
@@ -68,6 +77,7 @@ class PdfPrintSettings {
       'headerCenterText': headerCenterText,
       'headerLeftText': headerLeftText,
       'footerText': footerText,
+      'repeatTableHeaderOnAllPages': repeatTableHeaderOnAllPages,
       'fontFamily': fontFamily,
     };
   }
@@ -81,6 +91,7 @@ class PdfPrintSettings {
             headerCenterText == other.headerCenterText &&
             headerLeftText == other.headerLeftText &&
             footerText == other.footerText &&
+            repeatTableHeaderOnAllPages == other.repeatTableHeaderOnAllPages &&
             fontFamily == other.fontFamily;
   }
 
@@ -90,6 +101,7 @@ class PdfPrintSettings {
     headerCenterText,
     headerLeftText,
     footerText,
+    repeatTableHeaderOnAllPages,
     fontFamily,
   );
 }

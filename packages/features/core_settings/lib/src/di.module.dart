@@ -13,6 +13,8 @@ import 'package:feature_core_settings/src/data/datasources/core_settings_remote_
     as _i494;
 import 'package:feature_core_settings/src/data/local/company_local_data_source.dart'
     as _i66;
+import 'package:feature_core_settings/src/data/local/package_settings_local_data_source.dart'
+    as _i232;
 import 'package:feature_core_settings/src/data/sync/core_settings_sync_service.dart'
     as _i454;
 import 'package:feature_core_settings/src/domain/services/core_settings_sync_controller.dart'
@@ -107,9 +109,14 @@ class FeatureCoreSettingsPackageModule extends _i526.MicroPackageModule {
         gh<_i372.Dio>(),
       ),
     );
+    gh.lazySingleton<_i232.PackageSettingsLocalDataSource>(
+      () => _i232.ObjectBoxPackageSettingsDataSource(gh<_i252.Store>()),
+    );
     gh.lazySingleton<_i467.CoreSettingsSyncController>(
       () => _i454.CoreSettingsSyncService(
         gh<_i66.CompanyLocalDataSource>(),
+        gh<_i232.PackageSettingsLocalDataSource>(),
+        gh<_i818.PackageSettingsRepository>(),
         gh<_i635.CoreSettingsRemoteDataSource>(),
         gh<_i520.ConnectivitySource>(),
         gh<_i520.SyncCursorStore>(),
