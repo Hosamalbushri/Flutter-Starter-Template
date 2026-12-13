@@ -210,45 +210,59 @@ class PdfReportRenderer implements ReportRenderer {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           if (hasCustomColumns) ...[
-            pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                pw.Expanded(
-                  child: pw.Directionality(
-                    textDirection: pw.TextDirection.ltr,
-                    child: pw.Text(
-                      options.headerLeftText ?? '',
-                      textAlign: pw.TextAlign.left,
-                      style: headerTextStyle,
+            pw.Directionality(
+              textDirection: pw.TextDirection.ltr,
+              child: pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Expanded(
+                    flex: 3,
+                    child: pw.Align(
+                      alignment: pw.Alignment.centerLeft,
+                      child: pw.Text(
+                        options.headerLeftText ?? '',
+                        textAlign: pw.TextAlign.left,
+                        style: headerTextStyle,
+                      ),
                     ),
                   ),
-                ),
-                pw.Expanded(
-                  child: logoBytes != null
-                      ? pw.Center(
-                          child: pw.Image(
-                            pw.MemoryImage(logoBytes),
-                            height: 44,
-                            fit: pw.BoxFit.contain,
+                  pw.SizedBox(width: 8),
+                  pw.Expanded(
+                    flex: 2,
+                    child: logoBytes != null
+                        ? pw.Center(
+                            child: pw.SizedBox(
+                              height: 56,
+                              child: pw.Image(
+                                pw.MemoryImage(logoBytes),
+                                height: 56,
+                                fit: pw.BoxFit.contain,
+                              ),
+                            ),
+                          )
+                        : pw.Text(
+                            options.headerCenterText ?? '',
+                            textAlign: pw.TextAlign.center,
+                            style: headerTextStyle,
                           ),
-                        )
-                      : pw.Text(
-                          options.headerCenterText ?? '',
-                          textAlign: pw.TextAlign.center,
+                  ),
+                  pw.SizedBox(width: 8),
+                  pw.Expanded(
+                    flex: 3,
+                    child: pw.Directionality(
+                      textDirection: pw.TextDirection.rtl,
+                      child: pw.Align(
+                        alignment: pw.Alignment.centerRight,
+                        child: pw.Text(
+                          options.headerRightText ?? '',
+                          textAlign: pw.TextAlign.right,
                           style: headerTextStyle,
                         ),
-                ),
-                pw.Expanded(
-                  child: pw.Directionality(
-                    textDirection: pw.TextDirection.rtl,
-                    child: pw.Text(
-                      options.headerRightText ?? '',
-                      textAlign: pw.TextAlign.right,
-                      style: headerTextStyle,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             pw.SizedBox(height: 6),
             pw.Divider(color: PdfColors.black, thickness: 1.2, height: 1),
