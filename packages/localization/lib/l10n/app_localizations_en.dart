@@ -2470,4 +2470,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockCountSessionLockedHint => 'Session finalized (read-only)';
+
+  @override
+  String get stockCountSortBy => 'Sort by';
+
+  @override
+  String get stockCountSortNameAsc => 'Name (A–Z)';
+
+  @override
+  String get stockCountSortRecent => 'Recently updated';
+
+  @override
+  String get stockCountSortUncountedFirst => 'Uncounted first';
+
+  @override
+  String get stockCountSortVarianceDesc => 'Largest variance';
+
+  @override
+  String get stockCountSortProgressDesc => 'Highest progress';
+
+  @override
+  String get stockCountSortConflictsFirst => 'Conflicts first';
+
+  @override
+  String get stockCountResetFilters => 'Reset filters';
+
+  @override
+  String get stockCountNoMatchingResults => 'No matching results';
+
+  @override
+  String get stockCountNoMatchingHint =>
+      'Try adjusting your search or filter criteria.';
+
+  @override
+  String stockCountResultsCount(int count) {
+    return '$count results';
+  }
+
+  @override
+  String get stockCountSyncNow => 'Sync now';
+
+  @override
+  String get stockCountItemRequiredFields =>
+      'Item name and SKU or barcode are required';
+
+  @override
+  String get stockCountIncrementLabel => 'Increase quantity';
+
+  @override
+  String get stockCountDecrementLabel => 'Decrease quantity';
+
+  @override
+  String get stockCountEditCountLabel => 'Edit quantity';
+
+  @override
+  String get stockCountBackspaceLabel => 'Backspace';
+
+  @override
+  String get coreSettingsTitle => 'Core Settings';
+
+  @override
+  String get coreSettingsSubtitle =>
+      'Companies, currencies, and package settings';
+
+  @override
+  String get coreSettingsCompaniesSection => 'Companies & Currencies';
+
+  @override
+  String get coreSettingsCompaniesDesc =>
+      'Create companies, choose active company, and manage currencies';
+
+  @override
+  String get coreSettingsDocumentPrintSection => 'PDF Print Settings';
+
+  @override
+  String get coreSettingsDocumentPrintDesc =>
+      'Header columns, custom footer, and print font';
+
+  @override
+  String get coreSettingsCreateCompany => 'Create Company';
+
+  @override
+  String get coreSettingsCompanyName => 'Company Name';
+
+  @override
+  String get coreSettingsCompanyCode => 'Company Code (Optional)';
+
+  @override
+  String get coreSettingsActiveBadge => 'Active';
+
+  @override
+  String get coreSettingsSetActive => 'Set Active';
+
+  @override
+  String get coreSettingsNoCompanies => 'No companies created yet';
+
+  @override
+  String get coreSettingsAddCurrency => 'Add Currency';
+
+  @override
+  String get coreSettingsCurrencyCode => 'Currency Code (e.g. SAR)';
+
+  @override
+  String get coreSettingsCurrencyName => 'Currency Name';
+
+  @override
+  String get coreSettingsCurrencySymbol => 'Symbol';
+
+  @override
+  String get coreSettingsExchangeRate => 'Exchange Rate';
+
+  @override
+  String get coreSettingsDefaultBadge => 'Default';
+
+  @override
+  String get coreSettingsSetDefault => 'Set Default';
+
+  @override
+  String get coreSettingsHeaderRight => 'Right Header Column';
+
+  @override
+  String get coreSettingsHeaderCenter => 'Center Header Column';
+
+  @override
+  String get coreSettingsHeaderLeft => 'Left Header Column';
+
+  @override
+  String get coreSettingsFooterText => 'Footer Text';
+
+  @override
+  String get coreSettingsFontFamily => 'Print Font Family';
+
+  @override
+  String get coreSettingsSave => 'Save Settings';
+
+  @override
+  String get coreSettingsReset => 'Reset Defaults';
+
+  @override
+  String get coreSettingsSavedMessage => 'Settings saved';
 }

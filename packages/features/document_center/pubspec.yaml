@@ -15,6 +15,9 @@ dependencies:
 
   # Workspace packages.
   app_ui: ^0.1.0
+  # fst:package:core_settings:start
+  core_settings: ^0.1.0
+  # fst:package:core_settings:end
   localization: ^0.1.0
   document_engine: ^0.1.0
   shared_contracts: ^0.1.0

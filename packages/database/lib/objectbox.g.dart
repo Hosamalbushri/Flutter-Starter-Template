@@ -17,6 +17,7 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 import 'src/entities/activity_entity.dart';
 import 'src/entities/bookmark_entity.dart';
 import 'src/entities/collection_entity.dart';
+import 'src/entities/company_entity.dart';
 import 'src/entities/import_staged_row_entity.dart';
 import 'src/entities/notification_entity.dart';
 import 'src/entities/stock_count_item_entity.dart';
@@ -567,6 +568,83 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(11, 323160705847644085),
+    name: 'CompanyEntity',
+    lastPropertyId: const obx_int.IdUid(11, 1863603477955954835),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 2327944704446516240),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 3684187969318566230),
+        name: 'uuid',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(15, 5700654150830858596),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7176249676569649227),
+        name: 'name',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 8509211554134732212),
+        name: 'code',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 4548890519913918234),
+        name: 'currenciesJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 3451811924433462196),
+        name: 'isActive',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 8249507117229656128),
+        name: 'createdAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 7217202042095333138),
+        name: 'updatedAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 6963907020066598740),
+        name: 'serverUpdatedAt',
+        type: 12,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 6626879399403760407),
+        name: 'rev',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 1863603477955954835),
+        name: 'syncStateCode',
+        type: 6,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -612,8 +690,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(10, 1503589710292382881),
-    lastIndexId: const obx_int.IdUid(14, 1208712415464216002),
+    lastEntityId: const obx_int.IdUid(11, 323160705847644085),
+    lastIndexId: const obx_int.IdUid(15, 5700654150830858596),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [3075112426909969205, 2605784533233725862],
@@ -1422,6 +1500,118 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    CompanyEntity: obx_int.EntityDefinition<CompanyEntity>(
+      model: _entities[8],
+      toOneRelations: (CompanyEntity object) => [],
+      toManyRelations: (CompanyEntity object) => {},
+      getId: (CompanyEntity object) => object.id,
+      setId: (CompanyEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (CompanyEntity object, fb.Builder fbb) {
+        final uuidOffset = fbb.writeString(object.uuid);
+        final nameOffset = fbb.writeString(object.name);
+        final codeOffset = object.code == null
+            ? null
+            : fbb.writeString(object.code!);
+        final currenciesJsonOffset = fbb.writeString(object.currenciesJson);
+        fbb.startTable(12);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, uuidOffset);
+        fbb.addOffset(2, nameOffset);
+        fbb.addOffset(3, codeOffset);
+        fbb.addOffset(4, currenciesJsonOffset);
+        fbb.addBool(5, object.isActive);
+        fbb.addInt64(6, object.createdAt.microsecondsSinceEpoch * 1000);
+        fbb.addInt64(7, object.updatedAt.microsecondsSinceEpoch * 1000);
+        fbb.addInt64(
+          8,
+          object.serverUpdatedAt == null
+              ? null
+              : object.serverUpdatedAt!.microsecondsSinceEpoch * 1000,
+        );
+        fbb.addInt64(9, object.rev);
+        fbb.addInt64(10, object.syncStateCode);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final serverUpdatedAtValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          20,
+        );
+        final uuidParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final nameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final createdAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 16, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final updatedAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 18, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final codeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 10);
+        final currenciesJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final isActiveParam = const fb.BoolReader().vTableGet(
+          buffer,
+          rootOffset,
+          14,
+          false,
+        );
+        final serverUpdatedAtParam = serverUpdatedAtValue == null
+            ? null
+            : DateTime.fromMicrosecondsSinceEpoch(
+                (serverUpdatedAtValue / 1000).round(),
+                isUtc: true,
+              );
+        final syncStateCodeParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          24,
+          0,
+        );
+        final revParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final object = CompanyEntity(
+          uuid: uuidParam,
+          name: nameParam,
+          createdAt: createdAtParam,
+          updatedAt: updatedAtParam,
+          id: idParam,
+          code: codeParam,
+          currenciesJson: currenciesJsonParam,
+          isActive: isActiveParam,
+          serverUpdatedAt: serverUpdatedAtParam,
+          syncStateCode: syncStateCodeParam,
+          rev: revParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -1829,4 +2019,62 @@ class StockCountSessionEntity_ {
       obx.QueryIntegerProperty<StockCountSessionEntity>(
         _entities[7].properties[10],
       );
+}
+
+/// [CompanyEntity] entity fields to define ObjectBox queries.
+class CompanyEntity_ {
+  /// See [CompanyEntity.id].
+  static final id = obx.QueryIntegerProperty<CompanyEntity>(
+    _entities[8].properties[0],
+  );
+
+  /// See [CompanyEntity.uuid].
+  static final uuid = obx.QueryStringProperty<CompanyEntity>(
+    _entities[8].properties[1],
+  );
+
+  /// See [CompanyEntity.name].
+  static final name = obx.QueryStringProperty<CompanyEntity>(
+    _entities[8].properties[2],
+  );
+
+  /// See [CompanyEntity.code].
+  static final code = obx.QueryStringProperty<CompanyEntity>(
+    _entities[8].properties[3],
+  );
+
+  /// See [CompanyEntity.currenciesJson].
+  static final currenciesJson = obx.QueryStringProperty<CompanyEntity>(
+    _entities[8].properties[4],
+  );
+
+  /// See [CompanyEntity.isActive].
+  static final isActive = obx.QueryBooleanProperty<CompanyEntity>(
+    _entities[8].properties[5],
+  );
+
+  /// See [CompanyEntity.createdAt].
+  static final createdAt = obx.QueryDateNanoProperty<CompanyEntity>(
+    _entities[8].properties[6],
+  );
+
+  /// See [CompanyEntity.updatedAt].
+  static final updatedAt = obx.QueryDateNanoProperty<CompanyEntity>(
+    _entities[8].properties[7],
+  );
+
+  /// See [CompanyEntity.serverUpdatedAt].
+  static final serverUpdatedAt = obx.QueryDateNanoProperty<CompanyEntity>(
+    _entities[8].properties[8],
+  );
+
+  /// See [CompanyEntity.rev].
+  static final rev = obx.QueryIntegerProperty<CompanyEntity>(
+    _entities[8].properties[9],
+  );
+
+  /// See [CompanyEntity.syncStateCode].
+  static final syncStateCode = obx.QueryIntegerProperty<CompanyEntity>(
+    _entities[8].properties[10],
+  );
 }

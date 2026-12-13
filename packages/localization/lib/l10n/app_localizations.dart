@@ -4537,6 +4537,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session finalized (read-only)'**
   String get stockCountSessionLockedHint;
+
+  /// No description provided for @stockCountSortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get stockCountSortBy;
+
+  /// No description provided for @stockCountSortNameAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A–Z)'**
+  String get stockCountSortNameAsc;
+
+  /// No description provided for @stockCountSortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently updated'**
+  String get stockCountSortRecent;
+
+  /// No description provided for @stockCountSortUncountedFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncounted first'**
+  String get stockCountSortUncountedFirst;
+
+  /// No description provided for @stockCountSortVarianceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest variance'**
+  String get stockCountSortVarianceDesc;
+
+  /// No description provided for @stockCountSortProgressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest progress'**
+  String get stockCountSortProgressDesc;
+
+  /// No description provided for @stockCountSortConflictsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts first'**
+  String get stockCountSortConflictsFirst;
+
+  /// No description provided for @stockCountResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get stockCountResetFilters;
+
+  /// No description provided for @stockCountNoMatchingResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching results'**
+  String get stockCountNoMatchingResults;
+
+  /// No description provided for @stockCountNoMatchingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try adjusting your search or filter criteria.'**
+  String get stockCountNoMatchingHint;
+
+  /// No description provided for @stockCountResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results'**
+  String stockCountResultsCount(int count);
+
+  /// No description provided for @stockCountSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get stockCountSyncNow;
+
+  /// No description provided for @stockCountItemRequiredFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name and SKU or barcode are required'**
+  String get stockCountItemRequiredFields;
+
+  /// No description provided for @stockCountIncrementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase quantity'**
+  String get stockCountIncrementLabel;
+
+  /// No description provided for @stockCountDecrementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease quantity'**
+  String get stockCountDecrementLabel;
+
+  /// No description provided for @stockCountEditCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit quantity'**
+  String get stockCountEditCountLabel;
+
+  /// No description provided for @stockCountBackspaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Backspace'**
+  String get stockCountBackspaceLabel;
+
+  /// No description provided for @coreSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Core Settings'**
+  String get coreSettingsTitle;
+
+  /// No description provided for @coreSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Companies, currencies, and package settings'**
+  String get coreSettingsSubtitle;
+
+  /// No description provided for @coreSettingsCompaniesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Companies & Currencies'**
+  String get coreSettingsCompaniesSection;
+
+  /// No description provided for @coreSettingsCompaniesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create companies, choose active company, and manage currencies'**
+  String get coreSettingsCompaniesDesc;
+
+  /// No description provided for @coreSettingsDocumentPrintSection.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF Print Settings'**
+  String get coreSettingsDocumentPrintSection;
+
+  /// No description provided for @coreSettingsDocumentPrintDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Header columns, custom footer, and print font'**
+  String get coreSettingsDocumentPrintDesc;
+
+  /// No description provided for @coreSettingsCreateCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Company'**
+  String get coreSettingsCreateCompany;
+
+  /// No description provided for @coreSettingsCompanyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Company Name'**
+  String get coreSettingsCompanyName;
+
+  /// No description provided for @coreSettingsCompanyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Company Code (Optional)'**
+  String get coreSettingsCompanyCode;
+
+  /// No description provided for @coreSettingsActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get coreSettingsActiveBadge;
+
+  /// No description provided for @coreSettingsSetActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Active'**
+  String get coreSettingsSetActive;
+
+  /// No description provided for @coreSettingsNoCompanies.
+  ///
+  /// In en, this message translates to:
+  /// **'No companies created yet'**
+  String get coreSettingsNoCompanies;
+
+  /// No description provided for @coreSettingsAddCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Currency'**
+  String get coreSettingsAddCurrency;
+
+  /// No description provided for @coreSettingsCurrencyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency Code (e.g. SAR)'**
+  String get coreSettingsCurrencyCode;
+
+  /// No description provided for @coreSettingsCurrencyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency Name'**
+  String get coreSettingsCurrencyName;
+
+  /// No description provided for @coreSettingsCurrencySymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get coreSettingsCurrencySymbol;
+
+  /// No description provided for @coreSettingsExchangeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange Rate'**
+  String get coreSettingsExchangeRate;
+
+  /// No description provided for @coreSettingsDefaultBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get coreSettingsDefaultBadge;
+
+  /// No description provided for @coreSettingsSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Default'**
+  String get coreSettingsSetDefault;
+
+  /// No description provided for @coreSettingsHeaderRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right Header Column'**
+  String get coreSettingsHeaderRight;
+
+  /// No description provided for @coreSettingsHeaderCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center Header Column'**
+  String get coreSettingsHeaderCenter;
+
+  /// No description provided for @coreSettingsHeaderLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Header Column'**
+  String get coreSettingsHeaderLeft;
+
+  /// No description provided for @coreSettingsFooterText.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer Text'**
+  String get coreSettingsFooterText;
+
+  /// No description provided for @coreSettingsFontFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Print Font Family'**
+  String get coreSettingsFontFamily;
+
+  /// No description provided for @coreSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Settings'**
+  String get coreSettingsSave;
+
+  /// No description provided for @coreSettingsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Defaults'**
+  String get coreSettingsReset;
+
+  /// No description provided for @coreSettingsSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get coreSettingsSavedMessage;
 }
 
 class _AppLocalizationsDelegate

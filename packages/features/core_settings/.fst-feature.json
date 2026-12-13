@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "core_settings",
+  "package": "feature_core_settings",
+  "source": "presentation",
+  "routePath": "/core-settings",
+  "routeNames": [
+    "feature-core-settings",
+    "feature-core-settings-details"
+  ],
+  "generatedFiles": {
+    "pubspec.yaml": "-1241428bdc0f1d89",
+    "lib/feature_core_settings.dart": "-3290aacaa54203e0",
+    "lib/src/di.dart": "72a83c623b78f0c7",
+    "lib/src/locator.dart": "-5a6202708a765514",
+    "lib/src/presentation/bloc/core_settings_cubit.dart": "-177ecadd98bc13d0",
+    "lib/src/presentation/bloc/core_settings_state.dart": "0d8aac2b99a94021",
+    "lib/src/presentation/screens/core_settings_screen.dart": "-7d246ebe663d44ef",
+    "lib/src/presentation/screens/core_settings_details_screen.dart": "46bdeaea673cbcb4",
+    "lib/src/presentation/core_settings_routes.dart": "-6e43ad1cf8e531ea",
+    "test/presentation/core_settings_routes_test.dart": "-12160f0eeaceb8f"
+  }
+}

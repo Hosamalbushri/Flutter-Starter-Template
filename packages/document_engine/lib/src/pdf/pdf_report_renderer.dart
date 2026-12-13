@@ -174,7 +174,14 @@ class PdfReportRenderer implements ReportRenderer {
     pw.Context context,
     ReportDefinition definition,
   ) {
-    if (context.pageNumber > 1 && definition.header == null) {
+    final hasCustomColumns =
+        (options.headerLeftText?.trim().isNotEmpty ?? false) ||
+        (options.headerCenterText?.trim().isNotEmpty ?? false) ||
+        (options.headerRightText?.trim().isNotEmpty ?? false);
+
+    if (context.pageNumber > 1 &&
+        definition.header == null &&
+        !hasCustomColumns) {
       return pw.SizedBox(height: 12);
     }
 
@@ -183,6 +190,44 @@ class PdfReportRenderer implements ReportRenderer {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
+          if (hasCustomColumns) ...[
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Text(
+                    options.headerLeftText ?? '',
+                    textAlign: pw.TextAlign.left,
+                    style: pw.TextStyle(
+                      fontSize: options.footerFontSize,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ),
+                pw.Expanded(
+                  child: pw.Text(
+                    options.headerCenterText ?? '',
+                    textAlign: pw.TextAlign.center,
+                    style: pw.TextStyle(
+                      fontSize: options.footerFontSize,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ),
+                pw.Expanded(
+                  child: pw.Text(
+                    options.headerRightText ?? '',
+                    textAlign: pw.TextAlign.right,
+                    style: pw.TextStyle(
+                      fontSize: options.footerFontSize,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+          ],
           pw.Text(
             definition.title,
             style: pw.TextStyle(
@@ -244,6 +289,18 @@ class PdfReportRenderer implements ReportRenderer {
             _buildGeneratedAt(definition)
           else
             pw.SizedBox(),
+          if (options.footerText case final customFooter?
+              when customFooter.trim().isNotEmpty)
+            pw.Expanded(
+              child: pw.Text(
+                customFooter,
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: options.footerFontSize,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ),
           if (options.includePageNumbers)
             pw.Text(
               definition.isRtl

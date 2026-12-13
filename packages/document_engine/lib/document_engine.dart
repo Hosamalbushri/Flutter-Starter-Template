@@ -35,6 +35,7 @@ export 'src/model/document_row_json_codec.dart';
 export 'src/model/document_value.dart';
 export 'src/numerics/decimal_number.dart';
 export 'src/pdf/pdf_options.dart';
+export 'src/pdf/pdf_print_settings.dart';
 export 'src/pdf/pdf_report_renderer.dart';
 export 'src/print/print_adapter.dart';
 export 'src/print/thermal/esc_pos_commands.dart';

@@ -2514,4 +2514,142 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stockCountSessionLockedHint => 'الجلسة معتمدة (للقراءة فقط)';
+
+  @override
+  String get stockCountSortBy => 'ترتيب حسب';
+
+  @override
+  String get stockCountSortNameAsc => 'الاسم (أ–ي)';
+
+  @override
+  String get stockCountSortRecent => 'الأحدث تعديلاً';
+
+  @override
+  String get stockCountSortUncountedFirst => 'غير المجرود أولاً';
+
+  @override
+  String get stockCountSortVarianceDesc => 'أكبر فارق';
+
+  @override
+  String get stockCountSortProgressDesc => 'الأعلى إنجازاً';
+
+  @override
+  String get stockCountSortConflictsFirst => 'الاختلافات أولاً';
+
+  @override
+  String get stockCountResetFilters => 'إعادة ضبط الفلاتر';
+
+  @override
+  String get stockCountNoMatchingResults => 'لا توجد نتائج مطابقة';
+
+  @override
+  String get stockCountNoMatchingHint =>
+      'جرّب تعديل كلمات البحث أو معايير التصفية.';
+
+  @override
+  String stockCountResultsCount(int count) {
+    return '$count نتيجة';
+  }
+
+  @override
+  String get stockCountSyncNow => 'مزامنة الآن';
+
+  @override
+  String get stockCountItemRequiredFields =>
+      'اسم الصنف ورمز الصنف أو الباركود مطلوبان';
+
+  @override
+  String get stockCountIncrementLabel => 'زيادة الكمية';
+
+  @override
+  String get stockCountDecrementLabel => 'إنقاص الكمية';
+
+  @override
+  String get stockCountEditCountLabel => 'تعديل الكمية';
+
+  @override
+  String get stockCountBackspaceLabel => 'حذف رقم';
+
+  @override
+  String get coreSettingsTitle => 'الإعدادات الأساسية';
+
+  @override
+  String get coreSettingsSubtitle => 'الشركات والعملات وإعدادات الحزم';
+
+  @override
+  String get coreSettingsCompaniesSection => 'الشركات والعملات';
+
+  @override
+  String get coreSettingsCompaniesDesc =>
+      'إنشاء الشركات وتحديد الشركة النشطة وإدارة العملات';
+
+  @override
+  String get coreSettingsDocumentPrintSection => 'إعدادات طباعة PDF';
+
+  @override
+  String get coreSettingsDocumentPrintDesc =>
+      'أعمدة الترويسة والتذييل المخصص ونوع خط الطباعة';
+
+  @override
+  String get coreSettingsCreateCompany => 'إنشاء شركة';
+
+  @override
+  String get coreSettingsCompanyName => 'اسم الشركة';
+
+  @override
+  String get coreSettingsCompanyCode => 'رمز الشركة (اختياري)';
+
+  @override
+  String get coreSettingsActiveBadge => 'نشطة';
+
+  @override
+  String get coreSettingsSetActive => 'تعيين كنشطة';
+
+  @override
+  String get coreSettingsNoCompanies => 'لا توجد شركات مسجلة بعد';
+
+  @override
+  String get coreSettingsAddCurrency => 'إضافة عملة';
+
+  @override
+  String get coreSettingsCurrencyCode => 'رمز العملة (مثل SAR)';
+
+  @override
+  String get coreSettingsCurrencyName => 'اسم العملة';
+
+  @override
+  String get coreSettingsCurrencySymbol => 'الرمز';
+
+  @override
+  String get coreSettingsExchangeRate => 'سعر الصرف';
+
+  @override
+  String get coreSettingsDefaultBadge => 'افتراضية';
+
+  @override
+  String get coreSettingsSetDefault => 'تعيين كافتراضية';
+
+  @override
+  String get coreSettingsHeaderRight => 'العمود الأيمن للترويسة';
+
+  @override
+  String get coreSettingsHeaderCenter => 'العمود الأوسط للترويسة';
+
+  @override
+  String get coreSettingsHeaderLeft => 'العمود الأيسر للترويسة';
+
+  @override
+  String get coreSettingsFooterText => 'نص التذييل';
+
+  @override
+  String get coreSettingsFontFamily => 'نوع خط الطباعة';
+
+  @override
+  String get coreSettingsSave => 'حفظ الإعدادات';
+
+  @override
+  String get coreSettingsReset => 'استعادة الافتراضي';
+
+  @override
+  String get coreSettingsSavedMessage => 'تم حفظ الإعدادات';
 }

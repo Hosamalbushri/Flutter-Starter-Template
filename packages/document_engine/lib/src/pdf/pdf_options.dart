@@ -2,6 +2,8 @@ import 'package:meta/meta.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'pdf_print_settings.dart';
+
 /// Standard paper sizes supported for PDF reports.
 enum PdfPageSize {
   a4,
@@ -53,6 +55,11 @@ class PdfReportOptions {
     this.headerBackgroundColor = const PdfColor.fromInt(0xFFF5F5F5),
     this.subtotalBackgroundColor = const PdfColor.fromInt(0xFFFAFAFA),
     this.stripedRowColor = const PdfColor.fromInt(0xFFF9FAFB),
+    this.headerRightText,
+    this.headerCenterText,
+    this.headerLeftText,
+    this.footerText,
+    this.fontFamily = 'dejavu_sans',
   });
 
   /// Standard paper dimension.
@@ -126,6 +133,21 @@ class PdfReportOptions {
   /// Alternate row background color when [stripedRows] is enabled.
   final PdfColor stripedRowColor;
 
+  /// Optional right column text in the page header.
+  final String? headerRightText;
+
+  /// Optional center column text in the page header.
+  final String? headerCenterText;
+
+  /// Optional left column text in the page header.
+  final String? headerLeftText;
+
+  /// Optional custom text in the page footer.
+  final String? footerText;
+
+  /// Preferred font family identifier for PDF rendering.
+  final String fontFamily;
+
   /// Returns a copy with overridden fields.
   PdfReportOptions copyWith({
     PdfPageSize? pageSize,
@@ -150,6 +172,11 @@ class PdfReportOptions {
     PdfColor? headerBackgroundColor,
     PdfColor? subtotalBackgroundColor,
     PdfColor? stripedRowColor,
+    String? headerRightText,
+    String? headerCenterText,
+    String? headerLeftText,
+    String? footerText,
+    String? fontFamily,
   }) => PdfReportOptions(
     pageSize: pageSize ?? this.pageSize,
     orientation: orientation ?? this.orientation,
@@ -174,6 +201,20 @@ class PdfReportOptions {
     subtotalBackgroundColor:
         subtotalBackgroundColor ?? this.subtotalBackgroundColor,
     stripedRowColor: stripedRowColor ?? this.stripedRowColor,
+    headerRightText: headerRightText ?? this.headerRightText,
+    headerCenterText: headerCenterText ?? this.headerCenterText,
+    headerLeftText: headerLeftText ?? this.headerLeftText,
+    footerText: footerText ?? this.footerText,
+    fontFamily: fontFamily ?? this.fontFamily,
+  );
+
+  /// Applies user [PdfPrintSettings] onto this [PdfReportOptions].
+  PdfReportOptions applyPrintSettings(PdfPrintSettings settings) => copyWith(
+    headerRightText: settings.headerRightText,
+    headerCenterText: settings.headerCenterText,
+    headerLeftText: settings.headerLeftText,
+    footerText: settings.footerText,
+    fontFamily: settings.fontFamily,
   );
 
   /// Resolves the concrete [PdfPageFormat] combining size, orientation, and margins.

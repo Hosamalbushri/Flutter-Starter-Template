@@ -1,6 +1,9 @@
 import 'package:analytics/analytics.dart';
 import 'package:app_platform/app_platform.dart';
 import 'package:config/config.dart';
+// fst:package:core_settings:start
+import 'package:core_settings/core_settings.dart';
+// fst:package:core_settings:end
 import 'package:database/database.dart';
 // fst:document:engine:start
 import 'package:document_engine/document_engine.dart';
@@ -15,6 +18,9 @@ import 'package:feature_bookmarks/feature_bookmarks.dart';
 // fst:feature:collections:start
 import 'package:feature_collections/feature_collections.dart';
 // fst:feature:collections:end
+// fst:feature:core_settings:start
+import 'package:feature_core_settings/feature_core_settings.dart';
+// fst:feature:core_settings:end
 // fst:document:center:start
 import 'package:feature_document_center/feature_document_center.dart';
 // fst:document:center:end
@@ -65,6 +71,9 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     ExternalModule(AnalyticsPackageModule),
     ExternalModule(ConfigPackageModule),
     ExternalModule(StoragePackageModule),
+    // fst:package:core_settings:start
+    ExternalModule(CoreSettingsPackageModule),
+    // fst:package:core_settings:end
     // fst:network:start
     ExternalModule(NetworkPackageModule),
     // fst:network:end
@@ -95,6 +104,9 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     // fst:feature:stock_count:start
     ExternalModule(FeatureStockCountPackageModule),
     // fst:feature:stock_count:end
+    // fst:feature:core_settings:start
+    ExternalModule(FeatureCoreSettingsPackageModule),
+    // fst:feature:core_settings:end
     // fst:feature-modules — `fst add-feature` inserts new feature modules above
   ],
 )

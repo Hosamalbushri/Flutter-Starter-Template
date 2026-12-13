@@ -106,6 +106,9 @@ const Map<String, PackageCategory> _nonFeatureCategories = {
   'document_engine': PackageCategory.infrastructureService,
   // fst:document:engine:end
   'barcode_qr': PackageCategory.uiDesignSystem,
+  // fst:package:core_settings:start
+  'core_settings': PackageCategory.infrastructureService,
+  // fst:package:core_settings:end
   // fst:package-categories — `fst create-package` inserts categories above
 };
 
@@ -163,6 +166,9 @@ const _layers = <String, int>{
   'document_engine': 1,
   // fst:document:engine:end
   'barcode_qr': 2,
+  // fst:package:core_settings:start
+  'core_settings': 2,
+  // fst:package:core_settings:end
   // fst:package-layers — `fst create-package` inserts package layers above
   // fst:document:center:start
   'feature_document_center': 4,
@@ -171,6 +177,9 @@ const _layers = <String, int>{
   // fst:feature:stock_count:start
   'feature_stock_count': 4,
   // fst:feature:stock_count:end
+  // fst:feature:core_settings:start
+  'feature_core_settings': 4,
+  // fst:feature:core_settings:end
   // fst:feature-layers — `fst add-feature` inserts generated features above
 };
 

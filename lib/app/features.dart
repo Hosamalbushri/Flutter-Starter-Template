@@ -1,6 +1,12 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:barcode_qr/barcode_qr.dart';
+// fst:package:core_settings:start
+import 'package:core_settings/core_settings.dart';
+// fst:package:core_settings:end
 import 'package:feature_activation/feature_activation.dart';
+// fst:feature:core_settings:start
+import 'package:feature_core_settings/feature_core_settings.dart';
+// fst:feature:core_settings:end
 // fst:document:center:start
 import 'package:feature_document_center/feature_document_center.dart';
 // fst:document:center:end
@@ -34,6 +40,9 @@ const List<FeatureModule> enabledFeatures = [
   // fst:feature:stock_count:start
   _StockCountModule(),
   // fst:feature:stock_count:end
+  // fst:feature:core_settings:start
+  _CoreSettingsModule(),
+  // fst:feature:core_settings:end
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
@@ -83,6 +92,15 @@ final class _DocumentCenterModule extends FeatureModule {
 
   @override
   List<FeatureHubEntry> get hubEntries => [documentCenterHubEntry];
+
+  @override
+  Future<void> initialize() async {
+    // fst:package:core_settings:start
+    if (getIt.isRegistered<PackageSettingsRepository>()) {
+      registerDocumentPrintSettings(getIt<PackageSettingsRepository>());
+    }
+    // fst:package:core_settings:end
+  }
 }
 // fst:document:center:end
 
@@ -123,6 +141,27 @@ final class _StockCountModule extends FeatureModule {
   }
 }
 // fst:feature:stock_count:end
+
+// fst:feature:core_settings:start
+final class _CoreSettingsModule extends FeatureModule {
+  const _CoreSettingsModule();
+
+  @override
+  String get id => 'core_settings';
+
+  @override
+  Iterable<RouteBase> get routes => coreSettingsRoutes;
+
+  @override
+  List<FeatureHubEntry> get hubEntries => [coreSettingsHubEntry];
+
+  @override
+  FeatureSyncController get syncController {
+    final ctrl = getIt<CoreSettingsSyncController>();
+    return _FeatureSync(onStart: ctrl.start, onStop: ctrl.stop);
+  }
+}
+// fst:feature:core_settings:end
 
 // fst:feature-module-classes — `fst add-feature` inserts new module classes above
 

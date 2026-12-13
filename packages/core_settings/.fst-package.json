@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "generator": "fst",
+  "name": "core_settings",
+  "type": "infrastructure",
+  "dependencies": [
+    "architecture",
+    "config"
+  ],
+  "ownedFiles": [
+    "lib/core_settings.dart",
+    "lib/src/core_settings.dart",
+    "pubspec.yaml",
+    "test/core_settings_test.dart"
+  ]
+}

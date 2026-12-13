@@ -471,10 +471,76 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "11:323160705847644085",
+      "lastPropertyId": "11:1863603477955954835",
+      "name": "CompanyEntity",
+      "properties": [
+        {
+          "id": "1:2327944704446516240",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:3684187969318566230",
+          "name": "uuid",
+          "indexId": "15:5700654150830858596",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:7176249676569649227",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "4:8509211554134732212",
+          "name": "code",
+          "type": 9
+        },
+        {
+          "id": "5:4548890519913918234",
+          "name": "currenciesJson",
+          "type": 9
+        },
+        {
+          "id": "6:3451811924433462196",
+          "name": "isActive",
+          "type": 1
+        },
+        {
+          "id": "7:8249507117229656128",
+          "name": "createdAt",
+          "type": 12
+        },
+        {
+          "id": "8:7217202042095333138",
+          "name": "updatedAt",
+          "type": 12
+        },
+        {
+          "id": "9:6963907020066598740",
+          "name": "serverUpdatedAt",
+          "type": 12
+        },
+        {
+          "id": "10:6626879399403760407",
+          "name": "rev",
+          "type": 6
+        },
+        {
+          "id": "11:1863603477955954835",
+          "name": "syncStateCode",
+          "type": 6
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "10:1503589710292382881",
-  "lastIndexId": "14:1208712415464216002",
+  "lastEntityId": "11:323160705847644085",
+  "lastIndexId": "15:5700654150830858596",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,
