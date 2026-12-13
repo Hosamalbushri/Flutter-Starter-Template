@@ -46,7 +46,7 @@ class _CollectionsListBody extends StatelessWidget {
           previous.failure != current.failure,
       builder: (context, state) {
         if (state.isLoading && state.items.isEmpty) {
-          return const Center(child: AppLoading());
+          return const AppSkeletonList(hasLeading: false);
         }
         if (state.failure != null && state.items.isEmpty) {
           return AppErrorView(

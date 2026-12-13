@@ -21,6 +21,7 @@ class ListSessionItemsPageParams {
     required this.sessionId,
     this.query = '',
     this.filter = StockItemsFilter.all,
+    this.sort = StockItemsSort.nameAsc,
     this.offset = 0,
     this.limit = 30,
   });
@@ -28,6 +29,7 @@ class ListSessionItemsPageParams {
   final String sessionId;
   final String query;
   final StockItemsFilter filter;
+  final StockItemsSort sort;
   final int offset;
   final int limit;
 }
@@ -46,6 +48,7 @@ class ListSessionItemsPageUseCase
           sessionId: param.sessionId,
           query: param.query,
           filter: param.filter,
+          sort: param.sort,
           offset: param.offset,
           limit: param.limit,
         ),

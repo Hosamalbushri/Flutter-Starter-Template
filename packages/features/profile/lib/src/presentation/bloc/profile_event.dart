@@ -5,7 +5,9 @@ sealed class ProfileEvent {
 }
 
 final class ProfileLoaded extends ProfileEvent {
-  const ProfileLoaded();
+  const ProfileLoaded({this.force = false});
+
+  final bool force;
 }
 
 final class ProfileUserIdCopied extends ProfileEvent {

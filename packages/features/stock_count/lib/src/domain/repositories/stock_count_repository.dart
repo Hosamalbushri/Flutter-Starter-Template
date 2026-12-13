@@ -20,6 +20,7 @@ abstract interface class StockCountRepository {
     required String sessionId,
     String query = '',
     StockItemsFilter filter = StockItemsFilter.all,
+    StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
   });

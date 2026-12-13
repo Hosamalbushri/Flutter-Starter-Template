@@ -26,8 +26,13 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     this._syncController,
   ) : super(const StockSessionsState.initial()) {
     on<StockSessionsLoadRequested>(_onLoad, transformer: restartable());
-    on<StockSessionsSearchChanged>(_onSearchChanged);
+    on<StockSessionsSearchChanged>(
+      _onSearchChanged,
+      transformer: restartable(),
+    );
     on<StockSessionsFilterChanged>(_onFilterChanged);
+    on<StockSessionsSortChanged>(_onSortChanged);
+    on<StockSessionsResetFilters>(_onResetFilters);
     on<StockSessionCreated>(_onCreate, transformer: sequential());
     on<StockSessionDeleted>(_onDelete, transformer: sequential());
     on<StockSessionDeleteUndone>(_onDeleteUndone, transformer: sequential());
@@ -58,9 +63,113 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
 
   StreamSubscription<SyncStatus>? _syncSub;
   int _effectSeq = 0;
+  int _searchEpoch = 0;
+  bool _isManualSyncInProgress = false;
   ({StockCountSession session, int index, Timer timer})? _pendingDelete;
 
   int _nextEffectId() => ++_effectSeq;
+
+  ({int active, int completed}) _computeCounts(
+    List<StockCountSession> sessions,
+  ) {
+    var active = 0;
+    var completed = 0;
+    for (final s in sessions) {
+      if (s.isCompleted) {
+        completed++;
+      } else {
+        active++;
+      }
+    }
+    return (active: active, completed: completed);
+  }
+
+  StockSessionsLoaded _buildLoaded({
+    required List<StockCountSession> sessions,
+    String searchQuery = '',
+    StockSessionsFilter filter = StockSessionsFilter.all,
+    StockSessionsSort sort = StockSessionsSort.recentFirst,
+    Set<String> selectedSessionIds = const <String>{},
+    SyncStatus syncStatus = SyncStatus.idle,
+    StockSessionsEffect? effect,
+  }) {
+    final counts = _computeCounts(sessions);
+    return StockSessionsLoaded(
+      sessions: sessions,
+      searchQuery: searchQuery,
+      filter: filter,
+      sort: sort,
+      selectedSessionIds: selectedSessionIds,
+      syncStatus: syncStatus,
+      cachedVisibleSessions: computeVisibleStockSessions(
+        sessions: sessions,
+        searchQuery: searchQuery,
+        filter: filter,
+        sort: sort,
+      ),
+      cachedActiveCount: counts.active,
+      cachedCompletedCount: counts.completed,
+      effect: effect,
+    );
+  }
+
+  StockSessionsLoaded _updateLoaded(
+    StockSessionsLoaded current, {
+    List<StockCountSession>? sessions,
+    String? searchQuery,
+    StockSessionsFilter? filter,
+    StockSessionsSort? sort,
+    Set<String>? selectedSessionIds,
+    SyncStatus? syncStatus,
+    StockSessionsEffect? effect,
+  }) {
+    final nextSessions = sessions ?? current.sessions;
+    final nextQuery = searchQuery ?? current.searchQuery;
+    final nextFilter = filter ?? current.filter;
+    final nextSort = sort ?? current.sort;
+    final sessionsChanged = sessions != null;
+    final queryInputsChanged =
+        sessionsChanged ||
+        searchQuery != null ||
+        filter != null ||
+        sort != null;
+
+    final int nextActive;
+    final int nextCompleted;
+    if (sessionsChanged ||
+        current.cachedActiveCount == null ||
+        current.cachedCompletedCount == null) {
+      final counts = _computeCounts(nextSessions);
+      nextActive = counts.active;
+      nextCompleted = counts.completed;
+    } else {
+      nextActive = current.cachedActiveCount!;
+      nextCompleted = current.cachedCompletedCount!;
+    }
+
+    final nextVisible =
+        queryInputsChanged || current.cachedVisibleSessions == null
+        ? computeVisibleStockSessions(
+            sessions: nextSessions,
+            searchQuery: nextQuery,
+            filter: nextFilter,
+            sort: nextSort,
+          )
+        : current.cachedVisibleSessions!;
+
+    return current.copyWith(
+      sessions: nextSessions,
+      searchQuery: nextQuery,
+      filter: nextFilter,
+      sort: nextSort,
+      selectedSessionIds: selectedSessionIds ?? current.selectedSessionIds,
+      syncStatus: syncStatus ?? current.syncStatus,
+      cachedVisibleSessions: nextVisible,
+      cachedActiveCount: nextActive,
+      cachedCompletedCount: nextCompleted,
+      effect: effect,
+    );
+  }
 
   List<StockCountSession> _filterPendingDelete(
     List<StockCountSession> sessions,
@@ -85,58 +194,74 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     StockSessionsLoadRequested event,
     Emitter<StockSessionsState> emit,
   ) async {
-    final prev = state;
-    if (prev is! StockSessionsLoaded) {
-      emit(const StockSessionsState.loading());
-    }
-    final result = await _listSessions();
-    if (emit.isDone) return;
-    switch (result) {
-      case Ok(:final value):
-        final visible = _filterPendingDelete(value);
-        if (prev is StockSessionsLoaded) {
-          emit(
-            prev.copyWith(
-              sessions: visible,
-              selectedSessionIds: _pruneSelection(
-                prev.selectedSessionIds,
-                visible,
+    try {
+      final prev = state;
+      if (prev is! StockSessionsLoaded) {
+        emit(const StockSessionsState.loading());
+      }
+      final result = await _listSessions();
+      if (emit.isDone) return;
+      switch (result) {
+        case Ok(:final value):
+          final visible = _filterPendingDelete(value);
+          if (prev is StockSessionsLoaded) {
+            emit(
+              _updateLoaded(
+                prev,
+                sessions: visible,
+                selectedSessionIds: _pruneSelection(
+                  prev.selectedSessionIds,
+                  visible,
+                ),
+                syncStatus: _syncController.statusNow,
               ),
-              syncStatus: _syncController.statusNow,
-            ),
-          );
-        } else {
-          emit(
-            StockSessionsState.loaded(
-              sessions: visible,
-              syncStatus: _syncController.statusNow,
-            ),
-          );
-        }
-      case Err(:final failure):
-        if (prev is StockSessionsLoaded) {
-          emit(
-            prev.copyWith(
-              effect: StockSessionsErrorEffect(
-                _nextEffectId(),
-                failure.message,
+            );
+          } else {
+            emit(
+              _buildLoaded(
+                sessions: visible,
+                syncStatus: _syncController.statusNow,
               ),
-            ),
-          );
-        } else {
-          emit(StockSessionsState.failure(failure.message));
-        }
+            );
+          }
+        case Err(:final failure):
+          if (prev is StockSessionsLoaded) {
+            emit(
+              _updateLoaded(
+                prev,
+                effect: StockSessionsErrorEffect(
+                  _nextEffectId(),
+                  failure.message,
+                ),
+              ),
+            );
+          } else {
+            emit(StockSessionsState.failure(failure.message));
+          }
+      }
+    } finally {
+      if (!(event.completer?.isCompleted ?? true)) {
+        event.completer?.complete();
+      }
     }
   }
 
-  void _onSearchChanged(
+  Future<void> _onSearchChanged(
     StockSessionsSearchChanged event,
     Emitter<StockSessionsState> emit,
-  ) {
+  ) async {
     final current = state;
-    if (current is StockSessionsLoaded) {
-      emit(current.copyWith(searchQuery: event.query));
+    if (current is! StockSessionsLoaded) return;
+    if (event.query == current.searchQuery) return;
+    final epoch = ++_searchEpoch;
+    if (event.query.trim().isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (emit.isDone || _searchEpoch != epoch) return;
     }
+    final latest = state;
+    if (latest is! StockSessionsLoaded) return;
+    if (event.query == latest.searchQuery) return;
+    emit(_updateLoaded(latest, searchQuery: event.query));
   }
 
   void _onFilterChanged(
@@ -144,9 +269,41 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     Emitter<StockSessionsState> emit,
   ) {
     final current = state;
-    if (current is StockSessionsLoaded) {
-      emit(current.copyWith(filter: event.filter));
+    if (current is StockSessionsLoaded && current.filter != event.filter) {
+      emit(_updateLoaded(current, filter: event.filter));
     }
+  }
+
+  void _onSortChanged(
+    StockSessionsSortChanged event,
+    Emitter<StockSessionsState> emit,
+  ) {
+    final current = state;
+    if (current is StockSessionsLoaded && current.sort != event.sort) {
+      emit(_updateLoaded(current, sort: event.sort));
+    }
+  }
+
+  void _onResetFilters(
+    StockSessionsResetFilters event,
+    Emitter<StockSessionsState> emit,
+  ) {
+    _searchEpoch++;
+    final current = state;
+    if (current is! StockSessionsLoaded) return;
+    if (current.searchQuery.isEmpty &&
+        current.filter == StockSessionsFilter.all &&
+        current.sort == StockSessionsSort.recentFirst) {
+      return;
+    }
+    emit(
+      _updateLoaded(
+        current,
+        searchQuery: '',
+        filter: StockSessionsFilter.all,
+        sort: StockSessionsSort.recentFirst,
+      ),
+    );
   }
 
   Future<void> _onCreate(
@@ -159,12 +316,14 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
         warehouseName: event.warehouseName,
       ),
     );
+    if (emit.isDone) return;
     switch (result) {
       case Ok(:final value):
         final current = state;
         if (current is StockSessionsLoaded) {
           emit(
-            current.copyWith(
+            _updateLoaded(
+              current,
               sessions: [value, ...current.sessions],
             ),
           );
@@ -175,7 +334,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
         final current = state;
         if (current is StockSessionsLoaded) {
           emit(
-            current.copyWith(
+            _updateLoaded(
+              current,
               effect: StockSessionsErrorEffect(
                 _nextEffectId(),
                 failure.message,
@@ -223,7 +383,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     _pendingDelete = (session: target, index: index, timer: timer);
 
     emit(
-      current.copyWith(
+      _updateLoaded(
+        current,
         sessions: nextSessions,
         selectedSessionIds: nextSelection,
         effect: StockSessionsUndoDeleteEffect(_nextEffectId(), target.title),
@@ -245,7 +406,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
       final nextSessions = List<StockCountSession>.of(current.sessions);
       final insertAt = math.min(pending.index, nextSessions.length);
       nextSessions.insert(insertAt, pending.session);
-      emit(current.copyWith(sessions: nextSessions));
+      emit(_updateLoaded(current, sessions: nextSessions));
     }
   }
 
@@ -259,6 +420,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     pending.timer.cancel();
 
     final result = await _deleteSession(event.sessionId);
+    if (emit.isDone) return;
     if (result case Err(:final failure)) {
       final current = state;
       if (current is StockSessionsLoaded) {
@@ -266,7 +428,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
         final insertAt = math.min(pending.index, nextSessions.length);
         nextSessions.insert(insertAt, pending.session);
         emit(
-          current.copyWith(
+          _updateLoaded(
+            current,
             sessions: nextSessions,
             effect: StockSessionsErrorEffect(_nextEffectId(), failure.message),
           ),
@@ -285,7 +448,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     if (!next.add(event.sessionId)) {
       next.remove(event.sessionId);
     }
-    emit(current.copyWith(selectedSessionIds: next));
+    emit(_updateLoaded(current, selectedSessionIds: next));
   }
 
   void _onSelectionCleared(
@@ -296,7 +459,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     if (current is! StockSessionsLoaded || current.selectedSessionIds.isEmpty) {
       return;
     }
-    emit(current.copyWith(selectedSessionIds: const {}));
+    emit(_updateLoaded(current, selectedSessionIds: const {}));
   }
 
   Future<void> _onMerged(
@@ -313,6 +476,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
         warehouseName: event.warehouseName,
       ),
     );
+    if (emit.isDone) return;
 
     final latest = state;
     if (latest is! StockSessionsLoaded) return;
@@ -320,7 +484,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     switch (result) {
       case Ok(:final value):
         emit(
-          latest.copyWith(
+          _updateLoaded(
+            latest,
             sessions: [value.mergedSession, ...latest.sessions],
             selectedSessionIds: const {},
             effect: StockSessionsMergedEffect(_nextEffectId(), value),
@@ -328,7 +493,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
         );
       case Err(:final failure):
         emit(
-          latest.copyWith(
+          _updateLoaded(
+            latest,
             effect: StockSessionsErrorEffect(_nextEffectId(), failure.message),
           ),
         );
@@ -339,20 +505,24 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     StockSessionsSyncRequested event,
     Emitter<StockSessionsState> emit,
   ) async {
+    _isManualSyncInProgress = true;
     final current = state;
     if (current is StockSessionsLoaded) {
-      emit(current.copyWith(syncStatus: SyncStatus.syncing));
+      emit(_updateLoaded(current, syncStatus: SyncStatus.syncing));
     }
     try {
       await _syncController.sync();
+      if (emit.isDone) return;
       final result = await _listSessions();
+      if (emit.isDone) return;
       switch (result) {
         case Ok(:final value):
           final visible = _filterPendingDelete(value);
           final latest = state;
           if (latest is StockSessionsLoaded) {
             emit(
-              latest.copyWith(
+              _updateLoaded(
+                latest,
                 sessions: visible,
                 selectedSessionIds: _pruneSelection(
                   latest.selectedSessionIds,
@@ -363,7 +533,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
             );
           } else {
             emit(
-              StockSessionsState.loaded(
+              _buildLoaded(
                 sessions: visible,
                 syncStatus: SyncStatus.idle,
               ),
@@ -373,7 +543,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
           final latest = state;
           if (latest is StockSessionsLoaded) {
             emit(
-              latest.copyWith(
+              _updateLoaded(
+                latest,
                 syncStatus: SyncStatus.error,
                 effect: StockSessionsErrorEffect(
                   _nextEffectId(),
@@ -384,15 +555,19 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
           }
       }
     } on Object catch (e) {
+      if (emit.isDone) return;
       final latest = state;
       if (latest is StockSessionsLoaded) {
         emit(
-          latest.copyWith(
+          _updateLoaded(
+            latest,
             syncStatus: SyncStatus.error,
             effect: StockSessionsErrorEffect(_nextEffectId(), e.toString()),
           ),
         );
       }
+    } finally {
+      _isManualSyncInProgress = false;
     }
   }
 
@@ -403,8 +578,12 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     final current = state;
     if (current is! StockSessionsLoaded) return;
     final wasSyncing = current.syncStatus == SyncStatus.syncing;
-    emit(current.copyWith(syncStatus: event.status));
-    if (wasSyncing && event.status == SyncStatus.idle) {
+    if (current.syncStatus != event.status) {
+      emit(_updateLoaded(current, syncStatus: event.status));
+    }
+    if (!_isManualSyncInProgress &&
+        wasSyncing &&
+        event.status == SyncStatus.idle) {
       add(const StockSessionsLoadRequested());
     }
   }

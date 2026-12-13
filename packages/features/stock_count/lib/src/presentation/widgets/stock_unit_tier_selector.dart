@@ -31,6 +31,7 @@ class StockUnitTierSelector extends StatelessWidget {
           if (i > 0) const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: ChoiceChip(
+              materialTapTargetSize: MaterialTapTargetSize.padded,
               label: Center(
                 child: Text(
                   tiers[i].$2,

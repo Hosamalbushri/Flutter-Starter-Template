@@ -4,6 +4,8 @@ import 'package:feature_core_settings/src/domain/usecases/company_usecases.dart'
 import 'package:feature_core_settings/src/domain/usecases/package_settings_usecases.dart';
 import 'package:feature_core_settings/src/presentation/bloc/companies_cubit.dart';
 import 'package:feature_core_settings/src/presentation/bloc/package_settings_cubit.dart';
+import 'package:feature_core_settings/src/domain/usecases/package_settings_usecases.dart';
+import 'package:feature_core_settings/src/presentation/bloc/package_settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';

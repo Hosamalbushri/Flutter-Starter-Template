@@ -50,18 +50,25 @@ class MergeStockSessionsUseCase
     }
 
     return runGuarded(() async {
+      final fetched = await Future.wait(
+        uniqueSessionIds.map((sessionId) async {
+          final (session, items) = await (
+            _repository.getSession(sessionId),
+            _repository.listItems(sessionId),
+          ).wait;
+          if (session == null) {
+            throw StateError('Stock count session $sessionId not found.');
+          }
+          return (session: session, items: items);
+        }),
+      );
+
       final grouped =
           <String, List<({String sourceLabel, StockCountItem item})>>{};
 
-      for (final sessionId in uniqueSessionIds) {
-        final session = await _repository.getSession(sessionId);
-        if (session == null) {
-          throw StateError('Stock count session $sessionId not found.');
-        }
-        final sourceLabel = session.title;
-        final items = await _repository.listItems(sessionId);
-
-        for (final item in items) {
+      for (final entry in fetched) {
+        final sourceLabel = entry.session.title;
+        for (final item in entry.items) {
           grouped.putIfAbsent(item.matchKey, () => []).add((
             sourceLabel: sourceLabel,
             item: item,
@@ -69,15 +76,23 @@ class MergeStockSessionsUseCase
         }
       }
 
-      final created = await _repository.createSession(
-        CreateStockSessionInput(
-          title: param.title.trim(),
-          warehouseName: param.warehouseName.trim(),
-        ),
-      );
-
       var overlappingCount = 0;
-      final inputs = <StockCountItemInput>[];
+      final prepared = <({
+        String sku,
+        String barcode,
+        String name,
+        String unit,
+        int subUnitFactor,
+        int analyticalUnitFactor,
+        int expectedMainQty,
+        int expectedSubQty,
+        int expectedAnalyticalQty,
+        int countedMainQty,
+        int countedSubQty,
+        int countedAnalyticalQty,
+        bool isCounted,
+        String notes,
+      })>[];
 
       for (final entries in grouped.values) {
         if (entries.length > 1) {
@@ -118,28 +133,53 @@ class MergeStockSessionsUseCase
           analyticalFactor: t.analyticalUnitFactor,
         );
 
-        inputs.add(
+        prepared.add((
+          sku: t.sku,
+          barcode: t.barcode,
+          name: t.name,
+          unit: t.unit,
+          subUnitFactor: t.subUnitFactor,
+          analyticalUnitFactor: t.analyticalUnitFactor,
+          expectedMainQty: expected.main,
+          expectedSubQty: expected.sub,
+          expectedAnalyticalQty: expected.analytical,
+          countedMainQty: mergedCounted.main,
+          countedSubQty: mergedCounted.sub,
+          countedAnalyticalQty: mergedCounted.analytical,
+          isCounted: isCounted,
+          notes: auditNotes.isEmpty
+              ? ''
+              : 'Merged (${auditNotes.join(' + ')})',
+        ));
+      }
+
+      final created = await _repository.createSession(
+        CreateStockSessionInput(
+          title: param.title.trim(),
+          warehouseName: param.warehouseName.trim(),
+        ),
+      );
+
+      final inputs = [
+        for (final p in prepared)
           StockCountItemInput(
             sessionId: created.id,
-            sku: t.sku,
-            barcode: t.barcode,
-            name: t.name,
-            unit: t.unit,
-            subUnitFactor: t.subUnitFactor,
-            analyticalUnitFactor: t.analyticalUnitFactor,
-            expectedMainQty: expected.main,
-            expectedSubQty: expected.sub,
-            expectedAnalyticalQty: expected.analytical,
-            countedMainQty: mergedCounted.main,
-            countedSubQty: mergedCounted.sub,
-            countedAnalyticalQty: mergedCounted.analytical,
-            isCounted: isCounted,
-            notes: auditNotes.isEmpty
-                ? ''
-                : 'Merged (${auditNotes.join(' + ')})',
+            sku: p.sku,
+            barcode: p.barcode,
+            name: p.name,
+            unit: p.unit,
+            subUnitFactor: p.subUnitFactor,
+            analyticalUnitFactor: p.analyticalUnitFactor,
+            expectedMainQty: p.expectedMainQty,
+            expectedSubQty: p.expectedSubQty,
+            expectedAnalyticalQty: p.expectedAnalyticalQty,
+            countedMainQty: p.countedMainQty,
+            countedSubQty: p.countedSubQty,
+            countedAnalyticalQty: p.countedAnalyticalQty,
+            isCounted: p.isCounted,
+            notes: p.notes,
           ),
-        );
-      }
+      ];
 
       if (inputs.isNotEmpty) {
         await _repository.importItems(sessionId: created.id, items: inputs);

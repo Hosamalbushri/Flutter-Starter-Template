@@ -27,6 +27,16 @@ final class StockCountFilterChanged extends StockCountDetailEvent {
   final StockCountFilter filter;
 }
 
+final class StockCountSortChanged extends StockCountDetailEvent {
+  const StockCountSortChanged(this.sort);
+
+  final StockItemsSort sort;
+}
+
+final class StockCountFiltersReset extends StockCountDetailEvent {
+  const StockCountFiltersReset();
+}
+
 final class StockCountActiveUnitChanged extends StockCountDetailEvent {
   const StockCountActiveUnitChanged(this.unit);
 

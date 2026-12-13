@@ -5,5 +5,7 @@ sealed class HomeEvent {
 }
 
 final class HomeLoadRequested extends HomeEvent {
-  const HomeLoadRequested();
+  const HomeLoadRequested({this.force = false});
+
+  final bool force;
 }

@@ -14,16 +14,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeLoadRequested>(_onLoadRequested, transformer: droppable());
   }
 
+  static const Duration refreshCooldown = Duration(seconds: 30);
+
   final DashboardDataReader _dashboardReader;
+  DateTime? _lastLoadedAt;
 
   Future<void> _onLoadRequested(
     HomeLoadRequested event,
     Emitter<HomeState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, failure: null));
+    final now = DateTime.now();
+    if (!event.force &&
+        _lastLoadedAt != null &&
+        now.difference(_lastLoadedAt!) < refreshCooldown) {
+      return;
+    }
+    if (state.totalItems == 0 && state.categories.isEmpty) {
+      emit(state.copyWith(isLoading: true, failure: null));
+    }
     final result = await _dashboardReader();
     switch (result) {
       case Ok(value: final stats):
+        _lastLoadedAt = DateTime.now();
         emit(
           state.copyWith(
             isLoading: false,

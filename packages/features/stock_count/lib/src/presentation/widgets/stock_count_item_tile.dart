@@ -1,5 +1,6 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_item.dart';
@@ -41,59 +42,69 @@ class StockCountItemTile extends StatelessWidget {
 
     final varianceText = _formatSignedBreakdown(varianceTotal, variance);
 
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: isHighlighted
-            ? Border.all(color: scheme.primary, width: 2)
+            ? Border.all(
+                color: scheme.primary,
+                width: AppBorderWidth.emphasized,
+              )
             : null,
       ),
       child: AppCard(
         onTap: isReadOnly ? null : onEdit,
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                width: 4,
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: statusColor,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.md + 4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
-                              const SizedBox(height: AppSpacing.xxs),
-                              Text(
-                                '${l10n.stockCountItemSku}: ${item.sku} · '
-                                '${l10n.stockCountItemBarcode}: '
-                                '${item.barcode}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              '${l10n.stockCountItemSku}: ${item.sku} · '
+                              '${l10n.stockCountItemBarcode}: '
+                              '${item.barcode}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Container(
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 148),
+                        child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
                             vertical: AppSpacing.xxs,
@@ -104,6 +115,8 @@ class StockCountItemTile extends StatelessWidget {
                           ),
                           child: Text(
                             varianceText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: statusColor,
                               fontWeight: FontWeight.w700,
@@ -113,91 +126,134 @@ class StockCountItemTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${l10n.stockCountExpectedQty}: '
-                                '${item.expectedBreakdown.formatCompact()}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${l10n.stockCountExpectedQty}: '
+                              '${item.expectedBreakdown.formatCompact()}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
-                              if (item.subUnitFactor > 1 ||
-                                  item.analyticalUnitFactor > 1)
-                                Text(
+                            ),
+                            if (item.subUnitFactor > 1 ||
+                                item.analyticalUnitFactor > 1)
+                              Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Text(
                                   '1:${item.subUnitFactor}:'
                                   '${item.analyticalUnitFactor}',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: scheme.outline,
                                   ),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
-                        if (!isReadOnly) ...[
-                          if (item.varianceKind != StockVarianceKind.matched)
-                            IconButton(
-                              onPressed: onMatchExpected,
-                              tooltip: l10n.stockCountMatchExpected,
-                              icon: const Icon(
-                                Icons.done_all_rounded,
-                                size: 18,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.full,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
+                        if (!isReadOnly)
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.end,
+                            children: [
+                              if (item.varianceKind !=
+                                  StockVarianceKind.matched)
                                 IconButton(
-                                  onPressed: item.countedTotalUnits > 0
-                                      ? onDecrement
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.remove_rounded,
-                                    size: 18,
+                                  onPressed: onMatchExpected,
+                                  tooltip: l10n.stockCountMatchExpected,
+                                  constraints: const BoxConstraints(
+                                    minWidth: kMinInteractiveDimension,
+                                    minHeight: kMinInteractiveDimension,
                                   ),
-                                  visualDensity: VisualDensity.compact,
+                                  icon: const FaIcon(
+                                    FontAwesomeIcons.checkDouble,
+                                    size: AppIconSize.sm,
+                                  ),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.xs,
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.full,
                                   ),
-                                  child: Text(
-                                    item.countedBreakdown.formatCompact(),
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      onPressed: item.countedTotalUnits > 0
+                                          ? onDecrement
+                                          : null,
+                                      tooltip: l10n.stockCountDecrementLabel,
+                                      constraints: const BoxConstraints(
+                                        minWidth: kMinInteractiveDimension,
+                                        minHeight: kMinInteractiveDimension,
+                                      ),
+                                      icon: const FaIcon(
+                                        FontAwesomeIcons.minus,
+                                        size: AppIconSize.sm,
+                                      ),
                                     ),
-                                  ),
+                                    Flexible(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.xs,
+                                        ),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 112,
+                                          ),
+                                          child: Text(
+                                            item.countedBreakdown
+                                                .formatCompact(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      onPressed: onIncrement,
+                                      tooltip: l10n.stockCountIncrementLabel,
+                                      constraints: const BoxConstraints(
+                                        minWidth: kMinInteractiveDimension,
+                                        minHeight: kMinInteractiveDimension,
+                                      ),
+                                      icon: const FaIcon(
+                                        FontAwesomeIcons.plus,
+                                        size: AppIconSize.sm,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                IconButton(
-                                  onPressed: onIncrement,
-                                  icon: const Icon(Icons.add_rounded, size: 18),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ] else
+                              ),
+                            ],
+                          )
+                        else
                           Text(
                             '${l10n.stockCountCountedQty}: '
                             '${item.countedBreakdown.formatCompact()}',
@@ -209,11 +265,11 @@ class StockCountItemTile extends StatelessWidget {
                           ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

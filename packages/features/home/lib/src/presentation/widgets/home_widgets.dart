@@ -121,7 +121,7 @@ class _HomeBodyState extends State<HomeBody> {
             key: const ValueKey('home-top-bar-refresh'),
             tooltip: context.l10n.commonRetry,
             onPressed: () => context.read<HomeBloc>().add(
-              const HomeLoadRequested(),
+              const HomeLoadRequested(force: true),
             ),
             icon: const FaIcon(
               FontAwesomeIcons.rotateLeft,
@@ -142,8 +142,9 @@ class _HomeBodyState extends State<HomeBody> {
               title: context.l10n.errorUnknown,
               message: context.l10n.homeLoadError,
               retryLabel: context.l10n.commonRetry,
-              onRetry: () =>
-                  context.read<HomeBloc>().add(const HomeLoadRequested()),
+              onRetry: () => context.read<HomeBloc>().add(
+                const HomeLoadRequested(force: true),
+              ),
             );
           }
           return LayoutBuilder(

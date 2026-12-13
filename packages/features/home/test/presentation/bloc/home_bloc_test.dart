@@ -87,6 +87,27 @@ void main() {
       await bloc.stream.firstWhere((state) => !state.isLoading);
       await bloc.close();
     });
+
+    test('skips redundant reload within cooldown unless forced', () async {
+      final reader = _reader(const Ok(DashboardStats(totalItems: 3)));
+      final bloc = HomeBloc(reader);
+
+      bloc.add(const HomeLoadRequested());
+      await bloc.stream.firstWhere((state) => state.totalItems == 3);
+      verify(reader.call).called(1);
+
+      // Non-forced reload within 30s cooldown should be ignored.
+      bloc.add(const HomeLoadRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verifyNever(reader.call);
+
+      // Forced reload bypasses cooldown.
+      bloc.add(const HomeLoadRequested(force: true));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verify(reader.call).called(1);
+
+      await bloc.close();
+    });
   });
 }
 

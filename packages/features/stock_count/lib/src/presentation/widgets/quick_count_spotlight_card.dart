@@ -1,6 +1,7 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_item.dart';
@@ -35,6 +36,7 @@ class QuickCountSpotlightCard extends StatelessWidget {
       StockVarianceKind.shortage => scheme.error,
       StockVarianceKind.uncounted => scheme.outline,
     };
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -44,20 +46,24 @@ class QuickCountSpotlightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
-                ),
-                child: Text(
-                  l10n.stockCountLastScanned,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: Text(
+                    l10n.stockCountLastScanned,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -84,117 +90,219 @@ class QuickCountSpotlightCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              Text(
-                item.sku,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xxs,
+              children: [
+                Text(
+                  item.sku,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                '${l10n.stockCountCountedQty}: ${item.countedBreakdown.formatCompact()}',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${l10n.stockCountCountedQty}: ${item.countedBreakdown.formatCompact()}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      '/ ${item.expectedBreakdown.formatCompact()}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                '/ ${item.expectedBreakdown.formatCompact()}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      onAdjust(-1);
-                    },
-                    child: const Text(
-                      '-1',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final useTwoRows =
+                  constraints.maxWidth < 310 || textScale > 1.15;
+              const compactBtnStyle = ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      onAdjust(1);
-                    },
-                    child: const Text(
-                      '+1',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+                minimumSize: WidgetStatePropertyAll(
+                  Size(0, kMinInteractiveDimension),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton.tonal(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      onAdjust(5);
-                    },
-                    child: const Text(
-                      '+5',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton.filledTonal(
-                  tooltip: l10n.stockCountMatchExpected,
+              );
+
+              final minusButton = SizedBox(
+                height: kMinInteractiveDimension,
+                child: OutlinedButton(
+                  style: compactBtnStyle,
                   onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    onMatchExpected();
+                    HapticFeedback.lightImpact();
+                    onAdjust(-1);
                   },
-                  icon: const Icon(Icons.done_all_rounded),
+                  child: const Text(
+                    '-1',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton.outlined(
-                  tooltip: l10n.stockCountCountedQty,
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.tune_rounded),
+              );
+
+              final plusOneButton = SizedBox(
+                height: kMinInteractiveDimension,
+                child: FilledButton(
+                  style: compactBtnStyle,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    onAdjust(1);
+                  },
+                  child: const Text(
+                    '+1',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              );
+
+              final plusFiveButton = SizedBox(
+                height: kMinInteractiveDimension,
+                child: FilledButton.tonal(
+                  style: compactBtnStyle,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    onAdjust(5);
+                  },
+                  child: const Text(
+                    '+5',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              );
+
+              if (useTwoRows) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: minusButton),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: plusOneButton),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: plusFiveButton),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: kMinInteractiveDimension,
+                            child: FilledButton.tonalIcon(
+                              style: compactBtnStyle,
+                              onPressed: () {
+                                HapticFeedback.mediumImpact();
+                                onMatchExpected();
+                              },
+                              icon: const FaIcon(
+                                FontAwesomeIcons.checkDouble,
+                                size: AppIconSize.sm,
+                              ),
+                              label: Text(
+                                l10n.stockCountMatchExpected,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: SizedBox(
+                            height: kMinInteractiveDimension,
+                            child: OutlinedButton.icon(
+                              style: compactBtnStyle,
+                              onPressed: onEdit,
+                              icon: const FaIcon(
+                                FontAwesomeIcons.sliders,
+                                size: AppIconSize.sm,
+                              ),
+                              label: Text(
+                                l10n.stockCountEditCountLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: minusButton),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: plusOneButton),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: plusFiveButton),
+                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox(
+                    width: kMinInteractiveDimension,
+                    height: kMinInteractiveDimension,
+                    child: IconButton.filledTonal(
+                      tooltip: l10n.stockCountMatchExpected,
+                      onPressed: () {
+                        HapticFeedback.mediumImpact();
+                        onMatchExpected();
+                      },
+                      icon: const FaIcon(
+                        FontAwesomeIcons.checkDouble,
+                        size: AppIconSize.md,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  SizedBox(
+                    width: kMinInteractiveDimension,
+                    height: kMinInteractiveDimension,
+                    child: IconButton.outlined(
+                      tooltip: l10n.stockCountEditCountLabel,
+                      onPressed: onEdit,
+                      icon: const FaIcon(
+                        FontAwesomeIcons.sliders,
+                        size: AppIconSize.md,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

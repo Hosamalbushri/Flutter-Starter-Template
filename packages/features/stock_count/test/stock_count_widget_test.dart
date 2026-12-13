@@ -1,8 +1,11 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:feature_stock_count/feature_stock_count.dart';
+import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/stock_count_detail_event.dart';
 import 'package:feature_stock_count/src/presentation/widgets/quick_count_bottom_sheet.dart';
+import 'package:feature_stock_count/src/presentation/widgets/stock_search_filter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
 void main() {
@@ -75,5 +78,66 @@ void main() {
 
     expect(poppedResult, isNotNull);
     expect(poppedResult!.main, 5);
+  });
+
+  testWidgets('StockSearchFilterBar renders filter pills and sort menu in RTL', (
+    tester,
+  ) async {
+    final ctrl = TextEditingController();
+    var selectedFilter = StockCountFilter.all;
+    var selectedSort = StockItemsSort.nameAsc;
+
+    await tester.pumpWidget(
+      wrap(
+        locale: const Locale('ar'),
+        child: StockSearchFilterBar<StockCountFilter, StockItemsSort>(
+          searchController: ctrl,
+          searchHint: 'بحث...',
+          onSearchChanged: (_) {},
+          onSearchClear: ctrl.clear,
+          filters: const [
+            StockFilterChipItem(
+              value: StockCountFilter.all,
+              label: 'الكل',
+              count: 10,
+            ),
+            StockFilterChipItem(
+              value: StockCountFilter.uncounted,
+              label: 'غير مجرود',
+              count: 4,
+            ),
+          ],
+          selectedFilter: selectedFilter,
+          onFilterChanged: (f) => selectedFilter = f,
+          sortOptions: const [
+            StockSortOption(
+              value: StockItemsSort.nameAsc,
+              label: 'الاسم',
+              icon: FontAwesomeIcons.arrowDownAZ,
+            ),
+            StockSortOption(
+              value: StockItemsSort.varianceDesc,
+              label: 'أكبر فارق',
+              icon: FontAwesomeIcons.triangleExclamation,
+            ),
+          ],
+          selectedSort: selectedSort,
+          defaultSort: StockItemsSort.nameAsc,
+          onSortChanged: (s) => selectedSort = s,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('غير مجرود'));
+    await tester.pump();
+    expect(selectedFilter, StockCountFilter.uncounted);
+
+    await tester.tap(find.byType(PopupMenuButton<StockItemsSort>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أكبر فارق'));
+    await tester.pumpAndSettle();
+    expect(selectedSort, StockItemsSort.varianceDesc);
+
+    ctrl.dispose();
   });
 }

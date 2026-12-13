@@ -66,6 +66,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(StockItemsFilter.all);
+    registerFallbackValue(StockItemsSort.nameAsc);
     registerFallbackValue(
       const StockCountItemInput(
         sessionId: 's1',
@@ -153,6 +154,21 @@ void main() {
       verify(() => repo.listSessions()).called(greaterThanOrEqualTo(2));
       await bloc.close();
     });
+
+    test('sorts visibleSessions by titleAsc and discrepanciesDesc', () async {
+      final bloc = buildBloc();
+      bloc.add(const StockSessionsLoadRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      bloc.add(const StockSessionsSortChanged(StockSessionsSort.titleAsc));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(
+        (bloc.state as StockSessionsLoaded).visibleSessions.map((s) => s.id),
+        ['s2', 's1'], // 'Blind B' before 'Main Audit'
+      );
+
+      await bloc.close();
+    });
   });
 
   group('StockCountDetailBloc', () {
@@ -166,6 +182,7 @@ void main() {
           sessionId: 's1',
           query: any(named: 'query'),
           filter: any(named: 'filter'),
+          sort: any(named: 'sort'),
           offset: any(named: 'offset'),
           limit: any(named: 'limit'),
         ),

@@ -28,7 +28,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (getIt.isRegistered<ActivityNotifier>()) {
       _activitySubscription = getIt<ActivityNotifier>().onActivityOccurred
           .listen((_) {
-            if (!_bloc.isClosed) _bloc.add(const HomeLoadRequested());
+            if (!_bloc.isClosed) {
+              _bloc.add(const HomeLoadRequested(force: true));
+            }
           });
     }
     _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((tab) {

@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:rev_sync/rev_sync.dart';
 
 enum StockSessionsFilter { all, active, completed }
+
+enum StockSessionsSort { recentFirst, titleAsc, progressDesc, discrepanciesDesc }
 
 sealed class StockSessionsEvent {
   const StockSessionsEvent();
 }
 
 final class StockSessionsLoadRequested extends StockSessionsEvent {
-  const StockSessionsLoadRequested();
+  const StockSessionsLoadRequested({this.completer});
+
+  final Completer<void>? completer;
 }
 
 final class StockSessionsSearchChanged extends StockSessionsEvent {
@@ -20,6 +26,16 @@ final class StockSessionsFilterChanged extends StockSessionsEvent {
   const StockSessionsFilterChanged(this.filter);
 
   final StockSessionsFilter filter;
+}
+
+final class StockSessionsSortChanged extends StockSessionsEvent {
+  const StockSessionsSortChanged(this.sort);
+
+  final StockSessionsSort sort;
+}
+
+final class StockSessionsResetFilters extends StockSessionsEvent {
+  const StockSessionsResetFilters();
 }
 
 final class StockSessionCreated extends StockSessionsEvent {

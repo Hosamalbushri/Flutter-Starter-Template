@@ -8,6 +8,9 @@ enum StockVarianceKind { uncounted, matched, surplus, shortage }
 /// Filter criteria for querying paginated stock count items.
 enum StockItemsFilter { all, matched, variance, uncounted }
 
+/// Sort order for querying paginated stock count items.
+enum StockItemsSort { nameAsc, updatedDesc, uncountedFirst, varianceDesc }
+
 /// Paginated slice of [StockCountItem]s returned from storage.
 @immutable
 class StockItemsPage {

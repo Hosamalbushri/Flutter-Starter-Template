@@ -35,9 +35,16 @@ class NotificationsView extends StatelessWidget {
           );
         }
 
+        if (state.isLoading && state.hasNoContent) {
+          return AppScaffold(
+            title: context.l10n.notificationsAppBarTitle,
+            padding: EdgeInsets.zero,
+            body: const AppSkeletonList(),
+          );
+        }
+
         return AppScaffold(
           title: context.l10n.notificationsAppBarTitle,
-          isLoading: state.isLoading && state.hasNoContent,
           padding: EdgeInsets.zero,
           body: const _NotificationsTabs(),
         );

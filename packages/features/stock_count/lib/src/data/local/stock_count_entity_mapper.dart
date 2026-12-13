@@ -16,8 +16,20 @@ abstract final class StockCountEntityMapper {
     for (final item in items) {
       if (item.isCounted) {
         counted++;
-        final domainItem = itemToDomain(item);
-        if (domainItem.varianceKind == StockVarianceKind.matched) {
+        final sf = item.subUnitFactor < 1 ? 1 : item.subUnitFactor;
+        final af = item.analyticalUnitFactor < 1
+            ? 1
+            : item.analyticalUnitFactor;
+        final perMain = sf * af;
+        final expectedUnits =
+            (item.expectedMainQty * perMain) +
+            (item.expectedSubQty * af) +
+            item.expectedAnalyticalQty;
+        final countedUnits =
+            (item.countedMainQty * perMain) +
+            (item.countedSubQty * af) +
+            item.countedAnalyticalQty;
+        if (expectedUnits == countedUnits) {
           matched++;
         } else {
           discrepancy++;

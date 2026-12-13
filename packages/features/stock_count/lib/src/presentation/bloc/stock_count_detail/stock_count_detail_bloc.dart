@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:architecture/architecture.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,6 +39,14 @@ class StockCountDetailBloc
     );
     on<StockCountFilterChanged>(
       _onFilterChanged,
+      transformer: restartable(),
+    );
+    on<StockCountSortChanged>(
+      _onSortChanged,
+      transformer: restartable(),
+    );
+    on<StockCountFiltersReset>(
+      _onFiltersReset,
       transformer: restartable(),
     );
     on<StockCountNextPageRequested>(
@@ -99,9 +109,31 @@ class StockCountDetailBloc
 
   String? _sessionId;
   int _mutationEpoch = 0;
+  int _queryEpoch = 0;
+  int _loadResetEpoch = 0;
   int _effectSeq = 0;
+  String _pendingQuery = '';
+  StockCountFilter _pendingFilter = StockCountFilter.all;
+  StockItemsSort _pendingSort = StockItemsSort.nameAsc;
 
   int _nextEffectId() => ++_effectSeq;
+
+  /// Searches across the entire session in local storage for barcode linking.
+  Future<List<StockCountItem>> searchItemsForLinking(String query) async {
+    final sessionId = _sessionId;
+    if (sessionId == null) return const [];
+    final res = await _listItemsPage(
+      ListSessionItemsPageParams(
+        sessionId: sessionId,
+        query: query,
+        limit: 50,
+      ),
+    );
+    return switch (res) {
+      Ok(value: final page) => page.items,
+      Err() => const [],
+    };
+  }
 
   StockItemsFilter _toDomainFilter(StockCountFilter filter) => switch (filter) {
     StockCountFilter.all => StockItemsFilter.all,
@@ -109,6 +141,18 @@ class StockCountDetailBloc
     StockCountFilter.variance => StockItemsFilter.variance,
     StockCountFilter.uncounted => StockItemsFilter.uncounted,
   };
+
+  bool _matchesFilter(StockCountItem item, StockCountFilter filter) =>
+      switch (filter) {
+        StockCountFilter.all => true,
+        StockCountFilter.matched =>
+          item.varianceKind == StockVarianceKind.matched,
+        StockCountFilter.variance =>
+          item.varianceKind == StockVarianceKind.surplus ||
+              item.varianceKind == StockVarianceKind.shortage,
+        StockCountFilter.uncounted =>
+          item.varianceKind == StockVarianceKind.uncounted,
+      };
 
   StockCountItem? _findTargetItem(StockCountDetailLoaded current, String id) {
     for (final item in current.items) {
@@ -125,15 +169,30 @@ class StockCountDetailBloc
     Emitter<StockCountDetailState> emit,
   ) async {
     _sessionId = event.sessionId;
-    if (state is! StockCountDetailLoaded) {
+    _loadResetEpoch++;
+    final queryEpoch = ++_queryEpoch;
+    final current = state;
+    if (current is StockCountDetailLoaded) {
+      _pendingQuery = current.searchQuery;
+      _pendingFilter = current.filter;
+      _pendingSort = current.sort;
+    } else {
+      _pendingQuery = '';
+      _pendingFilter = StockCountFilter.all;
+      _pendingSort = StockItemsSort.nameAsc;
       emit(const StockCountDetailState.loading());
     }
-    await _reload(emit, epoch: _mutationEpoch);
+    await _reload(
+      emit,
+      mutationEpoch: _mutationEpoch,
+      queryEpoch: queryEpoch,
+    );
   }
 
   Future<void> _reload(
     Emitter<StockCountDetailState> emit, {
-    int? epoch,
+    int? mutationEpoch,
+    int? queryEpoch,
     String? lastScannedItemId,
     StockCountItem? spotlightItem,
     StockCountUndoSnapshot? lastUndo,
@@ -147,6 +206,12 @@ class StockCountDetailBloc
     final filter = prev is StockCountDetailLoaded
         ? prev.filter
         : StockCountFilter.all;
+    final sort = prev is StockCountDetailLoaded
+        ? prev.sort
+        : StockItemsSort.nameAsc;
+    _pendingQuery = query;
+    _pendingFilter = filter;
+    _pendingSort = sort;
     final activeUnit = prev is StockCountDetailLoaded
         ? prev.activeUnit
         : StockCountUnitLevel.main;
@@ -155,18 +220,22 @@ class StockCountDetailBloc
     final prevSpotlight = spotlightItem ??
         (prev is StockCountDetailLoaded ? prev.spotlightItem : null);
 
+    final effectiveQueryEpoch = queryEpoch ?? ++_queryEpoch;
+
     final sessionRes = await _getSession(sessionId);
     final pageRes = await _listItemsPage(
       ListSessionItemsPageParams(
         sessionId: sessionId,
         query: query,
         filter: _toDomainFilter(filter),
+        sort: sort,
         offset: 0,
         limit: pageSize,
       ),
     );
     if (emit.isDone) return;
-    if (epoch != null && _mutationEpoch != epoch) return;
+    if (mutationEpoch != null && _mutationEpoch != mutationEpoch) return;
+    if (_queryEpoch != effectiveQueryEpoch) return;
 
     switch ((sessionRes, pageRes)) {
       case (Ok(value: final session?), Ok(value: final page)):
@@ -176,6 +245,7 @@ class StockCountDetailBloc
             items: page.items,
             searchQuery: query,
             filter: filter,
+            sort: sort,
             activeUnit: activeUnit,
             inlineScannerOpen: inlineScannerOpen,
             hasMore: page.hasMore,
@@ -210,10 +280,16 @@ class StockCountDetailBloc
   }) {
     final index = current.items.indexWhere((i) => i.id == updated.id);
     final nextItems = List<StockCountItem>.of(current.items);
+    var nextTotalMatching = current.totalMatching;
     final previous = oldItem ??
         (index != -1 ? current.items[index] : current.spotlightItem);
     if (index != -1) {
-      nextItems[index] = updated;
+      if (_matchesFilter(updated, current.filter)) {
+        nextItems[index] = updated;
+      } else {
+        nextItems.removeAt(index);
+        nextTotalMatching = math.max(0, nextTotalMatching - 1);
+      }
     }
 
     final nextSession = previous != null && previous.id == updated.id
@@ -223,11 +299,69 @@ class StockCountDetailBloc
     return current.copyWith(
       session: nextSession,
       items: nextItems,
+      totalMatching: nextTotalMatching,
       lastScannedItemId: lastScannedItemId ?? current.lastScannedItemId,
       spotlightItem: setSpotlight ? updated : current.spotlightItem,
       pendingItemIds: pendingItemIds ?? current.pendingItemIds,
       lastUndo: lastUndo ?? current.lastUndo,
-      effect: effect ?? current.effect,
+      effect: effect,
+    );
+  }
+
+  StockCountDetailLoaded _rollbackOptimistic(
+    StockCountDetailLoaded latest, {
+    required StockCountItem originalTarget,
+    required StockCountItem optimisticTarget,
+    required int originalIndex,
+    required StockCountFilter originalFilter,
+    required String originalQuery,
+    required StockItemsSort originalSort,
+    required StockCountDetailEffect effect,
+  }) {
+    final nextPending = Set<String>.of(latest.pendingItemIds)
+      ..remove(originalTarget.id);
+    final nextItems = List<StockCountItem>.of(latest.items);
+    var nextTotalMatching = latest.totalMatching;
+    final currentIndex = nextItems.indexWhere(
+      (i) => i.id == originalTarget.id,
+    );
+
+    if (currentIndex != -1) {
+      if (_matchesFilter(originalTarget, latest.filter)) {
+        nextItems[currentIndex] = originalTarget;
+      } else {
+        nextItems.removeAt(currentIndex);
+        nextTotalMatching = math.max(0, nextTotalMatching - 1);
+      }
+    } else if (originalIndex != -1 &&
+        latest.filter == originalFilter &&
+        latest.searchQuery == originalQuery &&
+        latest.sort == originalSort &&
+        _matchesFilter(originalTarget, latest.filter)) {
+      final insertAt = math.min(originalIndex, nextItems.length);
+      nextItems.insert(insertAt, originalTarget);
+      nextTotalMatching += 1;
+    }
+
+    final nextSession = latest.pendingItemIds.contains(originalTarget.id)
+        ? _recomputeSessionDelta(
+            latest.session,
+            optimisticTarget,
+            originalTarget,
+          )
+        : latest.session;
+
+    final nextSpotlight = latest.spotlightItem?.id == originalTarget.id
+        ? originalTarget
+        : latest.spotlightItem;
+
+    return latest.copyWith(
+      session: nextSession,
+      items: nextItems,
+      totalMatching: nextTotalMatching,
+      spotlightItem: nextSpotlight,
+      pendingItemIds: nextPending,
+      effect: effect,
     );
   }
 
@@ -267,33 +401,28 @@ class StockCountDetailBloc
     );
   }
 
-  Future<void> _onSearchChanged(
-    StockCountSearchChanged event,
+  Future<void> _executePendingQuery(
     Emitter<StockCountDetailState> emit,
   ) async {
-    final current = state;
     final sessionId = _sessionId;
-    if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (sessionId == null) return;
 
-    if (event.query.trim().isNotEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      if (emit.isDone) return;
-    }
-
-    final latest = state;
-    if (latest is! StockCountDetailLoaded) return;
-    final epoch = _mutationEpoch;
+    final query = _pendingQuery;
+    final filter = _pendingFilter;
+    final sort = _pendingSort;
+    final queryEpoch = ++_queryEpoch;
 
     final pageRes = await _listItemsPage(
       ListSessionItemsPageParams(
         sessionId: sessionId,
-        query: event.query,
-        filter: _toDomainFilter(latest.filter),
+        query: query,
+        filter: _toDomainFilter(filter),
+        sort: sort,
         offset: 0,
         limit: pageSize,
       ),
     );
-    if (emit.isDone || _mutationEpoch != epoch) return;
+    if (emit.isDone || _queryEpoch != queryEpoch) return;
 
     final postRead = state;
     if (postRead is! StockCountDetailLoaded) return;
@@ -302,11 +431,14 @@ class StockCountDetailBloc
       case Ok(value: final page):
         emit(
           postRead.copyWith(
-            searchQuery: event.query,
+            searchQuery: query,
+            filter: filter,
+            sort: sort,
             items: page.items,
             hasMore: page.hasMore,
             isLoadingMore: false,
             totalMatching: page.totalMatching,
+            effect: null,
           ),
         );
       case Err(:final failure):
@@ -321,6 +453,36 @@ class StockCountDetailBloc
     }
   }
 
+  Future<void> _onSearchChanged(
+    StockCountSearchChanged event,
+    Emitter<StockCountDetailState> emit,
+  ) async {
+    final current = state;
+    final sessionId = _sessionId;
+    if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (event.query == current.searchQuery &&
+        event.query == _pendingQuery &&
+        event.query.trim().isEmpty) {
+      return;
+    }
+
+    _pendingQuery = event.query;
+    final loadResetEpoch = _loadResetEpoch;
+    if (event.query.trim().isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (emit.isDone || _loadResetEpoch != loadResetEpoch) return;
+    }
+
+    final latest = state;
+    if (latest is! StockCountDetailLoaded) return;
+    if (_pendingQuery == latest.searchQuery &&
+        _pendingFilter == latest.filter &&
+        _pendingSort == latest.sort) {
+      return;
+    }
+    await _executePendingQuery(emit);
+  }
+
   Future<void> _onFilterChanged(
     StockCountFilterChanged event,
     Emitter<StockCountDetailState> emit,
@@ -328,43 +490,45 @@ class StockCountDetailBloc
     final current = state;
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
-    final epoch = _mutationEpoch;
-
-    final pageRes = await _listItemsPage(
-      ListSessionItemsPageParams(
-        sessionId: sessionId,
-        query: current.searchQuery,
-        filter: _toDomainFilter(event.filter),
-        offset: 0,
-        limit: pageSize,
-      ),
-    );
-    if (emit.isDone || _mutationEpoch != epoch) return;
-
-    final latest = state;
-    if (latest is! StockCountDetailLoaded) return;
-
-    switch (pageRes) {
-      case Ok(value: final page):
-        emit(
-          latest.copyWith(
-            filter: event.filter,
-            items: page.items,
-            hasMore: page.hasMore,
-            isLoadingMore: false,
-            totalMatching: page.totalMatching,
-          ),
-        );
-      case Err(:final failure):
-        emit(
-          latest.copyWith(
-            effect: StockCountDetailErrorEffect(
-              _nextEffectId(),
-              failure.message,
-            ),
-          ),
-        );
+    if (event.filter == _pendingFilter && current.filter == event.filter) {
+      return;
     }
+    _pendingFilter = event.filter;
+    await _executePendingQuery(emit);
+  }
+
+  Future<void> _onSortChanged(
+    StockCountSortChanged event,
+    Emitter<StockCountDetailState> emit,
+  ) async {
+    final current = state;
+    final sessionId = _sessionId;
+    if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (event.sort == _pendingSort && current.sort == event.sort) return;
+    _pendingSort = event.sort;
+    await _executePendingQuery(emit);
+  }
+
+  Future<void> _onFiltersReset(
+    StockCountFiltersReset event,
+    Emitter<StockCountDetailState> emit,
+  ) async {
+    final current = state;
+    final sessionId = _sessionId;
+    if (current is! StockCountDetailLoaded || sessionId == null) return;
+    _loadResetEpoch++;
+    if (current.searchQuery.isEmpty &&
+        current.filter == StockCountFilter.all &&
+        current.sort == StockItemsSort.nameAsc &&
+        _pendingQuery.isEmpty &&
+        _pendingFilter == StockCountFilter.all &&
+        _pendingSort == StockItemsSort.nameAsc) {
+      return;
+    }
+    _pendingQuery = '';
+    _pendingFilter = StockCountFilter.all;
+    _pendingSort = StockItemsSort.nameAsc;
+    await _executePendingQuery(emit);
   }
 
   Future<void> _onNextPageRequested(
@@ -380,14 +544,15 @@ class StockCountDetailBloc
       return;
     }
 
-    final epoch = _mutationEpoch;
-    emit(current.copyWith(isLoadingMore: true));
+    final queryEpoch = _queryEpoch;
+    emit(current.copyWith(isLoadingMore: true, effect: null));
 
     final pageRes = await _listItemsPage(
       ListSessionItemsPageParams(
         sessionId: sessionId,
         query: current.searchQuery,
         filter: _toDomainFilter(current.filter),
+        sort: current.sort,
         offset: current.items.length,
         limit: pageSize,
       ),
@@ -396,19 +561,26 @@ class StockCountDetailBloc
 
     final latest = state;
     if (latest is! StockCountDetailLoaded) return;
-    if (_mutationEpoch != epoch) {
-      emit(latest.copyWith(isLoadingMore: false));
+    if (_queryEpoch != queryEpoch) {
+      emit(latest.copyWith(isLoadingMore: false, effect: null));
       return;
     }
 
     switch (pageRes) {
       case Ok(value: final page):
+        final seenIds = {for (final item in latest.items) item.id};
+        final nextItems = [
+          ...latest.items,
+          for (final item in page.items)
+            if (seenIds.add(item.id)) item,
+        ];
         emit(
           latest.copyWith(
-            items: [...latest.items, ...page.items],
+            items: nextItems,
             hasMore: page.hasMore,
             isLoadingMore: false,
             totalMatching: page.totalMatching,
+            effect: null,
           ),
         );
       case Err(:final failure):
@@ -430,7 +602,7 @@ class StockCountDetailBloc
   ) {
     final current = state;
     if (current is StockCountDetailLoaded) {
-      emit(current.copyWith(activeUnit: event.unit));
+      emit(current.copyWith(activeUnit: event.unit, effect: null));
     }
   }
 
@@ -440,7 +612,12 @@ class StockCountDetailBloc
   ) {
     final current = state;
     if (current is StockCountDetailLoaded) {
-      emit(current.copyWith(inlineScannerOpen: !current.inlineScannerOpen));
+      emit(
+        current.copyWith(
+          inlineScannerOpen: !current.inlineScannerOpen,
+          effect: null,
+        ),
+      );
     }
   }
 
@@ -486,15 +663,19 @@ class StockCountDetailBloc
           } else {
             // Off-page scan: update spotlight & refresh session KPIs without resetting pagination.
             final sessionRes = await _getSession(sessionId);
+            if (emit.isDone) return;
+            final postSession = state;
+            if (postSession is! StockCountDetailLoaded) return;
             final refreshedSession = switch (sessionRes) {
               Ok(value: final s?) => s,
-              _ => latest.session,
+              _ => postSession.session,
             };
             emit(
-              latest.copyWith(
+              postSession.copyWith(
                 session: refreshedSession,
                 lastScannedItemId: item.id,
                 spotlightItem: item,
+                effect: null,
               ),
             );
           }
@@ -607,12 +788,19 @@ class StockCountDetailBloc
     }
     _mutationEpoch++;
 
-    StockCountDetailLoaded? preOptimistic;
     StockCountItem? target;
+    StockCountItem? optimisticTarget;
+    var originalIndex = -1;
+    var originalFilter = StockCountFilter.all;
+    var originalQuery = '';
+    var originalSort = StockItemsSort.nameAsc;
     if (current is StockCountDetailLoaded) {
       target = _findTargetItem(current, event.itemId);
       if (target != null) {
-        preOptimistic = current;
+        originalIndex = current.items.indexWhere((i) => i.id == target!.id);
+        originalFilter = current.filter;
+        originalQuery = current.searchQuery;
+        originalSort = current.sort;
         final normalized = StockQuantityBreakdown(
           main: event.mainQty,
           sub: event.subQty,
@@ -630,6 +818,7 @@ class StockCountDetailBloc
           isCounted: true,
           notes: event.notes ?? target.notes,
         );
+        optimisticTarget = optimistic;
         emit(
           _applyItemUpdate(
             current,
@@ -672,24 +861,33 @@ class StockCountDetailBloc
           await _reload(emit, spotlightItem: item, lastScannedItemId: item.id);
         }
       case Err(:final failure):
-        if (preOptimistic != null) {
-          emit(
-            preOptimistic.copyWith(
-              effect: StockCountDetailErrorEffect(
-                _nextEffectId(),
-                failure.message,
+        if (latest is StockCountDetailLoaded) {
+          if (target != null && optimisticTarget != null) {
+            emit(
+              _rollbackOptimistic(
+                latest,
+                originalTarget: target,
+                optimisticTarget: optimisticTarget,
+                originalIndex: originalIndex,
+                originalFilter: originalFilter,
+                originalQuery: originalQuery,
+                originalSort: originalSort,
+                effect: StockCountDetailErrorEffect(
+                  _nextEffectId(),
+                  failure.message,
+                ),
               ),
-            ),
-          );
-        } else if (latest is StockCountDetailLoaded) {
-          emit(
-            latest.copyWith(
-              effect: StockCountDetailErrorEffect(
-                _nextEffectId(),
-                failure.message,
+            );
+          } else {
+            emit(
+              latest.copyWith(
+                effect: StockCountDetailErrorEffect(
+                  _nextEffectId(),
+                  failure.message,
+                ),
               ),
-            ),
-          );
+            );
+          }
         }
     }
   }
@@ -706,7 +904,10 @@ class StockCountDetailBloc
     if (target == null) return;
     _mutationEpoch++;
 
-    final preOptimistic = current;
+    final originalIndex = current.items.indexWhere((i) => i.id == target.id);
+    final originalFilter = current.filter;
+    final originalQuery = current.searchQuery;
+    final originalSort = current.sort;
     final optimistic = target.copyWith(
       countedBreakdown: target.expectedBreakdown,
       countedQty: target.expectedQty,
@@ -754,14 +955,23 @@ class StockCountDetailBloc
           );
         }
       case Err(:final failure):
-        emit(
-          preOptimistic.copyWith(
-            effect: StockCountDetailErrorEffect(
-              _nextEffectId(),
-              failure.message,
+        if (latest is StockCountDetailLoaded) {
+          emit(
+            _rollbackOptimistic(
+              latest,
+              originalTarget: target,
+              optimisticTarget: optimistic,
+              originalIndex: originalIndex,
+              originalFilter: originalFilter,
+              originalQuery: originalQuery,
+              originalSort: originalSort,
+              effect: StockCountDetailErrorEffect(
+                _nextEffectId(),
+                failure.message,
+              ),
             ),
-          ),
-        );
+          );
+        }
     }
   }
 
@@ -777,7 +987,10 @@ class StockCountDetailBloc
     if (target == null) return;
     _mutationEpoch++;
 
-    final preOptimistic = current;
+    final originalIndex = current.items.indexWhere((i) => i.id == target.id);
+    final originalFilter = current.filter;
+    final originalQuery = current.searchQuery;
+    final originalSort = current.sort;
     final optimistic = target.copyWith(
       countedBreakdown: const StockQuantityBreakdown(),
       countedQty: 0,
@@ -822,14 +1035,23 @@ class StockCountDetailBloc
           );
         }
       case Err(:final failure):
-        emit(
-          preOptimistic.copyWith(
-            effect: StockCountDetailErrorEffect(
-              _nextEffectId(),
-              failure.message,
+        if (latest is StockCountDetailLoaded) {
+          emit(
+            _rollbackOptimistic(
+              latest,
+              originalTarget: target,
+              optimisticTarget: optimistic,
+              originalIndex: originalIndex,
+              originalFilter: originalFilter,
+              originalQuery: originalQuery,
+              originalSort: originalSort,
+              effect: StockCountDetailErrorEffect(
+                _nextEffectId(),
+                failure.message,
+              ),
             ),
-          ),
-        );
+          );
+        }
     }
   }
 
@@ -978,7 +1200,7 @@ class StockCountDetailBloc
     final current = state;
     if (current is StockCountDetailLoaded) {
       if (current.session.isCompleted || current.isFinalizing) return;
-      emit(current.copyWith(isFinalizing: true));
+      emit(current.copyWith(isFinalizing: true, effect: null));
     }
     _mutationEpoch++;
 
@@ -986,11 +1208,22 @@ class StockCountDetailBloc
     if (emit.isDone) return;
 
     switch (res) {
-      case Ok():
-        await _reload(
-          emit,
-          effect: StockCountFinalizedEffect(_nextEffectId()),
-        );
+      case Ok(value: final finalizedSession):
+        final latest = state;
+        if (latest is StockCountDetailLoaded) {
+          emit(
+            latest.copyWith(
+              session: finalizedSession,
+              isFinalizing: false,
+              effect: StockCountFinalizedEffect(_nextEffectId()),
+            ),
+          );
+        } else {
+          await _reload(
+            emit,
+            effect: StockCountFinalizedEffect(_nextEffectId()),
+          );
+        }
       case Err(:final failure):
         final latest = state;
         if (latest is StockCountDetailLoaded) {

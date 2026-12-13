@@ -37,14 +37,15 @@ class CompareStockSessionsUseCase
     }
 
     return runGuarded(() async {
-      final sessionA = await _repository.getSession(param.sessionIdA);
-      final sessionB = await _repository.getSession(param.sessionIdB);
+      final (sessionA, sessionB, itemsA, itemsB) = await (
+        _repository.getSession(param.sessionIdA),
+        _repository.getSession(param.sessionIdB),
+        _repository.listItems(param.sessionIdA),
+        _repository.listItems(param.sessionIdB),
+      ).wait;
       if (sessionA == null || sessionB == null) {
         throw StateError('One or both stock count sessions were not found.');
       }
-
-      final itemsA = await _repository.listItems(param.sessionIdA);
-      final itemsB = await _repository.listItems(param.sessionIdB);
 
       final mapA = <String, StockCountItem>{
         for (final item in itemsA) item.matchKey: item,
@@ -114,18 +115,24 @@ class CompareStockSessionsUseCase
       }
 
       // Conflicts first, then single-sided, then matched, then uncounted.
-      rows.sort((x, y) {
-        final orderCompare = _statusPriority(
-          x.status,
-        ).compareTo(_statusPriority(y.status));
-        if (orderCompare != 0) return orderCompare;
-        return x.name.compareTo(y.name);
-      });
+      final keyedRows = [
+        for (final row in rows)
+          (
+            row: row,
+            priority: _statusPriority(row.status),
+            nameKey: row.name.toLowerCase(),
+          ),
+      ]..sort((x, y) {
+          final orderCompare = x.priority.compareTo(y.priority);
+          if (orderCompare != 0) return orderCompare;
+          return x.nameKey.compareTo(y.nameKey);
+        });
+      final sortedRows = [for (final entry in keyedRows) entry.row];
 
       return StockComparisonReport(
         sessionA: sessionA,
         sessionB: sessionB,
-        rows: rows,
+        rows: sortedRows,
         exactMatchCount: exactMatchCount,
         conflictCount: conflictCount,
         onlyInACount: onlyInACount,

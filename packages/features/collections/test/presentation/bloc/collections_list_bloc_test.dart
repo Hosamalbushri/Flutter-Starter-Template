@@ -63,15 +63,33 @@ void main() {
   );
 
   blocTest<CollectionsListBloc, CollectionsListState>(
-    'delete reloads from local on success',
+    'delete removes item optimistically on success without extra reload',
     setUp: () {
-      when(() => delete('c-1')).thenAnswer((_) async => const Ok(null));
+      when(() => delete('col-1')).thenAnswer((_) async => const Ok(null));
+    },
+    seed: () => CollectionsListState(items: [testCollection]),
+    build: build,
+    act: (bloc) => bloc.add(const CollectionsListDeleteRequested('col-1')),
+    expect: () => [const CollectionsListState(items: [])],
+    verify: (_) {
+      verify(() => delete('col-1')).called(1);
+      verifyNever(() => listLocal());
+    },
+  );
+
+  blocTest<CollectionsListBloc, CollectionsListState>(
+    'delete rolls back and reloads from local on failure',
+    setUp: () {
+      when(
+        () => delete('col-1'),
+      ).thenAnswer((_) async => const Err(UnknownFailure('failed')));
       when(() => listLocal()).thenAnswer((_) async => const Ok([]));
     },
+    seed: () => CollectionsListState(items: [testCollection]),
     build: build,
-    act: (bloc) => bloc.add(const CollectionsListDeleteRequested('c-1')),
+    act: (bloc) => bloc.add(const CollectionsListDeleteRequested('col-1')),
     verify: (_) {
-      verify(() => delete('c-1')).called(1);
+      verify(() => delete('col-1')).called(1);
       verify(() => listLocal()).called(1);
     },
   );

@@ -2,6 +2,8 @@ import 'package:database/database.dart';
 import 'package:injectable/injectable.dart' hide Order;
 import 'package:rev_sync/rev_sync.dart';
 
+import '../../domain/entities/stock_count_item.dart';
+
 /// ObjectBox-backed local store for stock count sessions and items.
 abstract interface class StockCountLocalDataSource
     implements SyncLocalStore<StockCountSessionEntity> {
@@ -13,10 +15,17 @@ abstract interface class StockCountLocalDataSource
   Future<List<StockCountItemEntity>> listItemsForSessions(
     List<String> sessionUuids,
   );
+  Future<List<StockCountItemEntity>> listItemsMatching({
+    required String sessionUuid,
+    String query = '',
+    bool? isCountedFilter,
+    StockItemsSort sort = StockItemsSort.nameAsc,
+  });
   Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
     required String sessionUuid,
     String query = '',
     bool? isCountedFilter,
+    StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
   });
@@ -150,14 +159,12 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     }
   }
 
-  @override
-  Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
+  Query<StockCountItemEntity> _buildItemsQuery({
     required String sessionUuid,
     String query = '',
     bool? isCountedFilter,
-    int offset = 0,
-    int limit = 30,
-  }) async {
+    StockItemsSort sort = StockItemsSort.nameAsc,
+  }) {
     var condition = StockCountItemEntity_.sessionUuid.equals(sessionUuid);
     final q = query.trim();
     if (q.isNotEmpty) {
@@ -176,10 +183,59 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       );
     }
 
-    final built = _itemBox
-        .query(condition)
-        .order(StockCountItemEntity_.name)
-        .build();
+    final builder = _itemBox.query(condition);
+    switch (sort) {
+      case StockItemsSort.nameAsc:
+      case StockItemsSort.varianceDesc:
+        builder.order(StockCountItemEntity_.name);
+      case StockItemsSort.updatedDesc:
+        builder.order(
+          StockCountItemEntity_.updatedAt,
+          flags: Order.descending,
+        );
+      case StockItemsSort.uncountedFirst:
+        builder
+          ..order(StockCountItemEntity_.isCounted)
+          ..order(StockCountItemEntity_.name);
+    }
+    return builder.build();
+  }
+
+  @override
+  Future<List<StockCountItemEntity>> listItemsMatching({
+    required String sessionUuid,
+    String query = '',
+    bool? isCountedFilter,
+    StockItemsSort sort = StockItemsSort.nameAsc,
+  }) async {
+    final built = _buildItemsQuery(
+      sessionUuid: sessionUuid,
+      query: query,
+      isCountedFilter: isCountedFilter,
+      sort: sort,
+    );
+    try {
+      return await built.findAsync();
+    } finally {
+      built.close();
+    }
+  }
+
+  @override
+  Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
+    required String sessionUuid,
+    String query = '',
+    bool? isCountedFilter,
+    StockItemsSort sort = StockItemsSort.nameAsc,
+    int offset = 0,
+    int limit = 30,
+  }) async {
+    final built = _buildItemsQuery(
+      sessionUuid: sessionUuid,
+      query: query,
+      isCountedFilter: isCountedFilter,
+      sort: sort,
+    );
     try {
       final totalCount = built.count();
       built
@@ -213,7 +269,12 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
         .query(
           StockCountItemEntity_.sessionUuid
               .equals(sessionUuid)
-              .and(StockCountItemEntity_.barcode.equals(barcode)),
+              .and(
+                StockCountItemEntity_.barcode.equals(
+                  barcode,
+                  caseSensitive: false,
+                ),
+              ),
         )
         .build();
     try {
@@ -232,7 +293,12 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
         .query(
           StockCountItemEntity_.sessionUuid
               .equals(sessionUuid)
-              .and(StockCountItemEntity_.sku.equals(sku)),
+              .and(
+                StockCountItemEntity_.sku.equals(
+                  sku,
+                  caseSensitive: false,
+                ),
+              ),
         )
         .build();
     try {
@@ -256,8 +322,13 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
 
   @override
   Future<void> deleteItemsForSession(String sessionUuid) async {
-    final items = await listItemsForSession(sessionUuid);
-    if (items.isEmpty) return;
-    await _itemBox.removeManyAsync([for (final item in items) item.id]);
+    final query = _itemBox
+        .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
+        .build();
+    try {
+      await query.removeAsync();
+    } finally {
+      query.close();
+    }
   }
 }

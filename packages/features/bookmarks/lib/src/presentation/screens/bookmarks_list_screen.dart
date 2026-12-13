@@ -29,7 +29,7 @@ class _BookmarksListScreenState extends State<BookmarksListScreen> {
       _activitySubscription = getIt<ActivityNotifier>().onActivityOccurred
           .listen((_) {
             if (!_bloc.isClosed) {
-              _bloc.add(const BookmarksListLoadRequested());
+              _bloc.add(const BookmarksListLoadRequested(force: true));
             }
           });
     }

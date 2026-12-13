@@ -74,6 +74,7 @@ sealed class StockCountDetailState with _$StockCountDetailState {
     required List<StockCountItem> items,
     @Default('') String searchQuery,
     @Default(StockCountFilter.all) StockCountFilter filter,
+    @Default(StockItemsSort.nameAsc) StockItemsSort sort,
     @Default(StockCountUnitLevel.main) StockCountUnitLevel activeUnit,
     @Default(false) bool inlineScannerOpen,
     @Default(false) bool hasMore,

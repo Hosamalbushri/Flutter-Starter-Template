@@ -62,7 +62,7 @@ class _BookmarksListViewState extends State<BookmarksListView> {
       (state) => !state.isLoading,
       orElse: () => bloc.state,
     );
-    bloc.add(const BookmarksListLoadRequested());
+    bloc.add(const BookmarksListLoadRequested(force: true));
     return completion.then((_) {});
   }
 

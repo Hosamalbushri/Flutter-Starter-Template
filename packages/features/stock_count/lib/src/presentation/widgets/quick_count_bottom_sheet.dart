@@ -213,6 +213,10 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
               ),
               IconButton(
                 tooltip: l10n.stockCountNotesHint,
+                constraints: const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
                 onPressed: () => setState(() => _showNotes = !_showNotes),
                 icon: FaIcon(
                   _showNotes
@@ -431,6 +435,7 @@ class _NumericKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = context.colorScheme;
     final rows = [
       [1, 2, 3],
@@ -438,23 +443,35 @@ class _NumericKeypad extends StatelessWidget {
       [7, 8, 9],
     ];
 
-    Widget keyButton(Widget child, VoidCallback onTap) {
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Material(
-            color: scheme.surfaceContainerHighest,
+    Widget keyButton(
+      Widget child,
+      VoidCallback onTap, {
+      String? semanticLabel,
+    }) {
+      final tile = Padding(
+        padding: const EdgeInsets.all(3),
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: SizedBox(
-                height: 46,
-                child: Center(child: child),
-              ),
+            child: SizedBox(
+              height: kMinInteractiveDimension,
+              child: Center(child: child),
             ),
           ),
         ),
+      );
+      return Expanded(
+        child: semanticLabel == null
+            ? tile
+            : Semantics(
+                button: true,
+                label: semanticLabel,
+                excludeSemantics: true,
+                child: tile,
+              ),
       );
     }
 
@@ -505,6 +522,7 @@ class _NumericKeypad extends StatelessWidget {
                 color: scheme.onSurface,
               ),
               onBackspace,
+              semanticLabel: l10n.stockCountBackspaceLabel,
             ),
           ],
         ),

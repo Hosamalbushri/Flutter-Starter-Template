@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:architecture/architecture.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +11,8 @@ import '../../../domain/usecases/compare_stock_sessions.dart';
 import '../../../domain/usecases/record_item_count.dart';
 
 enum StockComparisonFilter { all, conflicts, matched, singleSided }
+
+enum StockComparisonSort { conflictsFirst, largestDiffDesc, nameAsc }
 
 enum ComparisonResolution { acceptA, acceptB, customBreakdown }
 
@@ -45,55 +49,135 @@ final class StockComparisonLoaded extends StockComparisonState {
   const StockComparisonLoaded({
     required this.report,
     this.filter = StockComparisonFilter.all,
+    this.sort = StockComparisonSort.conflictsFirst,
     this.query = '',
     this.isResolving = false,
     this.effect,
-  });
+    List<StockComparisonRow>? filteredRows,
+  }) : _cachedFilteredRows = filteredRows;
+
+  static const Object _unset = Object();
 
   final StockComparisonReport report;
   final StockComparisonFilter filter;
+  final StockComparisonSort sort;
   final String query;
   final bool isResolving;
   final StockComparisonEffect? effect;
+  final List<StockComparisonRow>? _cachedFilteredRows;
 
-  List<StockComparisonRow> get filteredRows {
-    final q = query.trim().toLowerCase();
-    return report.rows
-        .where((row) {
-          final matchesFilter = switch (filter) {
-            StockComparisonFilter.all => true,
-            StockComparisonFilter.conflicts =>
-              row.status == StockComparisonStatus.conflict,
-            StockComparisonFilter.matched =>
-              row.status == StockComparisonStatus.matched,
-            StockComparisonFilter.singleSided =>
-              row.status == StockComparisonStatus.onlyInA ||
-                  row.status == StockComparisonStatus.onlyInB,
-          };
-          if (!matchesFilter) return false;
-          if (q.isEmpty) return true;
-          return row.name.toLowerCase().contains(q) ||
-              row.sku.toLowerCase().contains(q) ||
-              row.barcode.toLowerCase().contains(q);
-        })
-        .toList(growable: false);
-  }
+  List<StockComparisonRow> get filteredRows =>
+      _cachedFilteredRows ??
+      _computeFilteredRows(report, filter, sort, query);
 
   StockComparisonLoaded copyWith({
     StockComparisonReport? report,
     StockComparisonFilter? filter,
+    StockComparisonSort? sort,
     String? query,
     bool? isResolving,
-    StockComparisonEffect? effect,
+    Object? effect = _unset,
   }) {
+    final nextReport = report ?? this.report;
+    final nextFilter = filter ?? this.filter;
+    final nextSort = sort ?? this.sort;
+    final nextQuery = query ?? this.query;
+    final nextEffect = identical(effect, _unset)
+        ? this.effect
+        : effect as StockComparisonEffect?;
+    final needsRecompute =
+        !identical(nextReport, this.report) ||
+        nextFilter != this.filter ||
+        nextSort != this.sort ||
+        nextQuery != this.query;
+    final nextFilteredRows = needsRecompute
+        ? _computeFilteredRows(nextReport, nextFilter, nextSort, nextQuery)
+        : (_cachedFilteredRows ??
+              _computeFilteredRows(
+                nextReport,
+                nextFilter,
+                nextSort,
+                nextQuery,
+              ));
     return StockComparisonLoaded(
-      report: report ?? this.report,
-      filter: filter ?? this.filter,
-      query: query ?? this.query,
+      report: nextReport,
+      filter: nextFilter,
+      sort: nextSort,
+      query: nextQuery,
       isResolving: isResolving ?? this.isResolving,
-      effect: effect ?? this.effect,
+      effect: nextEffect,
+      filteredRows: nextFilteredRows,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is StockComparisonLoaded &&
+        other.report == report &&
+        other.filter == filter &&
+        other.sort == sort &&
+        other.query == query &&
+        other.isResolving == isResolving &&
+        other.effect == effect &&
+        listEquals(other.filteredRows, filteredRows);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    report,
+    filter,
+    sort,
+    query,
+    isResolving,
+    effect,
+    Object.hashAll(filteredRows),
+  );
+}
+
+List<StockComparisonRow> _computeFilteredRows(
+  StockComparisonReport report,
+  StockComparisonFilter filter,
+  StockComparisonSort sort,
+  String query,
+) {
+  final q = query.trim().toLowerCase();
+  final rows = report.rows
+      .where((row) {
+        final matchesFilter = switch (filter) {
+          StockComparisonFilter.all => true,
+          StockComparisonFilter.conflicts =>
+            row.status == StockComparisonStatus.conflict,
+          StockComparisonFilter.matched =>
+            row.status == StockComparisonStatus.matched,
+          StockComparisonFilter.singleSided =>
+            row.status == StockComparisonStatus.onlyInA ||
+                row.status == StockComparisonStatus.onlyInB,
+        };
+        if (!matchesFilter) return false;
+        if (q.isEmpty) return true;
+        return row.name.toLowerCase().contains(q) ||
+            row.sku.toLowerCase().contains(q) ||
+            row.barcode.toLowerCase().contains(q);
+      })
+      .toList();
+
+  switch (sort) {
+    case StockComparisonSort.conflictsFirst:
+      break;
+    case StockComparisonSort.largestDiffDesc:
+      rows.sort(
+        (a, b) => b.diffUnits.abs().compareTo(a.diffUnits.abs()),
+      );
+    case StockComparisonSort.nameAsc:
+      final keyed = [
+        for (final row in rows) (row: row, key: row.name.toLowerCase()),
+      ]..sort((a, b) => a.key.compareTo(b.key));
+      return List<StockComparisonRow>.unmodifiable([
+        for (final entry in keyed) entry.row,
+      ]);
+  }
+  return List<StockComparisonRow>.unmodifiable(rows);
 }
 
 final class StockComparisonFailure extends StockComparisonState {
@@ -110,10 +194,12 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
   final CompareStockSessionsUseCase _compareSessions;
   final SetItemCountedQtyUseCase _setItemCountedQty;
   int _effectSeq = 0;
+  Timer? _searchDebounce;
 
   int _nextEffectId() => ++_effectSeq;
 
   Future<void> load(String sessionIdA, String sessionIdB) async {
+    _searchDebounce?.cancel();
     emit(const StockComparisonLoading());
     final res = await _compareSessions(
       CompareStockSessionsParams(
@@ -121,9 +207,20 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
         sessionIdB: sessionIdB,
       ),
     );
+    if (isClosed) return;
     switch (res) {
       case Ok(value: final report):
-        emit(StockComparisonLoaded(report: report));
+        emit(
+          StockComparisonLoaded(
+            report: report,
+            filteredRows: _computeFilteredRows(
+              report,
+              StockComparisonFilter.all,
+              StockComparisonSort.conflictsFirst,
+              '',
+            ),
+          ),
+        );
       case Err(:final failure):
         emit(StockComparisonFailure(failure.message));
     }
@@ -131,16 +228,52 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
 
   void setFilter(StockComparisonFilter filter) {
     final current = state;
-    if (current is StockComparisonLoaded) {
-      emit(current.copyWith(filter: filter));
+    if (current is StockComparisonLoaded && current.filter != filter) {
+      emit(current.copyWith(filter: filter, effect: null));
+    }
+  }
+
+  void setSort(StockComparisonSort sort) {
+    final current = state;
+    if (current is StockComparisonLoaded && current.sort != sort) {
+      emit(current.copyWith(sort: sort, effect: null));
     }
   }
 
   void setQuery(String query) {
+    _searchDebounce?.cancel();
     final current = state;
-    if (current is StockComparisonLoaded) {
-      emit(current.copyWith(query: query));
+    if (current is! StockComparisonLoaded) return;
+    if (current.query == query) return;
+    if (query.trim().isEmpty) {
+      emit(current.copyWith(query: query, effect: null));
+      return;
     }
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (isClosed) return;
+      final latest = state;
+      if (latest is! StockComparisonLoaded || latest.query == query) return;
+      emit(latest.copyWith(query: query, effect: null));
+    });
+  }
+
+  void resetFilters() {
+    _searchDebounce?.cancel();
+    final current = state;
+    if (current is! StockComparisonLoaded) return;
+    if (current.query.isEmpty &&
+        current.filter == StockComparisonFilter.all &&
+        current.sort == StockComparisonSort.conflictsFirst) {
+      return;
+    }
+    emit(
+      current.copyWith(
+        query: '',
+        filter: StockComparisonFilter.all,
+        sort: StockComparisonSort.conflictsFirst,
+        effect: null,
+      ),
+    );
   }
 
   Future<void> resolveConflict({
@@ -227,7 +360,7 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
     }
 
     if (targets.isEmpty) return;
-    emit(current.copyWith(isResolving: true));
+    emit(current.copyWith(isResolving: true, effect: null));
 
     for (final target in targets) {
       final res = await _setItemCountedQty(
@@ -238,6 +371,7 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
           analyticalQty: target.breakdown.analytical,
         ),
       );
+      if (isClosed) return;
       if (res case Err(:final failure)) {
         final latest = state;
         if (latest is StockComparisonLoaded) {
@@ -261,6 +395,7 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
         sessionIdB: report.sessionB.id,
       ),
     );
+    if (isClosed) return;
     final latest = state;
     if (latest is! StockComparisonLoaded) return;
 
@@ -284,5 +419,11 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
           ),
         );
     }
+  }
+
+  @override
+  Future<void> close() {
+    _searchDebounce?.cancel();
+    return super.close();
   }
 }

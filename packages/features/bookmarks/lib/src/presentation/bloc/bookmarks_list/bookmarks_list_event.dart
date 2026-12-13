@@ -5,7 +5,9 @@ sealed class BookmarksListEvent {
 }
 
 final class BookmarksListLoadRequested extends BookmarksListEvent {
-  const BookmarksListLoadRequested();
+  const BookmarksListLoadRequested({this.force = false});
+
+  final bool force;
 }
 
 final class BookmarksListQueryChanged extends BookmarksListEvent {
