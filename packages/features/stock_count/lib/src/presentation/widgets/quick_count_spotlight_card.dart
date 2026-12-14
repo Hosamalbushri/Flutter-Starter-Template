@@ -6,6 +6,7 @@ import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
+import 'stock_unit_breakdown_view.dart';
 
 /// POS-style spotlight card for the active / most recently counted item,
 /// offering 48dp+ one-tap quantity controls and tabular number alignment.
@@ -112,18 +113,31 @@ class QuickCountSpotlightCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '${l10n.stockCountCountedQty}: ${item.countedBreakdown.formatCompact()}',
+                      '${l10n.stockCountCountedQty}: '
+                      '${formatLabeledBreakdown(context, item, item.countedBreakdown)}',
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: accent,
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    Text(
-                      '/ ${item.expectedBreakdown.formatCompact()}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xxs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                      ),
+                      child: Text(
+                        '${l10n.stockCountExpectedQty}: '
+                        '${formatLabeledBreakdown(context, item, item.expectedBreakdown, includeFactors: true)}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ],

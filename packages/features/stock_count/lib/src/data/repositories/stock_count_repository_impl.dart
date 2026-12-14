@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:database/database.dart';
 import 'package:injectable/injectable.dart';
 import 'package:rev_sync/rev_sync.dart';
@@ -13,6 +15,7 @@ import '../local/stock_count_local_data_source.dart';
 typedef _PageCacheKey = ({
   String sessionId,
   String query,
+  StockSearchScope searchScope,
   StockItemsFilter filter,
   StockItemsSort sort,
 });
@@ -136,6 +139,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
   Future<StockItemsPage> listItemsPage({
     required String sessionId,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -144,7 +148,10 @@ class StockCountRepositoryImpl implements StockCountRepository {
     final isCountedFilter = switch (filter) {
       StockItemsFilter.all => null,
       StockItemsFilter.uncounted => false,
-      StockItemsFilter.matched || StockItemsFilter.variance => true,
+      StockItemsFilter.matched ||
+      StockItemsFilter.surplus ||
+      StockItemsFilter.shortage ||
+      StockItemsFilter.variance => true,
     };
 
     if ((filter == StockItemsFilter.all ||
@@ -153,6 +160,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
       final page = await _local.listItemsPage(
         sessionUuid: sessionId,
         query: query,
+        searchScope: searchScope,
         isCountedFilter: isCountedFilter,
         sort: sort,
         offset: offset,
@@ -174,7 +182,8 @@ class StockCountRepositoryImpl implements StockCountRepository {
     final safeLimit = limit < 0 ? 0 : limit;
     final cacheKey = (
       sessionId: sessionId,
-      query: query.trim().toLowerCase(),
+      query: normalizeSearchDigits(query.trim()).toLowerCase(),
+      searchScope: searchScope,
       filter: filter,
       sort: sort,
     );
@@ -184,6 +193,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
       final allMatching = await _local.listItemsMatching(
         sessionUuid: sessionId,
         query: query,
+        searchScope: searchScope,
         isCountedFilter: isCountedFilter,
         sort: sort,
       );
@@ -194,6 +204,14 @@ class StockCountRepositoryImpl implements StockCountRepository {
           for (final entity in allMatching)
             if (entity.isCounted && _entityVarianceUnits(entity) == 0) entity,
         ],
+        StockItemsFilter.surplus => [
+          for (final entity in allMatching)
+            if (entity.isCounted && _entityVarianceUnits(entity) > 0) entity,
+        ],
+        StockItemsFilter.shortage => [
+          for (final entity in allMatching)
+            if (entity.isCounted && _entityVarianceUnits(entity) < 0) entity,
+        ],
         StockItemsFilter.variance => [
           for (final entity in allMatching)
             if (entity.isCounted && _entityVarianceUnits(entity) != 0) entity,
@@ -202,18 +220,20 @@ class StockCountRepositoryImpl implements StockCountRepository {
 
       if (sort == StockItemsSort.varianceDesc) {
         final keyed = [
-          for (final entity in filtered)
-            (entity: entity, absVariance: _entityVarianceUnits(entity).abs()),
-        ]..sort((a, b) {
-            final cmp = b.absVariance.compareTo(a.absVariance);
-            if (cmp != 0) return cmp;
-            final nameCmp = a.entity.name.toLowerCase().compareTo(
-              b.entity.name.toLowerCase(),
-            );
-            if (nameCmp != 0) return nameCmp;
-            return a.entity.name.compareTo(b.entity.name);
-          });
-        matchedEntities = [for (final entry in keyed) entry.entity];
+          for (var i = 0; i < filtered.length; i++)
+            (
+              index: i,
+              absVariance: _entityVarianceUnits(filtered[i]).abs(),
+              nameLower: filtered[i].name.toLowerCase(),
+              name: filtered[i].name,
+            ),
+        ];
+        final sorted =
+            !const bool.fromEnvironment('dart.library.js_interop') &&
+                keyed.length > 500
+            ? await Isolate.run(() => _sortVarianceEntries(keyed))
+            : _sortVarianceEntries(keyed);
+        matchedEntities = [for (final entry in sorted) filtered[entry.index]];
       } else {
         matchedEntities = filtered;
       }
@@ -236,6 +256,20 @@ class StockCountRepositoryImpl implements StockCountRepository {
       totalMatching: matchedEntities.length,
       hasMore: safeOffset + slice.length < matchedEntities.length,
     );
+  }
+
+  static List<({int index, int absVariance, String nameLower, String name})>
+  _sortVarianceEntries(
+    List<({int index, int absVariance, String nameLower, String name})> entries,
+  ) {
+    entries.sort((a, b) {
+      final cmp = b.absVariance.compareTo(a.absVariance);
+      if (cmp != 0) return cmp;
+      final nameCmp = a.nameLower.compareTo(b.nameLower);
+      if (nameCmp != 0) return nameCmp;
+      return a.name.compareTo(b.name);
+    });
+    return entries;
   }
 
   static const int _maxFactor = 100000;

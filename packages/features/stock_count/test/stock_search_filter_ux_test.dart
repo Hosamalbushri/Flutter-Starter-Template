@@ -248,6 +248,10 @@ void main() {
           StockItemsFilter.uncounted => !item.isCounted,
           StockItemsFilter.matched =>
             item.varianceKind == StockVarianceKind.matched,
+          StockItemsFilter.surplus =>
+            item.varianceKind == StockVarianceKind.surplus,
+          StockItemsFilter.shortage =>
+            item.varianceKind == StockVarianceKind.shortage,
           StockItemsFilter.variance =>
             item.varianceKind == StockVarianceKind.surplus ||
                 item.varianceKind == StockVarianceKind.shortage,
@@ -370,13 +374,13 @@ void main() {
           findsOneWidget,
         );
 
-        // Select variance filter.
-        final varianceChip = find.byKey(
-          const ValueKey<StockCountFilter>(StockCountFilter.variance),
+        // Select shortage filter.
+        final shortageChip = find.byKey(
+          const ValueKey<StockCountFilter>(StockCountFilter.shortage),
         );
-        await tester.ensureVisible(varianceChip);
+        await tester.ensureVisible(shortageChip);
         await tester.pumpAndSettle();
-        await tester.tap(varianceChip);
+        await tester.tap(shortageChip);
         await tester.pumpAndSettle();
 
         expect(

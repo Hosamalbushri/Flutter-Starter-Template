@@ -37,6 +37,10 @@ class StockCountDetailBloc
       _onSearchChanged,
       transformer: restartable(),
     );
+    on<StockCountSearchScopeChanged>(
+      _onSearchScopeChanged,
+      transformer: restartable(),
+    );
     on<StockCountFilterChanged>(
       _onFilterChanged,
       transformer: restartable(),
@@ -113,8 +117,11 @@ class StockCountDetailBloc
   int _loadResetEpoch = 0;
   int _effectSeq = 0;
   String _pendingQuery = '';
+  StockSearchScope _pendingSearchScope = StockSearchScope.all;
   StockCountFilter _pendingFilter = StockCountFilter.all;
   StockItemsSort _pendingSort = StockItemsSort.nameAsc;
+
+  StockSearchScope get searchScope => _pendingSearchScope;
 
   int _nextEffectId() => ++_effectSeq;
 
@@ -138,6 +145,8 @@ class StockCountDetailBloc
   StockItemsFilter _toDomainFilter(StockCountFilter filter) => switch (filter) {
     StockCountFilter.all => StockItemsFilter.all,
     StockCountFilter.matched => StockItemsFilter.matched,
+    StockCountFilter.surplus => StockItemsFilter.surplus,
+    StockCountFilter.shortage => StockItemsFilter.shortage,
     StockCountFilter.variance => StockItemsFilter.variance,
     StockCountFilter.uncounted => StockItemsFilter.uncounted,
   };
@@ -147,6 +156,10 @@ class StockCountDetailBloc
         StockCountFilter.all => true,
         StockCountFilter.matched =>
           item.varianceKind == StockVarianceKind.matched,
+        StockCountFilter.surplus =>
+          item.varianceKind == StockVarianceKind.surplus,
+        StockCountFilter.shortage =>
+          item.varianceKind == StockVarianceKind.shortage,
         StockCountFilter.variance =>
           item.varianceKind == StockVarianceKind.surplus ||
               item.varianceKind == StockVarianceKind.shortage,
@@ -372,22 +385,38 @@ class StockCountDetailBloc
   ) {
     var counted = session.countedItems;
     var matched = session.matchedItems;
+    var surplus = session.surplusItems;
+    var shortage = session.shortageItems;
     var discrepancy = session.discrepancyItems;
 
     if (oldItem.isCounted) {
       counted--;
-      if (oldItem.varianceKind == StockVarianceKind.matched) {
-        matched--;
-      } else {
-        discrepancy--;
+      switch (oldItem.varianceKind) {
+        case StockVarianceKind.matched:
+          matched--;
+        case StockVarianceKind.surplus:
+          surplus--;
+          discrepancy--;
+        case StockVarianceKind.shortage:
+          shortage--;
+          discrepancy--;
+        case StockVarianceKind.uncounted:
+          break;
       }
     }
     if (updated.isCounted) {
       counted++;
-      if (updated.varianceKind == StockVarianceKind.matched) {
-        matched++;
-      } else {
-        discrepancy++;
+      switch (updated.varianceKind) {
+        case StockVarianceKind.matched:
+          matched++;
+        case StockVarianceKind.surplus:
+          surplus++;
+          discrepancy++;
+        case StockVarianceKind.shortage:
+          shortage++;
+          discrepancy++;
+        case StockVarianceKind.uncounted:
+          break;
       }
     }
 
@@ -397,6 +426,8 @@ class StockCountDetailBloc
           : session.status,
       countedItems: counted.clamp(0, session.totalItems),
       matchedItems: matched.clamp(0, session.totalItems),
+      surplusItems: surplus.clamp(0, session.totalItems),
+      shortageItems: shortage.clamp(0, session.totalItems),
       discrepancyItems: discrepancy.clamp(0, session.totalItems),
     );
   }
@@ -408,6 +439,7 @@ class StockCountDetailBloc
     if (sessionId == null) return;
 
     final query = _pendingQuery;
+    final searchScope = _pendingSearchScope;
     final filter = _pendingFilter;
     final sort = _pendingSort;
     final queryEpoch = ++_queryEpoch;
@@ -416,6 +448,7 @@ class StockCountDetailBloc
       ListSessionItemsPageParams(
         sessionId: sessionId,
         query: query,
+        searchScope: searchScope,
         filter: _toDomainFilter(filter),
         sort: sort,
         offset: 0,
@@ -460,15 +493,18 @@ class StockCountDetailBloc
     final current = state;
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
-    if (event.query == current.searchQuery &&
-        event.query == _pendingQuery &&
-        event.query.trim().isEmpty) {
+    final normalized = normalizeSearchDigits(event.query.trim());
+    final effectiveQuery = normalized.length >= 2 ? normalized : '';
+
+    if (effectiveQuery == current.searchQuery &&
+        effectiveQuery == _pendingQuery &&
+        effectiveQuery.isEmpty) {
       return;
     }
 
-    _pendingQuery = event.query;
+    _pendingQuery = effectiveQuery;
     final loadResetEpoch = _loadResetEpoch;
-    if (event.query.trim().isNotEmpty) {
+    if (effectiveQuery.isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 180));
       if (emit.isDone || _loadResetEpoch != loadResetEpoch) return;
     }
@@ -483,6 +519,20 @@ class StockCountDetailBloc
     await _executePendingQuery(emit);
   }
 
+  Future<void> _onSearchScopeChanged(
+    StockCountSearchScopeChanged event,
+    Emitter<StockCountDetailState> emit,
+  ) async {
+    final current = state;
+    final sessionId = _sessionId;
+    if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (event.scope == _pendingSearchScope) return;
+    _pendingSearchScope = event.scope;
+    if (_pendingQuery.isNotEmpty) {
+      await _executePendingQuery(emit);
+    }
+  }
+
   Future<void> _onFilterChanged(
     StockCountFilterChanged event,
     Emitter<StockCountDetailState> emit,
@@ -494,6 +544,7 @@ class StockCountDetailBloc
       return;
     }
     _pendingFilter = event.filter;
+    emit(current.copyWith(filter: event.filter, effect: null));
     await _executePendingQuery(emit);
   }
 
@@ -506,6 +557,7 @@ class StockCountDetailBloc
     if (current is! StockCountDetailLoaded || sessionId == null) return;
     if (event.sort == _pendingSort && current.sort == event.sort) return;
     _pendingSort = event.sort;
+    emit(current.copyWith(sort: event.sort, effect: null));
     await _executePendingQuery(emit);
   }
 
@@ -551,6 +603,7 @@ class StockCountDetailBloc
       ListSessionItemsPageParams(
         sessionId: sessionId,
         query: current.searchQuery,
+        searchScope: _pendingSearchScope,
         filter: _toDomainFilter(current.filter),
         sort: current.sort,
         offset: current.items.length,
@@ -1309,6 +1362,10 @@ List<StockCountItem> filterStockCountItems(
           StockCountFilter.all => true,
           StockCountFilter.matched =>
             item.varianceKind == StockVarianceKind.matched,
+          StockCountFilter.surplus =>
+            item.varianceKind == StockVarianceKind.surplus,
+          StockCountFilter.shortage =>
+            item.varianceKind == StockVarianceKind.shortage,
           StockCountFilter.variance =>
             item.varianceKind == StockVarianceKind.surplus ||
                 item.varianceKind == StockVarianceKind.shortage,

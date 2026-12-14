@@ -19,6 +19,7 @@ abstract interface class StockCountRepository {
   Future<StockItemsPage> listItemsPage({
     required String sessionId,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,

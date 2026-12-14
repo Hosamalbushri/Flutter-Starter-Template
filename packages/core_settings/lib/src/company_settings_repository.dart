@@ -11,6 +11,10 @@ import 'models/currency.dart';
 /// Contract for creating, persisting, and querying companies and their
 /// currencies across workspace packages.
 abstract interface class CompanySettingsRepository {
+  /// Scopes persisted companies and active-company selection to [accountId]
+  /// (or guest scope when `null`/empty).
+  void setAccountScope(String? accountId);
+
   /// Returns all persisted companies.
   Result<List<Company>> listCompanies();
 
@@ -78,6 +82,23 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
   static const Uuid _uuid = Uuid();
 
   final SharedPreferences _prefs;
+  String? _sanitizedAccountId;
+
+  String get _resolvedCompaniesKey => _sanitizedAccountId == null
+      ? _companiesKey
+      : 'core_settings.acc.$_sanitizedAccountId.companies.v1';
+
+  String get _resolvedActiveCompanyIdKey => _sanitizedAccountId == null
+      ? _activeCompanyIdKey
+      : 'core_settings.acc.$_sanitizedAccountId.active_company_id';
+
+  @override
+  void setAccountScope(String? accountId) {
+    final trimmed = accountId?.trim();
+    _sanitizedAccountId = (trimmed == null || trimmed.isEmpty)
+        ? null
+        : trimmed.replaceAll(RegExp('[^a-zA-Z0-9_-]'), '_');
+  }
 
   @override
   Result<List<Company>> listCompanies() {
@@ -111,7 +132,7 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
     if (companies.isEmpty) {
       return const Ok<Company?>(null);
     }
-    final activeId = _prefs.getString(_activeCompanyIdKey);
+    final activeId = _prefs.getString(_resolvedActiveCompanyIdKey);
     if (activeId == null) {
       return const Ok<Company?>(null);
     }
@@ -159,8 +180,8 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
 
     final companies = _readCompanies()..add(company);
     await _writeCompanies(companies);
-    if (setAsActive || _prefs.getString(_activeCompanyIdKey) == null) {
-      await _prefs.setString(_activeCompanyIdKey, company.id);
+    if (setAsActive || _prefs.getString(_resolvedActiveCompanyIdKey) == null) {
+      await _prefs.setString(_resolvedActiveCompanyIdKey, company.id);
     }
     return Ok<Company>(company);
   }
@@ -202,11 +223,11 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
 
     companies.removeAt(index);
     await _writeCompanies(companies);
-    if (_prefs.getString(_activeCompanyIdKey) == companyId) {
+    if (_prefs.getString(_resolvedActiveCompanyIdKey) == companyId) {
       if (companies.isEmpty) {
-        await _prefs.remove(_activeCompanyIdKey);
+        await _prefs.remove(_resolvedActiveCompanyIdKey);
       } else {
-        await _prefs.setString(_activeCompanyIdKey, companies.first.id);
+        await _prefs.setString(_resolvedActiveCompanyIdKey, companies.first.id);
       }
     }
     return const Ok<void>(null);
@@ -218,7 +239,7 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
     if (found is Err<Company>) {
       return found;
     }
-    await _prefs.setString(_activeCompanyIdKey, companyId);
+    await _prefs.setString(_resolvedActiveCompanyIdKey, companyId);
     return found;
   }
 
@@ -466,7 +487,7 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
   }
 
   List<Company> _readCompanies() {
-    final raw = _prefs.getString(_companiesKey);
+    final raw = _prefs.getString(_resolvedCompaniesKey);
     if (raw == null || raw.isEmpty) return <Company>[];
     final decoded = jsonDecode(raw) as List<Object?>;
     return decoded
@@ -479,6 +500,6 @@ class PrefsCompanySettingsRepository implements CompanySettingsRepository {
     final encoded = jsonEncode(
       companies.map((company) => company.toJson()).toList(growable: false),
     );
-    await _prefs.setString(_companiesKey, encoded);
+    await _prefs.setString(_resolvedCompaniesKey, encoded);
   }
 }

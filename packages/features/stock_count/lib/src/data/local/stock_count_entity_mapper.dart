@@ -12,7 +12,8 @@ abstract final class StockCountEntityMapper {
   }) {
     var counted = 0;
     var matched = 0;
-    var discrepancy = 0;
+    var surplus = 0;
+    var shortage = 0;
     for (final item in items) {
       if (item.isCounted) {
         counted++;
@@ -31,8 +32,10 @@ abstract final class StockCountEntityMapper {
             item.countedAnalyticalQty;
         if (expectedUnits == countedUnits) {
           matched++;
+        } else if (countedUnits > expectedUnits) {
+          surplus++;
         } else {
-          discrepancy++;
+          shortage++;
         }
       }
     }
@@ -47,7 +50,9 @@ abstract final class StockCountEntityMapper {
       totalItems: items.length,
       countedItems: counted,
       matchedItems: matched,
-      discrepancyItems: discrepancy,
+      surplusItems: surplus,
+      shortageItems: shortage,
+      discrepancyItems: surplus + shortage,
     );
   }
 

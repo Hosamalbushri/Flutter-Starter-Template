@@ -3,7 +3,7 @@ import 'package:barcode_qr/barcode_qr.dart';
 import '../../../domain/entities/stock_count_item.dart';
 import '../../../domain/entities/stock_quantity_breakdown.dart';
 
-enum StockCountFilter { all, matched, variance, uncounted }
+enum StockCountFilter { all, matched, surplus, shortage, variance, uncounted }
 
 sealed class StockCountDetailEvent {
   const StockCountDetailEvent();
@@ -19,6 +19,12 @@ final class StockCountSearchChanged extends StockCountDetailEvent {
   const StockCountSearchChanged(this.query);
 
   final String query;
+}
+
+final class StockCountSearchScopeChanged extends StockCountDetailEvent {
+  const StockCountSearchScopeChanged(this.scope);
+
+  final StockSearchScope scope;
 }
 
 final class StockCountFilterChanged extends StockCountDetailEvent {

@@ -18,12 +18,14 @@ abstract interface class StockCountLocalDataSource
   Future<List<StockCountItemEntity>> listItemsMatching({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   });
   Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -162,20 +164,34 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   Query<StockCountItemEntity> _buildItemsQuery({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) {
     var condition = StockCountItemEntity_.sessionUuid.equals(sessionUuid);
-    final q = query.trim();
+    final q = normalizeSearchDigits(query.trim());
     if (q.isNotEmpty) {
-      condition = condition.and(
-        StockCountItemEntity_.name
+      final queryCondition = switch (searchScope) {
+        StockSearchScope.all => StockCountItemEntity_.name
             .contains(q, caseSensitive: false)
             .or(StockCountItemEntity_.sku.contains(q, caseSensitive: false))
             .or(
               StockCountItemEntity_.barcode.contains(q, caseSensitive: false),
             ),
-      );
+        StockSearchScope.name => StockCountItemEntity_.name.contains(
+          q,
+          caseSensitive: false,
+        ),
+        StockSearchScope.sku => StockCountItemEntity_.sku.contains(
+          q,
+          caseSensitive: false,
+        ),
+        StockSearchScope.barcode => StockCountItemEntity_.barcode.contains(
+          q,
+          caseSensitive: false,
+        ),
+      };
+      condition = condition.and(queryCondition);
     }
     if (isCountedFilter != null) {
       condition = condition.and(
@@ -205,12 +221,14 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   Future<List<StockCountItemEntity>> listItemsMatching({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) async {
     final built = _buildItemsQuery(
       sessionUuid: sessionUuid,
       query: query,
+      searchScope: searchScope,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );
@@ -225,6 +243,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -233,6 +252,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     final built = _buildItemsQuery(
       sessionUuid: sessionUuid,
       query: query,
+      searchScope: searchScope,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );

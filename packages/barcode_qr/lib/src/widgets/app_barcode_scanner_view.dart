@@ -322,16 +322,25 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
         final maxH = constraints.maxHeight;
-        final frameWidth = (_is1DOnly ? 290.0 : 250.0).clamp(160.0, maxW * 0.8);
+        final maxFrameW = (maxW * 0.8).clamp(0.0, double.infinity);
+        final minFrameW = maxFrameW < 160.0 ? maxFrameW : 160.0;
+        final frameWidth = (_is1DOnly ? 290.0 : 250.0).clamp(
+          minFrameW,
+          maxFrameW,
+        );
+        final maxFrameH = (maxH * 0.55).clamp(0.0, double.infinity);
+        final minFrameH = maxFrameH < 110.0 ? maxFrameH : 110.0;
         final frameHeight = (_is1DOnly ? 140.0 : 250.0).clamp(
-          110.0,
-          maxH * 0.55,
+          minFrameH,
+          maxFrameH,
         );
         // Slightly raise the cutout center so the bottom HUD never overlaps it.
-        final centerY = (maxH * 0.44).clamp(
-          frameHeight / 2 + 16,
-          maxH - frameHeight / 2 - 16,
+        final minCenterY = (frameHeight / 2 + 16).clamp(0.0, maxH);
+        final maxCenterY = (maxH - frameHeight / 2 - 16).clamp(
+          minCenterY,
+          maxH,
         );
+        final centerY = (maxH * 0.44).clamp(minCenterY, maxCenterY);
         final windowRect = Rect.fromCenter(
           center: Offset(maxW / 2, centerY),
           width: frameWidth,
@@ -374,10 +383,11 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
                 Positioned(
                   left: AppSpacing.lg,
                   right: AppSpacing.lg,
-                  top: (windowRect.top - 48).clamp(
-                    MediaQuery.paddingOf(context).top + 56,
-                    maxH - 180,
-                  ),
+                  top: () {
+                    final minTop = MediaQuery.paddingOf(context).top + 56;
+                    final maxTop = (maxH - 180).clamp(minTop, maxH);
+                    return (windowRect.top - 48).clamp(minTop, maxTop);
+                  }(),
                   child: Center(
                     child: _FrostedPill(
                       child: Padding(

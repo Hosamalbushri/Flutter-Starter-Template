@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../domain/entities/stock_count_item.dart';
 import '../../../domain/entities/stock_merge_compare.dart';
 import '../../../domain/entities/stock_quantity_breakdown.dart';
 import '../../../domain/usecases/compare_stock_sessions.dart';
@@ -120,7 +121,7 @@ final class StockComparisonLoaded extends StockComparisonState {
         other.query == query &&
         other.isResolving == isResolving &&
         other.effect == effect &&
-        listEquals(other.filteredRows, filteredRows);
+        identical(other._cachedFilteredRows, _cachedFilteredRows);
   }
 
   @override
@@ -131,7 +132,7 @@ final class StockComparisonLoaded extends StockComparisonState {
     query,
     isResolving,
     effect,
-    Object.hashAll(filteredRows),
+    identityHashCode(_cachedFilteredRows),
   );
 }
 
@@ -244,16 +245,20 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
     _searchDebounce?.cancel();
     final current = state;
     if (current is! StockComparisonLoaded) return;
-    if (current.query == query) return;
-    if (query.trim().isEmpty) {
-      emit(current.copyWith(query: query, effect: null));
+    final normalized = normalizeSearchDigits(query.trim());
+    final effectiveQuery = normalized.length >= 2 ? normalized : '';
+    if (current.query == effectiveQuery) return;
+    if (effectiveQuery.isEmpty) {
+      emit(current.copyWith(query: effectiveQuery, effect: null));
       return;
     }
     _searchDebounce = Timer(const Duration(milliseconds: 180), () {
       if (isClosed) return;
       final latest = state;
-      if (latest is! StockComparisonLoaded || latest.query == query) return;
-      emit(latest.copyWith(query: query, effect: null));
+      if (latest is! StockComparisonLoaded || latest.query == effectiveQuery) {
+        return;
+      }
+      emit(latest.copyWith(query: effectiveQuery, effect: null));
     });
   }
 

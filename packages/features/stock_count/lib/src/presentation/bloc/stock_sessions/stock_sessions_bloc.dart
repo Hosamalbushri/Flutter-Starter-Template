@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:rev_sync/rev_sync.dart';
 
+import '../../../domain/entities/stock_count_item.dart';
 import '../../../domain/entities/stock_count_session.dart';
 import '../../../domain/services/stock_count_sync_controller.dart';
 import '../../../domain/usecases/create_stock_session.dart';
@@ -252,16 +253,18 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
   ) async {
     final current = state;
     if (current is! StockSessionsLoaded) return;
-    if (event.query == current.searchQuery) return;
+    final normalized = normalizeSearchDigits(event.query.trim());
+    final effectiveQuery = normalized.length >= 2 ? normalized : '';
+    if (effectiveQuery == current.searchQuery) return;
     final epoch = ++_searchEpoch;
-    if (event.query.trim().isNotEmpty) {
+    if (effectiveQuery.isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 180));
       if (emit.isDone || _searchEpoch != epoch) return;
     }
     final latest = state;
     if (latest is! StockSessionsLoaded) return;
-    if (event.query == latest.searchQuery) return;
-    emit(_updateLoaded(latest, searchQuery: event.query));
+    if (effectiveQuery == latest.searchQuery) return;
+    emit(_updateLoaded(latest, searchQuery: effectiveQuery));
   }
 
   void _onFilterChanged(

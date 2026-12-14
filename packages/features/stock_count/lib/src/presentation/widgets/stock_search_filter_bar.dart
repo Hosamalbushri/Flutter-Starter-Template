@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 
+import '../../domain/entities/stock_count_item.dart';
+
 @immutable
 class StockFilterChipItem<F> {
   const StockFilterChipItem({
@@ -49,6 +51,10 @@ class StockSearchFilterBar<F, S> extends StatelessWidget {
     this.searchFocusNode,
     this.searchLabel,
     this.clearTooltip,
+    this.collapsibleSearch = false,
+    this.collapseSearchListenable,
+    this.searchScope,
+    this.onSearchScopeChanged,
     this.filters = const [],
     this.selectedFilter,
     this.defaultFilter,
@@ -76,6 +82,10 @@ class StockSearchFilterBar<F, S> extends StatelessWidget {
   final FocusNode? searchFocusNode;
   final String? searchLabel;
   final String? clearTooltip;
+  final bool collapsibleSearch;
+  final Listenable? collapseSearchListenable;
+  final StockSearchScope? searchScope;
+  final ValueChanged<StockSearchScope>? onSearchScopeChanged;
 
   final List<StockFilterChipItem<F>> filters;
   final F? selectedFilter;
@@ -99,12 +109,29 @@ class StockSearchFilterBar<F, S> extends StatelessWidget {
     final effectiveClearTooltip =
         clearTooltip ?? MaterialLocalizations.of(context).closeButtonTooltip;
 
+    final Widget? scopeBar =
+        (searchScope != null && onSearchScopeChanged != null)
+        ? _SearchScopeSegmentedStrip(
+            selected: searchScope!,
+            onChanged: onSearchScopeChanged!,
+            labels: <StockSearchScope, String>{
+              StockSearchScope.all: l10n.stockCountFilterAll,
+              StockSearchScope.name: l10n.stockCountItemName,
+              StockSearchScope.sku: l10n.stockCountItemSku,
+              StockSearchScope.barcode: l10n.stockCountItemBarcode,
+            },
+          )
+        : null;
+
     return AppSearchFilterBar<F, S>(
       searchController: searchController,
       searchFocusNode: searchFocusNode,
       searchLabel: searchLabel,
       searchHint: searchHint,
       clearTooltip: effectiveClearTooltip,
+      collapsibleSearch: collapsibleSearch,
+      collapseSearchListenable: collapseSearchListenable,
+      searchScopeWidget: scopeBar,
       onSearchChanged: onSearchChanged,
       onSearchClear: onSearchClear,
       filters: [
@@ -140,6 +167,78 @@ class StockSearchFilterBar<F, S> extends StatelessWidget {
       onResetAll: onResetAll,
       showActiveSummary: showActiveSummary,
       padding: padding,
+    );
+  }
+}
+
+class _SearchScopeSegmentedStrip extends StatelessWidget {
+  const _SearchScopeSegmentedStrip({
+    required this.selected,
+    required this.onChanged,
+    required this.labels,
+  });
+
+  final StockSearchScope selected;
+  final ValueChanged<StockSearchScope> onChanged;
+  final Map<StockSearchScope, String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final entries = labels.entries.toList(growable: false);
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        children: [
+          for (final entry in entries)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(entry.key),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xs + 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: entry.key == selected
+                        ? scheme.surface
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    boxShadow: entry.key == selected
+                        ? [
+                            BoxShadow(
+                              color: scheme.shadow.withValues(alpha: 0.06),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    entry.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption(context.textTheme)?.copyWith(
+                      color: entry.key == selected
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                      fontWeight: entry.key == selected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

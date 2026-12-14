@@ -83,22 +83,12 @@ class AppSortButton<T> extends StatelessWidget {
       button: true,
       label: semanticLabel,
       child: Material(
-        color: backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(
-            color: borderColor,
-            width: isActive
-                ? AppBorderWidth.emphasized
-                : AppBorderWidth.hairline,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: PopupMenuButton<T>(
           initialValue: selectedValue,
           tooltip: effectiveTooltip,
           padding: EdgeInsets.zero,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.full),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -121,71 +111,84 @@ class AppSortButton<T> extends StatelessWidget {
               minWidth: kMinInteractiveDimension,
               minHeight: kMinInteractiveDimension,
             ),
-            child: showLabel
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FaIcon(
-                          selectedOption.icon,
-                          size: AppIconSize.sm,
-                          color: foregroundColor,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 168),
-                          child: Text(
-                            selectedOption.shortLabel ?? selectedOption.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.label(context.textTheme)
-                                ?.copyWith(
-                                  color: foregroundColor,
-                                  fontWeight: isActive
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                                ),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 36),
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: showLabel ? AppSpacing.xs : 0,
+                ),
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  border: Border.all(
+                    color: borderColor,
+                    width: isActive
+                        ? AppBorderWidth.emphasized
+                        : AppBorderWidth.hairline,
+                  ),
+                ),
+                child: showLabel
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FaIcon(
+                            selectedOption.icon,
+                            size: AppIconSize.sm,
+                            color: foregroundColor,
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        FaIcon(
-                          FontAwesomeIcons.chevronDown,
-                          size: AppIconSize.xs,
-                          color: foregroundColor,
-                        ),
-                      ],
-                    ),
-                  )
-                : Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        FaIcon(
-                          selectedOption.icon,
-                          size: AppIconSize.md,
-                          color: foregroundColor,
-                        ),
-                        if (isActive)
-                          PositionedDirectional(
-                            top: -2,
-                            end: -3,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const SizedBox.square(dimension: 6),
+                          const SizedBox(width: AppSpacing.sm),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 168),
+                            child: Text(
+                              selectedOption.shortLabel ?? selectedOption.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.label(context.textTheme)
+                                  ?.copyWith(
+                                    color: foregroundColor,
+                                    fontWeight: isActive
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                  ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FaIcon(
+                            FontAwesomeIcons.chevronDown,
+                            size: AppIconSize.xs,
+                            color: foregroundColor,
+                          ),
+                        ],
+                      )
+                    : Center(
+                        widthFactor: 1,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            FaIcon(
+                              selectedOption.icon,
+                              size: AppIconSize.sm,
+                              color: foregroundColor,
+                            ),
+                            if (isActive)
+                              PositionedDirectional(
+                                top: -2,
+                                end: -3,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const SizedBox.square(dimension: 6),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
           ),
         ),
       ),

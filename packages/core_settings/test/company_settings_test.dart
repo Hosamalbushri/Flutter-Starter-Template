@@ -143,6 +143,31 @@ void main() {
       expect(listResult, isA<Ok<List<Company>>>());
       expect((listResult as Ok<List<Company>>).value.single.name, 'Persisted Co');
     });
+
+    test('isolates companies and active company across account scopes', () async {
+      repository.setAccountScope('user_a');
+      await repository.createCompany(name: 'Company A');
+
+      repository.setAccountScope('user_b');
+      final listB = (repository.listCompanies() as Ok<List<Company>>).value;
+      final activeB = (repository.getActiveCompany() as Ok<Company?>).value;
+      expect(listB, isEmpty);
+      expect(activeB, isNull);
+
+      await repository.createCompany(name: 'Company B');
+      expect(
+        (repository.getActiveCompany() as Ok<Company?>).value?.name,
+        'Company B',
+      );
+
+      repository.setAccountScope('user_a');
+      final listA = (repository.listCompanies() as Ok<List<Company>>).value;
+      expect(listA.single.name, 'Company A');
+      expect(
+        (repository.getActiveCompany() as Ok<Company?>).value?.name,
+        'Company A',
+      );
+    });
   });
 
   test('CoreSettingsService builds shared data for active company', () {

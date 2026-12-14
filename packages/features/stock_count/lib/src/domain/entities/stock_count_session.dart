@@ -32,6 +32,8 @@ class StockCountSession {
     this.totalItems = 0,
     this.countedItems = 0,
     this.matchedItems = 0,
+    this.surplusItems = 0,
+    this.shortageItems = 0,
     this.discrepancyItems = 0,
   });
 
@@ -45,6 +47,8 @@ class StockCountSession {
   final int totalItems;
   final int countedItems;
   final int matchedItems;
+  final int surplusItems;
+  final int shortageItems;
   final int discrepancyItems;
 
   bool get isCompleted => status == StockCountStatus.completed;
@@ -60,6 +64,8 @@ class StockCountSession {
     int? totalItems,
     int? countedItems,
     int? matchedItems,
+    int? surplusItems,
+    int? shortageItems,
     int? discrepancyItems,
   }) {
     return StockCountSession(
@@ -73,6 +79,8 @@ class StockCountSession {
       totalItems: totalItems ?? this.totalItems,
       countedItems: countedItems ?? this.countedItems,
       matchedItems: matchedItems ?? this.matchedItems,
+      surplusItems: surplusItems ?? this.surplusItems,
+      shortageItems: shortageItems ?? this.shortageItems,
       discrepancyItems: discrepancyItems ?? this.discrepancyItems,
     );
   }
@@ -91,6 +99,8 @@ class StockCountSession {
         other.totalItems == totalItems &&
         other.countedItems == countedItems &&
         other.matchedItems == matchedItems &&
+        other.surplusItems == surplusItems &&
+        other.shortageItems == shortageItems &&
         other.discrepancyItems == discrepancyItems;
   }
 
@@ -106,6 +116,8 @@ class StockCountSession {
     totalItems,
     countedItems,
     matchedItems,
+    surplusItems,
+    shortageItems,
     discrepancyItems,
   );
 }

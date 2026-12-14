@@ -149,6 +149,10 @@ abstract interface class PackageSettingsRepository {
   /// Attaches or detaches the ObjectBox/sync bridge for the active account.
   void setSyncBridge(PackageSettingsLocalSyncBridge? bridge);
 
+  /// Scopes persisted settings keys to [accountId] (or guest scope when
+  /// `null`/empty) so switching accounts isolates local preferences.
+  void setAccountScope(String? accountId);
+
   /// Registers a [PackageSettingsDescriptor] so its `packageId` and defaults
   /// can be discovered at runtime.
   void register<T>(PackageSettingsDescriptor<T> descriptor);
@@ -199,6 +203,7 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
 
   final SharedPreferences _prefs;
   PackageSettingsLocalSyncBridge? _syncBridge;
+  String? _sanitizedAccountId;
   final Map<String, PackageSettingsDescriptor<Object?>> _descriptors =
       <String, PackageSettingsDescriptor<Object?>>{};
   final Map<String, PackageSettingsSection> _sections =
@@ -207,6 +212,17 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
   @override
   void setSyncBridge(PackageSettingsLocalSyncBridge? bridge) {
     _syncBridge = bridge;
+  }
+
+  @override
+  void setAccountScope(String? accountId) {
+    final trimmed = accountId?.trim();
+    final next = (trimmed == null || trimmed.isEmpty)
+        ? null
+        : trimmed.replaceAll(RegExp('[^a-zA-Z0-9_-]'), '_');
+    if (next == _sanitizedAccountId) return;
+    _sanitizedAccountId = next;
+    _syncBridge = null;
   }
 
   @override
@@ -405,5 +421,9 @@ class PrefsPackageSettingsRepository implements PackageSettingsRepository {
     }
   }
 
-  String _storageKey(String packageId) => '$_keyPrefix$packageId';
+  String _storageKey(String packageId) {
+    final account = _sanitizedAccountId;
+    if (account == null) return '$_keyPrefix$packageId';
+    return 'core_settings.acc.$account.pkg.$packageId';
+  }
 }

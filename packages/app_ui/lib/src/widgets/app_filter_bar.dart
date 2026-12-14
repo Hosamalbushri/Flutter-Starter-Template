@@ -172,9 +172,7 @@ class _AppFilterChip<T> extends StatelessWidget {
             ),
             child: Center(
               widthFactor: 1,
-              child: AnimatedContainer(
-                duration: AppDurations.fast,
-                curve: Curves.easeOutCubic,
+              child: Container(
                 constraints: const BoxConstraints(minHeight: 36),
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,

@@ -440,6 +440,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
       final (definition, dataset) = _resolveReport(state.selectedReportKey);
       const renderer = PdfReportRenderer();
       final bytes = await renderer.render(definition, dataset);
+      if (isClosed) return;
 
       if (consumeQuota) {
         entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
@@ -451,6 +452,7 @@ class DocumentCenterCubit extends Cubit<DocumentCenterState> {
         ),
       );
     } on Object {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isGeneratingReport: false,

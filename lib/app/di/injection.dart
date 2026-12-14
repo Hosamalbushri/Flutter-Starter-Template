@@ -115,6 +115,9 @@ Future<void> configureDependencies() async {
   _activeStoreAccountId = getIt.isRegistered<AuthTokenStore>()
       ? getIt<AuthTokenStore>().activeAccountId
       : null;
+  // fst:package:core_settings:start
+  _applyCoreSettingsAccountScope(getIt, _activeStoreAccountId);
+  // fst:package:core_settings:end
   configureFirebaseRuntimeBindings(getIt);
   // Fill in Null-Object readers for any feature dropped at scaffold time, so
   // `home` keeps working when bookmarks/collections were excluded.
@@ -165,6 +168,9 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:feature:stock_count:start
   await FeatureStockCountPackageModule().init(gh);
   // fst:feature:stock_count:end
+  // fst:package:core_settings:start
+  _applyCoreSettingsAccountScope(getIt, accountId);
+  // fst:package:core_settings:end
   // fst:feature:core_settings:start
   await FeatureCoreSettingsPackageModule().init(gh);
   // fst:feature:core_settings:end
@@ -175,6 +181,17 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:document:engine:end
   _activeStoreAccountId = accountId;
 }
+
+// fst:package:core_settings:start
+void _applyCoreSettingsAccountScope(GetIt sl, String? accountId) {
+  if (sl.isRegistered<PackageSettingsRepository>()) {
+    sl<PackageSettingsRepository>().setAccountScope(accountId);
+  }
+  if (sl.isRegistered<CompanySettingsRepository>()) {
+    sl<CompanySettingsRepository>().setAccountScope(accountId);
+  }
+}
+// fst:package:core_settings:end
 
 /// Replaces Firebase-backed tracking adapters with inert implementations when
 /// Firebase is not explicitly enabled for the current build.

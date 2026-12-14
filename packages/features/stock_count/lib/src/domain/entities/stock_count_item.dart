@@ -6,10 +6,30 @@ import 'stock_quantity_breakdown.dart';
 enum StockVarianceKind { uncounted, matched, surplus, shortage }
 
 /// Filter criteria for querying paginated stock count items.
-enum StockItemsFilter { all, matched, variance, uncounted }
+enum StockItemsFilter { all, matched, surplus, shortage, variance, uncounted }
 
 /// Sort order for querying paginated stock count items.
 enum StockItemsSort { nameAsc, updatedDesc, uncountedFirst, varianceDesc }
+
+/// Field scope for filtering item search queries.
+enum StockSearchScope { all, name, sku, barcode }
+
+/// Normalizes Arabic-Indic (`٠-٩`) and Eastern Arabic-Indic (`۰-۹`) digits
+/// to ASCII (`0-9`) so searches work seamlessly with Arabic keyboards.
+String normalizeSearchDigits(String input) {
+  if (input.isEmpty) return input;
+  final buf = StringBuffer();
+  for (final code in input.codeUnits) {
+    if (code >= 0x0660 && code <= 0x0669) {
+      buf.writeCharCode(0x0030 + (code - 0x0660));
+    } else if (code >= 0x06F0 && code <= 0x06F9) {
+      buf.writeCharCode(0x0030 + (code - 0x06F0));
+    } else {
+      buf.writeCharCode(code);
+    }
+  }
+  return buf.toString();
+}
 
 /// Paginated slice of [StockCountItem]s returned from storage.
 @immutable
@@ -61,6 +81,18 @@ class StockCountItem {
   final bool isCounted;
   final String notes;
   final DateTime updatedAt;
+
+  /// Whether this item uses a secondary (sub) packaging tier.
+  bool get hasSubUnit =>
+      subUnitFactor > 1 ||
+      expectedBreakdown.sub != 0 ||
+      countedBreakdown.sub != 0;
+
+  /// Whether this item uses a tertiary (analytical) packaging tier.
+  bool get hasAnalyticalUnit =>
+      analyticalUnitFactor > 1 ||
+      expectedBreakdown.analytical != 0 ||
+      countedBreakdown.analytical != 0;
 
   /// Canonical matching key (SKU preferred, then barcode, then ID).
   String get matchKey {

@@ -133,10 +133,19 @@ void main() {
     group('Reports & Printing Workflow', () {
       test('selectReport updates key and regenerates PDF bytes', () async {
         cubit.selectReport('invoice');
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final completed = await cubit.stream.firstWhere(
+          (s) => !s.isGeneratingReport && s.generatedPdfBytes != null,
+        );
 
-        expect(cubit.state.selectedReportKey, 'invoice');
-        expect(cubit.state.generatedPdfBytes, isNotNull);
+        expect(completed.selectedReportKey, 'invoice');
+        expect(completed.generatedPdfBytes, isNotNull);
+      });
+
+      test('closing cubit during generatePdfReport does not throw StateError',
+          () async {
+        final future = cubit.generatePdfReport(consumeQuota: false);
+        await cubit.close();
+        await expectLater(future, completes);
       });
 
       test(

@@ -20,6 +20,7 @@ class ListSessionItemsPageParams {
   const ListSessionItemsPageParams({
     required this.sessionId,
     this.query = '',
+    this.searchScope = StockSearchScope.all,
     this.filter = StockItemsFilter.all,
     this.sort = StockItemsSort.nameAsc,
     this.offset = 0,
@@ -28,6 +29,7 @@ class ListSessionItemsPageParams {
 
   final String sessionId;
   final String query;
+  final StockSearchScope searchScope;
   final StockItemsFilter filter;
   final StockItemsSort sort;
   final int offset;
@@ -47,6 +49,7 @@ class ListSessionItemsPageUseCase
         () => _repository.listItemsPage(
           sessionId: param.sessionId,
           query: param.query,
+          searchScope: param.searchScope,
           filter: param.filter,
           sort: param.sort,
           offset: param.offset,

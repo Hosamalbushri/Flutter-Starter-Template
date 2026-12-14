@@ -6,6 +6,7 @@ import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
+import 'stock_unit_breakdown_view.dart';
 
 @immutable
 class QuickCountResult {
@@ -202,7 +203,8 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      '${l10n.stockCountExpectedQty}: ${widget.item.expectedBreakdown.formatCompact()}',
+                      '${l10n.stockCountExpectedQty}: '
+                      '${formatLabeledBreakdown(context, widget.item, widget.item.expectedBreakdown, includeFactors: true)}',
                       style: context.textTheme.bodySmall?.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                         color: scheme.onSurfaceVariant,
@@ -234,47 +236,59 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
               _TierBox(
                 label: l10n.stockCountMainQty,
                 value: _main,
+                expectedValue: widget.item.expectedBreakdown.main,
+                factor: 1,
                 selected: _selectedUnit == StockCountUnitLevel.main,
                 onTap: () => setState(() {
                   _selectedUnit = StockCountUnitLevel.main;
                   _replaceOnNextDigit = true;
                 }),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              _TierBox(
-                label: l10n.stockCountSubQty,
-                value: _sub,
-                selected: _selectedUnit == StockCountUnitLevel.sub,
-                onTap: () => setState(() {
-                  _selectedUnit = StockCountUnitLevel.sub;
-                  _replaceOnNextDigit = true;
-                }),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              _TierBox(
-                label: l10n.stockCountAnalyticalQty,
-                value: _analytical,
-                selected: _selectedUnit == StockCountUnitLevel.analytical,
-                onTap: () => setState(() {
-                  _selectedUnit = StockCountUnitLevel.analytical;
-                  _replaceOnNextDigit = true;
-                }),
-              ),
+              if (widget.item.hasSubUnit) ...[
+                const SizedBox(width: AppSpacing.xs),
+                _TierBox(
+                  label: l10n.stockCountSubQty,
+                  value: _sub,
+                  expectedValue: widget.item.expectedBreakdown.sub,
+                  factor: widget.item.subUnitFactor,
+                  selected: _selectedUnit == StockCountUnitLevel.sub,
+                  onTap: () => setState(() {
+                    _selectedUnit = StockCountUnitLevel.sub;
+                    _replaceOnNextDigit = true;
+                  }),
+                ),
+              ],
+              if (widget.item.hasAnalyticalUnit) ...[
+                const SizedBox(width: AppSpacing.xs),
+                _TierBox(
+                  label: l10n.stockCountAnalyticalQty,
+                  value: _analytical,
+                  expectedValue: widget.item.expectedBreakdown.analytical,
+                  factor: widget.item.analyticalUnitFactor,
+                  selected: _selectedUnit == StockCountUnitLevel.analytical,
+                  onTap: () => setState(() {
+                    _selectedUnit = StockCountUnitLevel.analytical;
+                    _replaceOnNextDigit = true;
+                  }),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.stockCountNormalizedPreview(
-              normalized.main,
-              normalized.sub,
-              normalized.analytical,
+          if (widget.item.hasSubUnit || widget.item.hasAnalyticalUnit) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.stockCountNormalizedPreview(
+                normalized.main,
+                normalized.sub,
+                normalized.analytical,
+              ),
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodySmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: scheme.primary,
+              ),
             ),
-            textAlign: TextAlign.center,
-            style: context.textTheme.bodySmall?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: scheme.primary,
-            ),
-          ),
+          ],
           if (_showNotes) ...[
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
@@ -358,17 +372,22 @@ class _TierBox extends StatelessWidget {
   const _TierBox({
     required this.label,
     required this.value,
+    required this.expectedValue,
+    required this.factor,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
   final int value;
+  final int expectedValue;
+  final int factor;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = context.colorScheme;
     return Expanded(
       child: InkWell(
@@ -393,15 +412,38 @@ class _TierBox extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: selected
-                      ? scheme.onPrimaryContainer
-                      : scheme.onSurfaceVariant,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: selected
+                            ? scheme.onPrimaryContainer
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (factor > 1) ...[
+                    const SizedBox(width: 4),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        '×$factor',
+                        style: context.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 2),
               Text(
@@ -412,6 +454,19 @@ class _TierBox extends StatelessWidget {
                   color: selected
                       ? scheme.onPrimaryContainer
                       : scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${l10n.stockCountExpectedQty}: $expectedValue',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: selected
+                      ? scheme.onPrimaryContainer.withValues(alpha: 0.8)
+                      : scheme.onSurfaceVariant,
                 ),
               ),
             ],

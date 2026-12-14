@@ -147,6 +147,32 @@ void main() {
       await repository.resetRawSettings('sample_pkg');
       expect(bridge.stored.containsKey('sample_pkg'), isFalse);
     });
+
+    test('isolates package settings and detaches sync bridge on account switch',
+        () async {
+      final bridgeA = _FakeSyncBridge();
+      repository.setAccountScope('user_a');
+      repository.setSyncBridge(bridgeA);
+      await repository.saveRawSettings('sample_pkg', <String, Object?>{
+        'font': 'cairo',
+      });
+
+      repository.setAccountScope('user_b');
+      final userBInitial =
+          (repository.getRawSettings('sample_pkg') as Ok<Map<String, Object?>>)
+              .value;
+      expect(userBInitial, isEmpty);
+
+      await repository.saveRawSettings('sample_pkg', <String, Object?>{
+        'font': 'tradi',
+      });
+
+      repository.setAccountScope('user_a');
+      final userALoaded =
+          (repository.getRawSettings('sample_pkg') as Ok<Map<String, Object?>>)
+              .value;
+      expect(userALoaded['font'], 'cairo');
+    });
   });
 }
 

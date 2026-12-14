@@ -26,7 +26,6 @@ import '../widgets/stock_count_item_tile.dart';
 import '../widgets/stock_count_scan_actions.dart';
 import '../widgets/stock_count_summary_header.dart';
 import '../widgets/stock_search_filter_bar.dart';
-import '../widgets/stock_unit_tier_selector.dart';
 import 'quick_stock_count_screen.dart';
 
 enum _DetailPhase { loading, failure, loaded }
@@ -47,6 +46,8 @@ typedef _SessionFilterBarSlice = ({
   StockItemsSort sort,
   int totalItems,
   int countedItems,
+  int surplusItems,
+  int shortageItems,
   int discrepancyItems,
   int matchedItems,
   int totalMatching,
@@ -680,6 +681,7 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
   final _scrollCtrl = ScrollController();
   final _searchCtrl = TextEditingController();
   final _searchFocusNode = FocusNode();
+  final _collapseSearchNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -698,6 +700,7 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
       ..dispose();
     _searchCtrl.dispose();
     _searchFocusNode.dispose();
+    _collapseSearchNotifier.dispose();
     super.dispose();
   }
 
@@ -808,6 +811,8 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                 sort: state.sort,
                 totalItems: state.session.totalItems,
                 countedItems: state.session.countedItems,
+                surplusItems: state.session.surplusItems,
+                shortageItems: state.session.shortageItems,
                 discrepancyItems: state.session.discrepancyItems,
                 matchedItems: state.session.matchedItems,
                 totalMatching: state.totalMatching,
@@ -815,14 +820,20 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
             },
             builder: (context, vm) {
               if (vm == null) return const SizedBox.shrink();
+              final detailBloc = context.read<StockCountDetailBloc>();
               return StockSearchFilterBar<StockCountFilter, StockItemsSort>(
                 searchController: _searchCtrl,
                 searchFocusNode: _searchFocusNode,
                 searchHint: l10n.stockCountSearchHint,
+                collapsibleSearch: true,
+                collapseSearchListenable: _collapseSearchNotifier,
+                searchScope: detailBloc.searchScope,
+                onSearchScopeChanged: (scope) {
+                  setState(() {});
+                  detailBloc.add(StockCountSearchScopeChanged(scope));
+                },
                 onSearchChanged: (value) =>
-                    context.read<StockCountDetailBloc>().add(
-                      StockCountSearchChanged(value),
-                    ),
+                    detailBloc.add(StockCountSearchChanged(value)),
                 onSearchClear: () {
                   _searchCtrl.clear();
                   context.read<StockCountDetailBloc>().add(
@@ -845,9 +856,15 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                     accentColor: scheme.outline,
                   ),
                   StockFilterChipItem(
-                    value: StockCountFilter.variance,
-                    label: l10n.stockCountFilterVariance,
-                    count: vm.discrepancyItems,
+                    value: StockCountFilter.surplus,
+                    label: l10n.inventoryStatusOverage,
+                    count: vm.surplusItems,
+                    accentColor: scheme.primary,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.shortage,
+                    label: l10n.inventoryStatusShortage,
+                    count: vm.shortageItems,
                     accentColor: scheme.error,
                   ),
                   StockFilterChipItem(
@@ -895,38 +912,6 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                   vm.totalMatching,
                 ),
                 onResetAll: _resetFilters,
-              );
-            },
-          ),
-          BlocSelector<
-            StockCountDetailBloc,
-            StockCountDetailState,
-            ({StockCountUnitLevel activeUnit, bool isCompleted})
-          >(
-            selector: (state) => state is StockCountDetailLoaded
-                ? (
-                    activeUnit: state.activeUnit,
-                    isCompleted: state.session.isCompleted,
-                  )
-                : (
-                    activeUnit: StockCountUnitLevel.main,
-                    isCompleted: true,
-                  ),
-            builder: (context, vm) {
-              if (vm.isCompleted) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.xs,
-                ),
-                child: StockUnitTierSelector(
-                  activeUnit: vm.activeUnit,
-                  onChanged: (unit) => context.read<StockCountDetailBloc>().add(
-                    StockCountActiveUnitChanged(unit),
-                  ),
-                ),
               );
             },
           ),
@@ -979,6 +964,7 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                 return AppSlidableAutoCloseGroup(
                   child: ListView.separated(
                     controller: _scrollCtrl,
+                    addAutomaticKeepAlives: false,
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg,
                       AppSpacing.sm,
@@ -1068,8 +1054,10 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                                   StockCountItemMatchedExpected(item.id),
                                 );
                               },
-                              onEdit: () =>
-                                  scope.onOpenEditSheet(context, item),
+                              onEdit: () {
+                                _collapseSearchNotifier.value++;
+                                scope.onOpenEditSheet(context, item);
+                              },
                             ),
                           ),
                         ),
@@ -1395,13 +1383,28 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
   final _nameCtrl = TextEditingController();
   final _skuCtrl = TextEditingController();
   late final TextEditingController _barcodeCtrl;
-  final _expectedCtrl = TextEditingController(text: '0');
+  final _unitCtrl = TextEditingController(text: 'pcs');
+  final _subFactorCtrl = TextEditingController(text: '1');
+  final _analyticalFactorCtrl = TextEditingController(text: '1');
+  late final TextEditingController _countedMainCtrl;
+  final _countedSubCtrl = TextEditingController(text: '0');
+  final _countedAnalyticalCtrl = TextEditingController(text: '0');
+  final _notesCtrl = TextEditingController();
+
+  int get _subFactor =>
+      (int.tryParse(_subFactorCtrl.text.trim()) ?? 1).clamp(1, 100000);
+
+  int get _analyticalFactor =>
+      (int.tryParse(_analyticalFactorCtrl.text.trim()) ?? 1).clamp(1, 100000);
 
   @override
   void initState() {
     super.initState();
     _barcodeCtrl = TextEditingController(text: widget.initialBarcode);
     _skuCtrl.text = widget.initialBarcode;
+    _countedMainCtrl = TextEditingController(
+      text: widget.initialBarcode.isNotEmpty ? '1' : '0',
+    );
   }
 
   @override
@@ -1409,8 +1412,27 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
     _nameCtrl.dispose();
     _skuCtrl.dispose();
     _barcodeCtrl.dispose();
-    _expectedCtrl.dispose();
+    _unitCtrl.dispose();
+    _subFactorCtrl.dispose();
+    _analyticalFactorCtrl.dispose();
+    _countedMainCtrl.dispose();
+    _countedSubCtrl.dispose();
+    _countedAnalyticalCtrl.dispose();
+    _notesCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanBarcode() async {
+    final result = await BarcodeScannerHelper.openScanner(context);
+    if (result == null || !mounted) return;
+    await HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    setState(() {
+      _barcodeCtrl.text = result.rawValue;
+      if (_skuCtrl.text.trim().isEmpty) {
+        _skuCtrl.text = result.rawValue;
+      }
+    });
   }
 
   void _submit() {
@@ -1418,16 +1440,37 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
     final name = _nameCtrl.text.trim();
     final sku = _skuCtrl.text.trim();
     final barcode = _barcodeCtrl.text.trim();
-    final expected = int.tryParse(_expectedCtrl.text.trim()) ?? 0;
+    final unit = _unitCtrl.text.trim().isEmpty ? 'pcs' : _unitCtrl.text.trim();
+    final subFactor = _subFactor;
+    final analyticalFactor = _analyticalFactor;
+    final countedMain =
+        (int.tryParse(_countedMainCtrl.text.trim()) ?? 0).clamp(0, 1 << 30);
+    final countedSub = subFactor > 1
+        ? (int.tryParse(_countedSubCtrl.text.trim()) ?? 0).clamp(0, 1 << 30)
+        : 0;
+    final countedAnalytical = analyticalFactor > 1
+        ? (int.tryParse(_countedAnalyticalCtrl.text.trim()) ?? 0).clamp(
+            0,
+            1 << 30,
+          )
+        : 0;
+    final hasCount =
+        countedMain > 0 || countedSub > 0 || countedAnalytical > 0;
+
     Navigator.of(context).pop(
       StockCountItemInput(
         sessionId: widget.sessionId,
         sku: sku.isEmpty ? barcode : sku,
         barcode: barcode.isEmpty ? sku : barcode,
         name: name,
-        expectedMainQty: expected < 0 ? 0 : expected,
-        countedMainQty: widget.initialBarcode.isNotEmpty ? 1 : 0,
-        isCounted: widget.initialBarcode.isNotEmpty,
+        unit: unit,
+        subUnitFactor: subFactor,
+        analyticalUnitFactor: analyticalFactor,
+        countedMainQty: countedMain,
+        countedSubQty: countedSub,
+        countedAnalyticalQty: countedAnalytical,
+        isCounted: hasCount,
+        notes: _notesCtrl.text.trim(),
       ),
     );
   }
@@ -1435,6 +1478,10 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final hasSub = _subFactor > 1;
+    final hasAnalytical = _analyticalFactor > 1;
+
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -1459,23 +1506,49 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
                   : null,
             ),
             const SizedBox(height: AppSpacing.sm),
-            AppTextField(
-              controller: _skuCtrl,
-              label: l10n.stockCountItemSku,
-              textInputAction: TextInputAction.next,
-              validator: (_) {
-                if (_skuCtrl.text.trim().isEmpty &&
-                    _barcodeCtrl.text.trim().isEmpty) {
-                  return l10n.stockCountItemRequiredFields;
-                }
-                return null;
-              },
+            Row(
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    controller: _skuCtrl,
+                    label: l10n.stockCountItemSku,
+                    textInputAction: TextInputAction.next,
+                    validator: (_) {
+                      if (_skuCtrl.text.trim().isEmpty &&
+                          _barcodeCtrl.text.trim().isEmpty) {
+                        return l10n.stockCountItemRequiredFields;
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppTextField(
+                    controller: _unitCtrl,
+                    label: isRtl ? 'الوحدة' : 'Unit',
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
               controller: _barcodeCtrl,
               label: l10n.stockCountItemBarcode,
               textInputAction: TextInputAction.next,
+              suffix: IconButton(
+                onPressed: _scanBarcode,
+                tooltip: l10n.stockCountScanSingle,
+                constraints: const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
+                icon: const FaIcon(
+                  FontAwesomeIcons.barcode,
+                  size: AppIconSize.md,
+                ),
+              ),
               validator: (_) {
                 if (_skuCtrl.text.trim().isEmpty &&
                     _barcodeCtrl.text.trim().isEmpty) {
@@ -1485,11 +1558,85 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
               },
             ),
             const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    controller: _subFactorCtrl,
+                    label: l10n.stockCountSubFactor,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppTextField(
+                    controller: _analyticalFactorCtrl,
+                    label: l10n.stockCountAnalyticalFactor,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.stockCountCountedQty,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    controller: _countedMainCtrl,
+                    label: l10n.stockCountMainQty,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    textInputAction: hasSub || hasAnalytical
+                        ? TextInputAction.next
+                        : TextInputAction.done,
+                  ),
+                ),
+                if (hasSub) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: AppTextField(
+                      controller: _countedSubCtrl,
+                      label: l10n.stockCountSubQty,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: hasAnalytical
+                          ? TextInputAction.next
+                          : TextInputAction.done,
+                    ),
+                  ),
+                ],
+                if (hasAnalytical) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: AppTextField(
+                      controller: _countedAnalyticalCtrl,
+                      label: l10n.stockCountAnalyticalQty,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
             AppTextField(
-              controller: _expectedCtrl,
-              label: l10n.stockCountExpectedQty,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              controller: _notesCtrl,
+              label: l10n.stockCountNotesHint,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),

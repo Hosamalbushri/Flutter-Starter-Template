@@ -203,6 +203,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
   Future<List<StockCountItemEntity>> listItemsMatching({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) async {
@@ -219,6 +220,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
   Future<({List<StockCountItemEntity> items, int totalCount})> listItemsPage({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -302,6 +304,7 @@ class _DelayedListLocalDataSource implements StockCountLocalDataSource {
   Future<List<StockCountItemEntity>> listItemsMatching({
     required String sessionUuid,
     String query = '',
+    StockSearchScope searchScope = StockSearchScope.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) async {
@@ -309,6 +312,7 @@ class _DelayedListLocalDataSource implements StockCountLocalDataSource {
     return _inner.listItemsMatching(
       sessionUuid: sessionUuid,
       query: query,
+      searchScope: searchScope,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );

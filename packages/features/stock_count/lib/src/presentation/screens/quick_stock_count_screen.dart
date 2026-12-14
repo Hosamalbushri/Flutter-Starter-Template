@@ -26,6 +26,8 @@ typedef _QuickFilterBarSlice = ({
   StockItemsSort sort,
   int totalItems,
   int countedItems,
+  int surplusItems,
+  int shortageItems,
   int discrepancyItems,
   int totalMatching,
   bool isCompleted,
@@ -204,6 +206,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
   final _scrollCtrl = ScrollController();
   final _searchCtrl = TextEditingController();
   final _searchFocusNode = FocusNode();
+  final _collapseSearchNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -222,6 +225,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
       ..dispose();
     _searchCtrl.dispose();
     _searchFocusNode.dispose();
+    _collapseSearchNotifier.dispose();
     super.dispose();
   }
 
@@ -252,6 +256,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
     StockCountUnitLevel unit,
     int delta,
   ) {
+    _collapseSearchNotifier.value++;
     final next = item.countedBreakdown.addToLevel(
       delta,
       unit,
@@ -443,6 +448,8 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                 sort: state.sort,
                 totalItems: state.session.totalItems,
                 countedItems: state.session.countedItems,
+                surplusItems: state.session.surplusItems,
+                shortageItems: state.session.shortageItems,
                 discrepancyItems: state.session.discrepancyItems,
                 totalMatching: state.totalMatching,
                 isCompleted: state.session.isCompleted,
@@ -450,31 +457,40 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
             },
             builder: (context, vm) {
               if (vm == null) return const SizedBox.shrink();
+              final detailBloc = context.read<StockCountDetailBloc>();
               return StockSearchFilterBar<StockCountFilter, StockItemsSort>(
                 searchController: _searchCtrl,
                 searchFocusNode: _searchFocusNode,
                 searchHint: l10n.stockCountSearchHint,
-                onSearchChanged: (v) => context
-                    .read<StockCountDetailBloc>()
-                    .add(StockCountSearchChanged(v)),
+                collapsibleSearch: true,
+                collapseSearchListenable: _collapseSearchNotifier,
+                searchScope: detailBloc.searchScope,
+                onSearchScopeChanged: (scope) {
+                  setState(() {});
+                  detailBloc.add(StockCountSearchScopeChanged(scope));
+                },
+                onSearchChanged: (v) =>
+                    detailBloc.add(StockCountSearchChanged(v)),
                 onSearchClear: () {
                   _searchCtrl.clear();
                   context.read<StockCountDetailBloc>().add(
                     const StockCountSearchChanged(''),
                   );
                 },
-                trailingAction: SizedBox(
-                  width: kMinInteractiveDimension,
-                  height: kMinInteractiveDimension,
-                  child: IconButton.filled(
-                    onPressed: vm.isCompleted
-                        ? null
-                        : () => StockCountScanActions.openSingleScan(context),
-                    tooltip: l10n.stockCountScanSingle,
-                    icon: const FaIcon(
-                      FontAwesomeIcons.barcode,
-                      size: AppIconSize.md,
-                    ),
+                trailingAction: IconButton.filled(
+                  onPressed: vm.isCompleted
+                      ? null
+                      : () => StockCountScanActions.openSingleScan(context),
+                  tooltip: l10n.stockCountScanSingle,
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(44, 36),
+                    padding: EdgeInsets.zero,
+                    shape: const StadiumBorder(),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  icon: const FaIcon(
+                    FontAwesomeIcons.barcode,
+                    size: AppIconSize.sm,
                   ),
                 ),
                 filters: [
@@ -493,9 +509,15 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                     accentColor: scheme.outline,
                   ),
                   StockFilterChipItem(
-                    value: StockCountFilter.variance,
-                    label: l10n.stockCountFilterVariance,
-                    count: vm.discrepancyItems,
+                    value: StockCountFilter.surplus,
+                    label: l10n.inventoryStatusOverage,
+                    count: vm.surplusItems,
+                    accentColor: scheme.primary,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.shortage,
+                    label: l10n.inventoryStatusShortage,
+                    count: vm.shortageItems,
                     accentColor: scheme.error,
                   ),
                 ],
@@ -713,7 +735,10 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                             : () => _adjustItem(context, item, vm.activeUnit, 1),
                         onEdit: vm.isCompleted
                             ? () {}
-                            : () => _openQuickEdit(context, item, vm.activeUnit),
+                            : () {
+                                _collapseSearchNotifier.value++;
+                                _openQuickEdit(context, item, vm.activeUnit);
+                              },
                       );
                     },
                   ),
