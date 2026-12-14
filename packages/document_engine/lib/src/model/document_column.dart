@@ -33,6 +33,7 @@ class DocumentColumn {
     this.exampleValue,
     this.isImportable = true,
     this.supportedAliases = const [],
+    this.groupLabel,
   });
 
   /// Factory for text column.
@@ -50,6 +51,7 @@ class DocumentColumn {
     String? exampleValue,
     bool isImportable = true,
     List<String> supportedAliases = const [],
+    String? groupLabel,
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -65,6 +67,7 @@ class DocumentColumn {
     exampleValue: exampleValue,
     isImportable: isImportable,
     supportedAliases: supportedAliases,
+    groupLabel: groupLabel,
   );
 
   /// Factory for integer column.
@@ -82,6 +85,7 @@ class DocumentColumn {
     String? exampleValue,
     bool isImportable = true,
     List<String> supportedAliases = const [],
+    String? groupLabel,
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -97,6 +101,7 @@ class DocumentColumn {
     exampleValue: exampleValue,
     isImportable: isImportable,
     supportedAliases: supportedAliases,
+    groupLabel: groupLabel,
   );
 
   /// Factory for decimal column.
@@ -260,6 +265,10 @@ class DocumentColumn {
 
   /// Supported alias names (e.g. Arabic and English synonyms) for automatic header mapping.
   final List<String> supportedAliases;
+
+  /// Optional super-header label used to group adjacent columns under a
+  /// shared parent header (e.g. `الكمية الدفترية` -> `رئيسي | فرعي | تحليلي`).
+  final String? groupLabel;
 
   /// Coerces a raw value into a [DocumentValue] adhering to this column's type.
   DocumentValue parseValue(Object? raw) {

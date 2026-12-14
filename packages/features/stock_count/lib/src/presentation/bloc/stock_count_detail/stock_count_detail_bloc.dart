@@ -1319,6 +1319,7 @@ class StockCountDetailBloc
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
 
+    final effectiveFilter = event.filter ?? current.filter;
     final res = await _listAllItems(sessionId);
     if (emit.isDone) return;
 
@@ -1327,12 +1328,18 @@ class StockCountDetailBloc
 
     switch (res) {
       case Ok(value: final items):
+        final filteredItems = effectiveFilter == StockCountFilter.all
+            ? items
+            : items
+                  .where((item) => _matchesFilter(item, effectiveFilter))
+                  .toList(growable: false);
         emit(
           latest.copyWith(
             effect: StockCountExportReadyEffect(
               _nextEffectId(),
               latest.session,
-              items,
+              filteredItems,
+              filter: effectiveFilter,
             ),
           ),
         );

@@ -53,10 +53,16 @@ final class StockCountUndoAvailableEffect extends StockCountDetailEffect {
 }
 
 final class StockCountExportReadyEffect extends StockCountDetailEffect {
-  const StockCountExportReadyEffect(super.id, this.session, this.items);
+  const StockCountExportReadyEffect(
+    super.id,
+    this.session,
+    this.items, {
+    this.filter = StockCountFilter.all,
+  });
 
   final StockCountSession session;
   final List<StockCountItem> items;
+  final StockCountFilter filter;
 }
 
 final class StockCountDetailErrorEffect extends StockCountDetailEffect {

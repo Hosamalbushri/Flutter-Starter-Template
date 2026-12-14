@@ -140,4 +140,80 @@ void main() {
 
     ctrl.dispose();
   });
+
+  test('StockCountExportHelper formats tier labels and per-tab titles', () {
+    final now = DateTime(2026, 12, 14);
+    final session = StockCountSession(
+      id: 'sess-1234',
+      title: 'جرد نهاية العام',
+      warehouseName: 'المستودع الرئيسي',
+      status: StockCountStatus.inProgress,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final shortageItem = StockCountItem(
+      id: 'item-1',
+      sessionId: session.id,
+      sku: 'SKU-1',
+      barcode: '123456',
+      name: 'صنف عجز',
+      subUnitFactor: 12,
+      expectedBreakdown: const StockQuantityBreakdown(main: 8, sub: 4),
+      countedBreakdown: const StockQuantityBreakdown(main: 7, sub: 4),
+      isCounted: true,
+      updatedAt: now,
+    );
+
+    expect(
+      StockCountExportHelper.statementTitleForFilter(
+        StockCountFilter.shortage,
+        session: session,
+        isRtl: true,
+      ),
+      'كشف العجز — جرد نهاية العام (المستودع الرئيسي)',
+    );
+
+    final dataset = StockCountExportHelper.buildDataset(
+      session: session,
+      items: [shortageItem],
+      skuLabel: 'الرمز',
+      barcodeLabel: 'الباركود',
+      nameLabel: 'الصنف',
+      expectedLabel: 'الرصيد الدفتري',
+      countedLabel: 'الرصيد الفعلي',
+      varianceLabel: 'الفارق',
+      reportTitle: StockCountExportHelper.statementTitleForFilter(
+        StockCountFilter.shortage,
+        session: session,
+        isRtl: true,
+      ),
+      isRtl: true,
+    );
+
+    final cols = dataset.definition.columns;
+    expect(cols.length, 12);
+    expect(
+      cols.where((c) => c.groupLabel == 'الرصيد الدفتري').map((c) => c.label),
+      ['رئيسي', 'فرعي', 'تحليلي'],
+    );
+    expect(
+      cols.where((c) => c.groupLabel == 'الرصيد الفعلي').map((c) => c.label),
+      ['رئيسي', 'فرعي', 'تحليلي'],
+    );
+    expect(
+      cols.where((c) => c.groupLabel == 'الفارق').map((c) => c.label),
+      ['رئيسي', 'فرعي', 'تحليلي'],
+    );
+
+    final row = dataset.rows.single.cells;
+    expect(row['expected_main']?.displayValue, '8');
+    expect(row['expected_sub']?.displayValue, '4');
+    expect(row['expected_analytical']?.displayValue, '0');
+    expect(row['counted_main']?.displayValue, '7');
+    expect(row['counted_sub']?.displayValue, '4');
+    expect(row['counted_analytical']?.displayValue, '0');
+    expect(row['variance_main']?.displayValue, '-1');
+    expect(row['variance_sub']?.displayValue, '0');
+    expect(row['variance_analytical']?.displayValue, '0');
+  });
 }

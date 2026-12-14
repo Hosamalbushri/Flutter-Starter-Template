@@ -123,7 +123,10 @@ final class StockCountUnknownBarcodeDismissed extends StockCountDetailEvent {
 }
 
 final class StockCountExportRequested extends StockCountDetailEvent {
-  const StockCountExportRequested();
+  const StockCountExportRequested({this.filter});
+
+  /// Optional tab filter to export. When null, exports the active tab filter.
+  final StockCountFilter? filter;
 }
 
 final class StockCountNextPageRequested extends StockCountDetailEvent {

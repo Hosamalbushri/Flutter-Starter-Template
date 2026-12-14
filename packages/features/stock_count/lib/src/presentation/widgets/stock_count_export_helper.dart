@@ -10,10 +10,200 @@ import 'package:shared_ui/shared_ui.dart';
 import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_count_session.dart';
 import '../../domain/entities/stock_merge_compare.dart';
+import '../../domain/entities/stock_quantity_breakdown.dart';
+import '../bloc/stock_count_detail/stock_count_detail_event.dart';
 
 /// Builds tabular datasets, PDF/CSV/Excel exports, and thermal ESC/POS receipts
 /// for a stock count session.
 abstract final class StockCountExportHelper {
+  /// Returns the localized statement title for [filter] and [session].
+  static String statementTitleForFilter(
+    StockCountFilter filter, {
+    required StockCountSession session,
+    required bool isRtl,
+  }) {
+    final prefix = switch (filter) {
+      StockCountFilter.all =>
+        isRtl ? 'كشف الجرد الشامل' : 'Full Stock Count Statement',
+      StockCountFilter.matched =>
+        isRtl ? 'كشف المطابقة' : 'Matched Items Statement',
+      StockCountFilter.surplus =>
+        isRtl ? 'كشف الزيادة' : 'Surplus Statement',
+      StockCountFilter.shortage =>
+        isRtl ? 'كشف العجز' : 'Shortage Statement',
+      StockCountFilter.variance =>
+        isRtl ? 'كشف الفروقات' : 'Variance Statement',
+      StockCountFilter.uncounted =>
+        isRtl ? 'كشف الأصناف غير المجرودة' : 'Uncounted Items Statement',
+    };
+    return '$prefix — ${session.title} (${session.warehouseName})';
+  }
+
+  /// Formats a [StockQuantityBreakdown] using explicit tier names & factors
+  /// (e.g. `8 رئيسية · 4 فرعية (×12)`) instead of `8 / 4 / 0`.
+  static String formatItemBreakdown(
+    StockCountItem item,
+    StockQuantityBreakdown breakdown, {
+    required bool isRtl,
+  }) {
+    final mainName = isRtl ? 'رئيسية' : 'Main';
+    final subName = isRtl ? 'فرعية' : 'Sub';
+    final analyticalName = isRtl ? 'تحليلية' : 'Analyt.';
+
+    final parts = <String>[];
+    if (breakdown.main != 0 ||
+        (breakdown.sub == 0 && breakdown.analytical == 0)) {
+      parts.add('${breakdown.main} $mainName');
+    }
+    if (breakdown.sub != 0) {
+      final factor = item.subUnitFactor > 1 ? ' (×${item.subUnitFactor})' : '';
+      parts.add('${breakdown.sub} $subName$factor');
+    }
+    if (breakdown.analytical != 0) {
+      final factor = item.analyticalUnitFactor > 1
+          ? ' (×${item.analyticalUnitFactor})'
+          : '';
+      parts.add('${breakdown.analytical} $analyticalName$factor');
+    }
+    return parts.join(' · ');
+  }
+
+  /// Formats an item's variance with sign and explicit tier names,
+  /// avoiding `0 / 0 / 0`.
+  static String formatItemVariance(
+    StockCountItem item, {
+    required bool isRtl,
+    required String matchedLabel,
+    required String uncountedLabel,
+  }) {
+    if (!item.isCounted) return uncountedLabel;
+    if (item.varianceTotalUnits == 0) return matchedLabel;
+    return _formatSignedBreakdown(item.varianceBreakdown, isRtl: isRtl);
+  }
+
+  static String _formatPlainBreakdown(
+    StockQuantityBreakdown breakdown, {
+    required bool isRtl,
+  }) {
+    final mainName = isRtl ? 'رئيسية' : 'Main';
+    final subName = isRtl ? 'فرعية' : 'Sub';
+    final analyticalName = isRtl ? 'تحليلية' : 'Analyt.';
+
+    final parts = <String>[];
+    if (breakdown.main != 0 ||
+        (breakdown.sub == 0 && breakdown.analytical == 0)) {
+      parts.add('${breakdown.main} $mainName');
+    }
+    if (breakdown.sub != 0) {
+      parts.add('${breakdown.sub} $subName');
+    }
+    if (breakdown.analytical != 0) {
+      parts.add('${breakdown.analytical} $analyticalName');
+    }
+    return parts.join(' · ');
+  }
+
+  static String _formatSignedBreakdown(
+    StockQuantityBreakdown breakdown, {
+    required bool isRtl,
+  }) {
+    if (breakdown.main == 0 &&
+        breakdown.sub == 0 &&
+        breakdown.analytical == 0) {
+      return isRtl ? 'مطابق' : 'Matched';
+    }
+    final mainName = isRtl ? 'رئيسية' : 'Main';
+    final subName = isRtl ? 'فرعية' : 'Sub';
+    final analyticalName = isRtl ? 'تحليلية' : 'Analyt.';
+    final isNegative =
+        breakdown.main < 0 || breakdown.sub < 0 || breakdown.analytical < 0;
+    final sign = isNegative ? '-' : '+';
+
+    final parts = <String>[];
+    if (breakdown.main != 0) parts.add('${breakdown.main.abs()} $mainName');
+    if (breakdown.sub != 0) parts.add('${breakdown.sub.abs()} $subName');
+    if (breakdown.analytical != 0) {
+      parts.add('${breakdown.analytical.abs()} $analyticalName');
+    }
+    return '$sign${parts.join(' · ')}';
+  }
+
+  /// Builds the column list with 3-tier grouped headers (`رئيسي | فرعي | تحليلي`)
+  /// under [expectedLabel], [countedLabel], and [varianceLabel].
+  static List<DocumentColumn> buildColumns({
+    required String skuLabel,
+    required String barcodeLabel,
+    required String nameLabel,
+    required String expectedLabel,
+    required String countedLabel,
+    required String varianceLabel,
+    required bool isRtl,
+  }) {
+    final mainLabel = isRtl ? 'رئيسي' : 'Main';
+    final subLabel = isRtl ? 'فرعي' : 'Sub';
+    final analyticalLabel = isRtl ? 'تحليلي' : 'Analyt.';
+
+    return <DocumentColumn>[
+      DocumentColumn.text(id: 'sku', label: skuLabel),
+      DocumentColumn.text(id: 'barcode', label: barcodeLabel),
+      DocumentColumn.text(id: 'name', label: nameLabel),
+      DocumentColumn.integer(
+        id: 'expected_main',
+        label: mainLabel,
+        groupLabel: expectedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'expected_sub',
+        label: subLabel,
+        groupLabel: expectedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'expected_analytical',
+        label: analyticalLabel,
+        groupLabel: expectedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'counted_main',
+        label: mainLabel,
+        groupLabel: countedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'counted_sub',
+        label: subLabel,
+        groupLabel: countedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'counted_analytical',
+        label: analyticalLabel,
+        groupLabel: countedLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'variance_main',
+        label: mainLabel,
+        groupLabel: varianceLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'variance_sub',
+        label: subLabel,
+        groupLabel: varianceLabel,
+        alignment: ColumnAlignment.center,
+      ),
+      DocumentColumn.integer(
+        id: 'variance_analytical',
+        label: analyticalLabel,
+        groupLabel: varianceLabel,
+        alignment: ColumnAlignment.center,
+      ),
+    ];
+  }
+
   static DocumentDataset buildDataset({
     required StockCountSession session,
     required List<StockCountItem> items,
@@ -23,41 +213,64 @@ abstract final class StockCountExportHelper {
     required String expectedLabel,
     required String countedLabel,
     required String varianceLabel,
+    String? reportTitle,
+    bool isRtl = true,
+    String matchedLabel = 'مطابق',
+    String uncountedLabel = 'غير مجرود',
   }) {
-    final columns = <DocumentColumn>[
-      DocumentColumn.text(id: 'sku', label: skuLabel),
-      DocumentColumn.text(id: 'barcode', label: barcodeLabel),
-      DocumentColumn.text(id: 'name', label: nameLabel),
-      DocumentColumn.text(id: 'expected', label: expectedLabel),
-      DocumentColumn.text(id: 'counted', label: countedLabel),
-      DocumentColumn.text(id: 'variance', label: varianceLabel),
-    ];
+    final columns = buildColumns(
+      skuLabel: skuLabel,
+      barcodeLabel: barcodeLabel,
+      nameLabel: nameLabel,
+      expectedLabel: expectedLabel,
+      countedLabel: countedLabel,
+      varianceLabel: varianceLabel,
+      isRtl: isRtl,
+    );
 
     final definition = DocumentDefinition(
       id: 'stock_count_report',
-      title: '${session.title} (${session.warehouseName})',
+      title: reportTitle ?? '${session.title} (${session.warehouseName})',
       columns: columns,
     );
 
     final rows = [
       for (var i = 0; i < items.length; i++)
-        DocumentRow(
-          index: i,
-          cells: <String, DocumentValue>{
-            'sku': TextDocumentValue(items[i].sku),
-            'barcode': TextDocumentValue(items[i].barcode),
-            'name': TextDocumentValue(items[i].name),
-            'expected': TextDocumentValue(
-              items[i].expectedBreakdown.formatCompact(),
-            ),
-            'counted': TextDocumentValue(
-              items[i].countedBreakdown.formatCompact(),
-            ),
-            'variance': TextDocumentValue(
-              items[i].varianceBreakdown.formatCompact(),
-            ),
-          },
-        ),
+        () {
+          final item = items[i];
+          final exp = item.expectedBreakdown;
+          final cnt = item.countedBreakdown;
+          final varB = item.varianceBreakdown;
+          return DocumentRow(
+            index: i,
+            cells: <String, DocumentValue>{
+              'sku': TextDocumentValue(item.sku),
+              'barcode': TextDocumentValue(item.barcode),
+              'name': TextDocumentValue(item.name),
+              'expected_main': IntDocumentValue(exp.main),
+              'expected_sub': IntDocumentValue(exp.sub),
+              'expected_analytical': IntDocumentValue(exp.analytical),
+              'counted_main': item.isCounted
+                  ? IntDocumentValue(cnt.main)
+                  : const TextDocumentValue('-'),
+              'counted_sub': item.isCounted
+                  ? IntDocumentValue(cnt.sub)
+                  : const TextDocumentValue('-'),
+              'counted_analytical': item.isCounted
+                  ? IntDocumentValue(cnt.analytical)
+                  : const TextDocumentValue('-'),
+              'variance_main': item.isCounted
+                  ? IntDocumentValue(varB.main)
+                  : const TextDocumentValue('-'),
+              'variance_sub': item.isCounted
+                  ? IntDocumentValue(varB.sub)
+                  : const TextDocumentValue('-'),
+              'variance_analytical': item.isCounted
+                  ? IntDocumentValue(varB.analytical)
+                  : const TextDocumentValue('-'),
+            },
+          );
+        }(),
     ];
 
     return DocumentDataset(definition: definition, rows: rows);
@@ -69,6 +282,7 @@ abstract final class StockCountExportHelper {
     BuildContext context, {
     required StockCountSession session,
     required List<StockCountItem> items,
+    StockCountFilter filter = StockCountFilter.all,
   }) async {
     final l10n = context.l10n;
     if (items.isEmpty) {
@@ -87,23 +301,31 @@ abstract final class StockCountExportHelper {
     final expectedLabel = l10n.stockCountExpectedQty;
     final countedLabel = l10n.stockCountCountedQty;
     final varianceLabel = l10n.stockCountVariance;
+    final matchedLabel = l10n.stockCountMatchedLabel;
+    final uncountedLabel = l10n.stockCountFilterUncounted;
+    final statementTitle = statementTitleForFilter(
+      filter,
+      session: session,
+      isRtl: isRtl,
+    );
     final snapshot = List<StockCountItem>.unmodifiable(items);
 
-    final columns = <DocumentColumn>[
-      DocumentColumn.text(id: 'sku', label: skuLabel),
-      DocumentColumn.text(id: 'barcode', label: barcodeLabel),
-      DocumentColumn.text(id: 'name', label: nameLabel),
-      DocumentColumn.text(id: 'expected', label: expectedLabel),
-      DocumentColumn.text(id: 'counted', label: countedLabel),
-      DocumentColumn.text(id: 'variance', label: varianceLabel),
-    ];
+    final columns = buildColumns(
+      skuLabel: skuLabel,
+      barcodeLabel: barcodeLabel,
+      nameLabel: nameLabel,
+      expectedLabel: expectedLabel,
+      countedLabel: countedLabel,
+      varianceLabel: varianceLabel,
+      isRtl: isRtl,
+    );
 
     final shortId = session.id.length > 8
         ? session.id.substring(0, 8)
         : session.id;
     final config = UnifiedPrintConfig(
-      title: session.title,
-      fileNamePrefix: 'stock_count_$shortId',
+      title: statementTitle,
+      fileNamePrefix: 'stock_count_${filter.name}_$shortId',
       maxPreviewRows: 150,
       datasetBuilder: (_) => kIsWeb
           ? Future.value(
@@ -116,6 +338,10 @@ abstract final class StockCountExportHelper {
                 expectedLabel: expectedLabel,
                 countedLabel: countedLabel,
                 varianceLabel: varianceLabel,
+                reportTitle: statementTitle,
+                isRtl: isRtl,
+                matchedLabel: matchedLabel,
+                uncountedLabel: uncountedLabel,
               ),
             )
           : Isolate.run(
@@ -128,18 +354,26 @@ abstract final class StockCountExportHelper {
                 expectedLabel: expectedLabel,
                 countedLabel: countedLabel,
                 varianceLabel: varianceLabel,
+                reportTitle: statementTitle,
+                isRtl: isRtl,
+                matchedLabel: matchedLabel,
+                uncountedLabel: uncountedLabel,
               ),
             ),
       emptyMessage: l10n.stockCountEmptyItems,
       reportDefinition: ReportDefinition(
-        id: 'stock_count_report',
-        title: '${session.title} — ${session.warehouseName}',
+        id: 'stock_count_${filter.name}_report',
+        title: statementTitle,
         columns: columns,
         textDirection: isRtl
             ? DocumentTextDirection.rtl
             : DocumentTextDirection.ltr,
       ),
-      pdfOptions: const PdfReportOptions(stripedRows: true),
+      pdfOptions: const PdfReportOptions(
+        stripedRows: true,
+        showGridLines: true,
+        tableChunkSize: 1000,
+      ),
     );
 
     await UnifiedPrintHelper.openPreview(context, config: config);
@@ -165,11 +399,21 @@ abstract final class StockCountExportHelper {
       ..divider();
 
     for (final item in items) {
-      builder.text(
-        '${item.name} | Exp:${item.expectedBreakdown.formatCompact()} '
-        'Cnt:${item.countedBreakdown.formatCompact()} '
-        'Var:${item.varianceBreakdown.formatCompact()}',
+      final exp = formatItemBreakdown(
+        item,
+        item.expectedBreakdown,
+        isRtl: false,
       );
+      final cnt = item.isCounted
+          ? formatItemBreakdown(item, item.countedBreakdown, isRtl: false)
+          : 'Uncounted';
+      final variance = formatItemVariance(
+        item,
+        isRtl: false,
+        matchedLabel: 'Matched',
+        uncountedLabel: 'Uncounted',
+      );
+      builder.text('${item.name} | Exp:$exp | Cnt:$cnt | Var:$variance');
     }
 
     builder
@@ -230,20 +474,32 @@ abstract final class StockCountExportHelper {
               'sku': TextDocumentValue(rowsSnapshot[i].sku),
               'name': TextDocumentValue(rowsSnapshot[i].name),
               'expected': TextDocumentValue(
-                rowsSnapshot[i].expectedBreakdown.formatCompact(),
+                _formatPlainBreakdown(
+                  rowsSnapshot[i].expectedBreakdown,
+                  isRtl: isRtl,
+                ),
               ),
               'counterA': TextDocumentValue(
                 rowsSnapshot[i].itemA?.isCounted == true
-                    ? rowsSnapshot[i].itemA!.countedBreakdown.formatCompact()
+                    ? _formatPlainBreakdown(
+                        rowsSnapshot[i].itemA!.countedBreakdown,
+                        isRtl: isRtl,
+                      )
                     : '-',
               ),
               'counterB': TextDocumentValue(
                 rowsSnapshot[i].itemB?.isCounted == true
-                    ? rowsSnapshot[i].itemB!.countedBreakdown.formatCompact()
+                    ? _formatPlainBreakdown(
+                        rowsSnapshot[i].itemB!.countedBreakdown,
+                        isRtl: isRtl,
+                      )
                     : '-',
               ),
               'diff': TextDocumentValue(
-                rowsSnapshot[i].diffBreakdown.formatCompact(),
+                _formatSignedBreakdown(
+                  rowsSnapshot[i].diffBreakdown,
+                  isRtl: isRtl,
+                ),
               ),
             },
           ),

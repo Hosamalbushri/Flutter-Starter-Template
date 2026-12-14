@@ -54,7 +54,7 @@ class PdfReportOptions {
     this.showGridLines = true,
     this.stripedRows = false,
     this.maxPages = 500,
-    this.tableChunkSize = 50,
+    this.tableChunkSize = 500,
     this.primaryColor = const PdfColor.fromInt(0xFF1E88E5),
     this.headerBackgroundColor = const PdfColor.fromInt(0xFFF5F5F5),
     this.subtotalBackgroundColor = const PdfColor.fromInt(0xFFFAFAFA),

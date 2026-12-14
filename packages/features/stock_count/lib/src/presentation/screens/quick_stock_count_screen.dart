@@ -16,6 +16,7 @@ import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/quick_count_grid_tile.dart';
 import '../widgets/quick_count_spotlight_card.dart';
 import '../widgets/stock_bottom_dock.dart';
+import '../widgets/stock_count_export_helper.dart';
 import '../widgets/stock_count_scan_actions.dart';
 import '../widgets/stock_search_filter_bar.dart';
 import '../widgets/stock_unit_tier_selector.dart';
@@ -121,8 +122,17 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
                 const StockCountLastActionUndone(),
               ),
             );
-          case StockCountExportReadyEffect():
-            break;
+          case StockCountExportReadyEffect(
+            :final session,
+            :final items,
+            :final filter,
+          ):
+            StockCountExportHelper.openPreview(
+              context,
+              session: session,
+              items: items,
+              filter: filter,
+            );
           case StockCountDetailErrorEffect(:final message):
             AppSnackbar.show(
               context,

@@ -361,6 +361,205 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
     );
   }
 
+  Future<void> _openExportByTabSheet(BuildContext context) async {
+    final bloc = context.read<StockCountDetailBloc>();
+    final state = bloc.state;
+    if (state is! StockCountDetailLoaded) return;
+
+    final l10n = context.l10n;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final session = state.session;
+    final uncountedCount = (session.totalItems - session.countedItems).clamp(
+      0,
+      session.totalItems,
+    );
+
+    final options =
+        <
+          ({
+            StockCountFilter filter,
+            String label,
+            int count,
+            FaIconData icon,
+          })
+        >[
+          (
+            filter: StockCountFilter.all,
+            label: isRtl ? 'كشف الجرد الشامل' : 'Full Stock Count Statement',
+            count: session.totalItems,
+            icon: FontAwesomeIcons.boxesStacked,
+          ),
+          (
+            filter: StockCountFilter.shortage,
+            label: isRtl ? 'كشف العجز' : 'Shortage Statement',
+            count: session.shortageItems,
+            icon: FontAwesomeIcons.arrowTrendDown,
+          ),
+          (
+            filter: StockCountFilter.surplus,
+            label: isRtl ? 'كشف الزيادة' : 'Surplus Statement',
+            count: session.surplusItems,
+            icon: FontAwesomeIcons.arrowTrendUp,
+          ),
+          (
+            filter: StockCountFilter.variance,
+            label: isRtl ? 'كشف الفروقات' : 'Variance Statement',
+            count: session.discrepancyItems,
+            icon: FontAwesomeIcons.scaleUnbalanced,
+          ),
+          (
+            filter: StockCountFilter.matched,
+            label: isRtl ? 'كشف المطابقة' : 'Matched Statement',
+            count: session.matchedItems,
+            icon: FontAwesomeIcons.circleCheck,
+          ),
+          (
+            filter: StockCountFilter.uncounted,
+            label: isRtl
+                ? 'كشف الأصناف غير المجرودة'
+                : 'Uncounted Items Statement',
+            count: uncountedCount,
+            icon: FontAwesomeIcons.hourglassHalf,
+          ),
+        ];
+
+    // Place the currently active tab first for one-tap access.
+    final activeIndex = options.indexWhere((o) => o.filter == state.filter);
+    if (activeIndex > 0) {
+      final activeOption = options.removeAt(activeIndex);
+      options.insert(0, activeOption);
+    }
+
+    final chosen = await showModalBottomSheet<StockCountFilter>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final colorScheme = Theme.of(sheetCtx).colorScheme;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.stockCountExportPdf,
+                style: Theme.of(
+                  sheetCtx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                isRtl
+                    ? 'اختر التبويب المطلوب إنشاء الكشف وتصديره'
+                    : 'Choose the tab to generate and export its statement',
+                style: Theme.of(sheetCtx).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.xs),
+                  itemBuilder: (_, i) {
+                    final opt = options[i];
+                    final isCurrent = opt.filter == state.filter;
+                    return Material(
+                      color: isCurrent
+                          ? colorScheme.primaryContainer.withValues(alpha: 0.45)
+                          : colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      child: ListTile(
+                        enabled: opt.count > 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        leading: FaIcon(
+                          opt.icon,
+                          size: AppIconSize.md,
+                          color: isCurrent
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                opt.label,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(sheetCtx).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      fontWeight: isCurrent
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                            if (isCurrent) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xs,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.full,
+                                  ),
+                                ),
+                                child: Text(
+                                  isRtl ? 'الحالي' : 'Active',
+                                  style: Theme.of(sheetCtx).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: colorScheme.onPrimary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(AppRadius.full),
+                          ),
+                          child: Text(
+                            '${opt.count}',
+                            style: Theme.of(sheetCtx).textTheme.labelMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        onTap: () => Navigator.of(sheetCtx).pop(opt.filter),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (chosen != null && context.mounted) {
+      bloc.add(StockCountExportRequested(filter: chosen));
+    }
+  }
+
   Future<void> _showAddItemSheet(
     BuildContext context, {
     String initialBarcode = '',
@@ -443,11 +642,16 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
                 message: l10n.stockCountStatusCompleted,
                 variant: AppSnackbarVariant.success,
               );
-            case StockCountExportReadyEffect(:final session, :final items):
+            case StockCountExportReadyEffect(
+              :final session,
+              :final items,
+              :final filter,
+            ):
               StockCountExportHelper.openPreview(
                 context,
                 session: session,
                 items: items,
+                filter: filter,
               );
             case StockCountDetailErrorEffect(:final message):
               AppSnackbar.show(
@@ -548,9 +752,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
                               case 'import':
                                 _openImport(context);
                               case 'export':
-                                context.read<StockCountDetailBloc>().add(
-                                  const StockCountExportRequested(),
-                                );
+                                _openExportByTabSheet(context);
                               case 'finalize':
                                 _confirmFinalize(context);
                             }

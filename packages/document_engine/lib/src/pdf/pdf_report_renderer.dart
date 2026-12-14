@@ -444,32 +444,169 @@ class PdfReportRenderer implements ReportRenderer {
         : options.bodyFontSize;
     final chunkSize = options.tableChunkSize < 1 ? 50 : options.tableChunkSize;
 
-    final displayColumns = definition.isRtl
-        ? definition.columns.reversed
-        : definition.columns;
+    final displayColumns = (definition.isRtl
+            ? definition.columns.reversed
+            : definition.columns)
+        .toList(growable: false);
+
+    // Group consecutive columns that share a non-null [DocumentColumn.groupLabel].
+    final columnGroups = <({String? groupLabel, List<DocumentColumn> cols})>[];
+    for (final col in displayColumns) {
+      final groupLabel = col.groupLabel;
+      if (groupLabel != null &&
+          columnGroups.isNotEmpty &&
+          columnGroups.last.groupLabel == groupLabel) {
+        columnGroups.last.cols.add(col);
+      } else {
+        columnGroups.add((groupLabel: groupLabel, cols: [col]));
+      }
+    }
 
     final headerBg = options.headerBackgroundColor ==
             const PdfColor.fromInt(0xFFF5F5F5)
         ? const PdfColor.fromInt(0xFFE8EBEF)
         : options.headerBackgroundColor;
 
-    pw.TableRow buildHeaderRow() {
-      final headerCells = displayColumns.map((col) {
-        return pw.Container(
-          padding: pw.EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: verticalPadding + 1.5,
+    pw.Widget buildCellText(
+      String text,
+      DocumentColumn col, {
+      required bool isBold,
+      double? fontSize,
+      double verticalPad = 0,
+      double horizontalPad = 0,
+      pw.Alignment? overrideAlignment,
+    }) {
+      final isNegative = _isNegativeNumberText(text);
+      return pw.Container(
+        padding: pw.EdgeInsets.symmetric(
+          horizontal: horizontalPad,
+          vertical: verticalPad,
+        ),
+        alignment:
+            overrideAlignment ?? _resolveAlignment(col.alignment, textDirection),
+        child: pw.Text(
+          text,
+          textDirection: textDirection,
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(
+            fontSize: fontSize ?? bodyFontSize,
+            fontWeight: (isBold || isNegative)
+                ? pw.FontWeight.bold
+                : pw.FontWeight.normal,
+            color: isNegative ? _negativeTextColor : PdfColors.black,
           ),
-          alignment: _resolveAlignment(col.alignment, textDirection),
-          child: pw.Text(
-            col.label,
-            textAlign: pw.TextAlign.center,
-            style: pw.TextStyle(
-              fontWeight: pw.FontWeight.bold,
-              fontSize: headerFontSize,
-              color: PdfColors.black,
+        ),
+      );
+    }
+
+    pw.Widget buildGroupRowCells(
+      List<DocumentColumn> subCols,
+      String Function(DocumentColumn col) textForCol, {
+      required bool isBold,
+      double? fontSize,
+    }) {
+      final innerBorderColor =
+          options.showGridLines ? PdfColors.black : PdfColors.grey400;
+      final innerBorderWidth = options.showGridLines ? 0.6 : 0.5;
+      final borderSide = pw.BorderSide(
+        color: innerBorderColor,
+        width: innerBorderWidth,
+      );
+      return pw.Directionality(
+        textDirection: pw.TextDirection.ltr,
+        child: pw.Stack(
+          children: [
+            pw.Positioned.fill(
+              child: pw.Row(
+                children: [
+                  for (var i = 0; i < subCols.length; i++)
+                    pw.Expanded(
+                      child: pw.Container(
+                        decoration: i < subCols.length - 1
+                            ? pw.BoxDecoration(
+                                border: pw.Border(right: borderSide),
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
+            pw.Row(
+              children: [
+                for (final subCol in subCols)
+                  pw.Expanded(
+                    child: buildCellText(
+                      textForCol(subCol),
+                      subCol,
+                      isBold: isBold,
+                      fontSize: fontSize,
+                      horizontalPad: horizontalPadding * 0.5,
+                      verticalPad: verticalPadding,
+                      overrideAlignment: pw.Alignment.center,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    pw.TableRow buildHeaderRow() {
+      final headerCells = columnGroups.map((group) {
+        if (group.groupLabel == null || group.cols.length == 1) {
+          final col = group.cols.first;
+          return pw.Container(
+            padding: pw.EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: verticalPadding + 1.5,
+            ),
+            alignment: pw.Alignment.center,
+            child: pw.Text(
+              col.label,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: headerFontSize,
+                color: PdfColors.black,
+              ),
+            ),
+          );
+        }
+
+        return pw.Column(
+          mainAxisSize: pw.MainAxisSize.min,
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Container(
+              padding: pw.EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: verticalPadding,
+              ),
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  bottom: pw.BorderSide(color: PdfColors.black, width: 0.6),
+                ),
+              ),
+              alignment: pw.Alignment.center,
+              child: pw.Text(
+                group.groupLabel!,
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: headerFontSize,
+                  color: PdfColors.black,
+                ),
+              ),
+            ),
+            buildGroupRowCells(
+              group.cols,
+              (subCol) => subCol.label,
+              isBold: true,
+              fontSize: headerFontSize - 0.5,
+            ),
+          ],
         );
       }).toList();
 
@@ -480,7 +617,25 @@ class PdfReportRenderer implements ReportRenderer {
       );
     }
 
+    final hasGroupedColumns = columnGroups.any(
+      (g) => g.groupLabel != null && g.cols.length > 1,
+    );
+
     pw.Table wrapTable(List<pw.TableRow> rows) => pw.Table(
+      defaultVerticalAlignment: hasGroupedColumns
+          ? pw.TableCellVerticalAlignment.full
+          : pw.TableCellVerticalAlignment.middle,
+      columnWidths: hasGroupedColumns
+          ? {
+              for (var i = 0; i < columnGroups.length; i++)
+                i: pw.FlexColumnWidth(
+                  columnGroups[i].groupLabel != null &&
+                          columnGroups[i].cols.length > 1
+                      ? columnGroups[i].cols.length * 0.85
+                      : (columnGroups[i].cols.first.id == 'name' ? 2.2 : 1.0),
+                ),
+            }
+          : null,
       border: options.showGridLines
           ? pw.TableBorder.all(color: PdfColors.black, width: 0.6)
           : const pw.TableBorder(
@@ -530,7 +685,7 @@ class PdfReportRenderer implements ReportRenderer {
                   ),
                 ),
               ),
-              for (var i = 1; i < definition.columns.length; i++) pw.SizedBox(),
+              for (var i = 1; i < columnGroups.length; i++) pw.SizedBox(),
             ],
           ),
         );
@@ -539,25 +694,26 @@ class PdfReportRenderer implements ReportRenderer {
 
       for (var rowIdx = 0; rowIdx < group.rows.length; rowIdx++) {
         final row = group.rows[rowIdx];
-        final rowCells = displayColumns.map((col) {
-          final val = row[col.id];
-          final display = val.isNull ? '-' : val.displayValue;
-          final isNegative = _isNegativeNumberText(display);
-          return pw.Container(
-            padding: pw.EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: verticalPadding,
-            ),
-            alignment: _resolveAlignment(col.alignment, textDirection),
-            child: pw.Text(
+        final rowCells = columnGroups.map((colGroup) {
+          if (colGroup.groupLabel == null || colGroup.cols.length == 1) {
+            final col = colGroup.cols.first;
+            final val = row[col.id];
+            final display = val.isNull ? '-' : val.displayValue;
+            return buildCellText(
               display,
-              style: pw.TextStyle(
-                fontSize: bodyFontSize,
-                fontWeight:
-                    isNegative ? pw.FontWeight.bold : pw.FontWeight.normal,
-                color: isNegative ? _negativeTextColor : PdfColors.black,
-              ),
-            ),
+              col,
+              isBold: false,
+              horizontalPad: horizontalPadding,
+              verticalPad: verticalPadding,
+            );
+          }
+          return buildGroupRowCells(
+            colGroup.cols,
+            (subCol) {
+              final val = row[subCol.id];
+              return val.isNull ? '-' : val.displayValue;
+            },
+            isBold: false,
           );
         }).toList();
 
@@ -572,34 +728,34 @@ class PdfReportRenderer implements ReportRenderer {
         rowsInCurrentChunk++;
 
         if (rowsInCurrentChunk >= chunkSize) {
-          flushChunk();
+          flushChunk(includeHeaderOnNext: false);
         }
       }
 
       if (group.subtotals.isNotEmpty) {
-        final subtotalCells = displayColumns.map((col) {
-          final hasSubtotal = group.subtotals.containsKey(col.id);
-          final text = hasSubtotal
-              ? group.subtotals[col.id]!.displayValue
-              : (col == definition.columns.first
-                    ? (definition.isRtl ? 'الإجمالي الفرعي' : 'Subtotal')
-                    : '');
-
-          final isNegative = _isNegativeNumberText(text);
-          return pw.Container(
-            padding: pw.EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: verticalPadding,
-            ),
-            alignment: _resolveAlignment(col.alignment, textDirection),
-            child: pw.Text(
+        final subtotalCells = columnGroups.map((colGroup) {
+          if (colGroup.groupLabel == null || colGroup.cols.length == 1) {
+            final col = colGroup.cols.first;
+            final hasSubtotal = group.subtotals.containsKey(col.id);
+            final text = hasSubtotal
+                ? group.subtotals[col.id]!.displayValue
+                : (col == definition.columns.first
+                      ? (definition.isRtl ? 'الإجمالي الفرعي' : 'Subtotal')
+                      : '');
+            return buildCellText(
               text,
-              style: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold,
-                fontSize: bodyFontSize,
-                color: isNegative ? _negativeTextColor : PdfColors.black,
-              ),
-            ),
+              col,
+              isBold: true,
+              horizontalPad: horizontalPadding,
+              verticalPad: verticalPadding,
+            );
+          }
+          return buildGroupRowCells(
+            colGroup.cols,
+            (subCol) => group.subtotals.containsKey(subCol.id)
+                ? group.subtotals[subCol.id]!.displayValue
+                : '',
+            isBold: true,
           );
         }).toList();
 
@@ -617,29 +773,31 @@ class PdfReportRenderer implements ReportRenderer {
 
     // 3. Grand Totals Row
     if (evaluated.grandTotals.isNotEmpty) {
-      final grandTotalCells = displayColumns.map((col) {
-        final hasTotal = evaluated.grandTotals.containsKey(col.id);
-        final text = hasTotal
-            ? evaluated.grandTotals[col.id]!.displayValue
-            : (col == definition.columns.first
-                  ? (definition.isRtl ? 'الإجمالي الكلي' : 'Grand Total')
-                  : '');
-
-        final isNegative = _isNegativeNumberText(text);
-        return pw.Container(
-          padding: pw.EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: verticalPadding + 1,
-          ),
-          alignment: _resolveAlignment(col.alignment, textDirection),
-          child: pw.Text(
+      final grandTotalCells = columnGroups.map((colGroup) {
+        if (colGroup.groupLabel == null || colGroup.cols.length == 1) {
+          final col = colGroup.cols.first;
+          final hasTotal = evaluated.grandTotals.containsKey(col.id);
+          final text = hasTotal
+              ? evaluated.grandTotals[col.id]!.displayValue
+              : (col == definition.columns.first
+                    ? (definition.isRtl ? 'الإجمالي الكلي' : 'Grand Total')
+                    : '');
+          return buildCellText(
             text,
-            style: pw.TextStyle(
-              fontWeight: pw.FontWeight.bold,
-              fontSize: headerFontSize,
-              color: isNegative ? _negativeTextColor : PdfColors.black,
-            ),
-          ),
+            col,
+            isBold: true,
+            fontSize: headerFontSize,
+            horizontalPad: horizontalPadding,
+            verticalPad: verticalPadding + 1,
+          );
+        }
+        return buildGroupRowCells(
+          colGroup.cols,
+          (subCol) => evaluated.grandTotals.containsKey(subCol.id)
+              ? evaluated.grandTotals[subCol.id]!.displayValue
+              : '',
+          isBold: true,
+          fontSize: headerFontSize,
         );
       }).toList();
 

@@ -205,5 +205,58 @@ void main() {
         expect(bytes.length, greaterThan(10000));
       },
     );
+
+    test('renders RTL report with 3-tier grouped column headers', () async {
+      final columns = [
+        DocumentColumn.text(id: 'sku', label: 'الرمز'),
+        DocumentColumn.text(id: 'name', label: 'اسم الصنف'),
+        DocumentColumn.integer(
+          id: 'exp_main',
+          label: 'رئيسي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+        DocumentColumn.integer(
+          id: 'exp_sub',
+          label: 'فرعي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+        DocumentColumn.integer(
+          id: 'exp_ana',
+          label: 'تحليلي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+      ];
+      final def = ReportDefinition(
+        id: 'grouped_test',
+        title: 'كشف العجز',
+        columns: columns,
+        textDirection: DocumentTextDirection.rtl,
+      );
+      final schema = DocumentDefinition(
+        id: 'grouped_test',
+        title: 'كشف العجز',
+        columns: columns,
+      );
+      final dataset = DocumentDataset(
+        definition: schema,
+        rows: [
+          DocumentRow(
+            index: 0,
+            cells: {
+              'sku': const TextDocumentValue('SKU-1'),
+              'name': const TextDocumentValue('صنف تجريبي'),
+              'exp_main': const IntDocumentValue(8),
+              'exp_sub': const IntDocumentValue(4),
+              'exp_ana': const IntDocumentValue(0),
+            },
+          ),
+        ],
+      );
+      const gridRenderer = PdfReportRenderer(
+        options: PdfReportOptions(stripedRows: true, showGridLines: true),
+      );
+      final bytes = await gridRenderer.render(def, dataset);
+      expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
   });
 }
