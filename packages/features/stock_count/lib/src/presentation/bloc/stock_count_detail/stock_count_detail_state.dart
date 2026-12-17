@@ -30,6 +30,12 @@ final class StockCountUnknownBarcodeEffect extends StockCountDetailEffect {
   final String barcode;
 }
 
+final class StockCountOpenItemDetailsEffect extends StockCountDetailEffect {
+  const StockCountOpenItemDetailsEffect(super.id, this.item);
+
+  final StockCountItem item;
+}
+
 final class StockCountBatchAppliedEffect extends StockCountDetailEffect {
   const StockCountBatchAppliedEffect(super.id, this.count);
 
@@ -85,6 +91,8 @@ sealed class StockCountDetailState with _$StockCountDetailState {
     @Default(false) bool inlineScannerOpen,
     @Default(false) bool hasMore,
     @Default(false) bool isLoadingMore,
+    @Default(false) bool isQuerying,
+    @Default(false) bool isProcessingAction,
     @Default(0) int totalMatching,
     String? lastScannedItemId,
     StockCountItem? spotlightItem,

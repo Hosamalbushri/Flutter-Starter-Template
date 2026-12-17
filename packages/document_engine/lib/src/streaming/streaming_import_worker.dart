@@ -12,6 +12,8 @@ import '../import/import_validation.dart';
 import '../model/document_row.dart';
 import '../progress/cancellation_token.dart';
 import '../progress/document_progress.dart';
+import '../xlsx/xlsx_options.dart';
+import '../xlsx/xlsx_streaming_reader.dart';
 import 'streaming_import_io.dart';
 import 'streaming_import_models.dart';
 import 'streaming_import_staging.dart';
@@ -637,6 +639,56 @@ Future<void> _workerEntryPoint(_WorkerInit init) async {
     }
 
     if (currentBatch.isNotEmpty) {
+      final canCommit =
+          validCount > 0 && (init.definition.allowPartial || invalidCount == 0);
+      if (canCommit) {
+        await sendBatchAndAwaitAck();
+      }
+    } else if (init.format == 'xlsx') {
+      final source = FileStreamingImportSource(init.filePath);
+      const xlsxOptions = XlsxImportOptions();
+      parseWatch.start();
+      await for (final rawRow in XlsxStreamingReader.parseRows(
+        source,
+        init.definition,
+        xlsxOptions,
+        null,
+      )) {
+        if (isCancelled) {
+          throw const DocumentCancellationFailure('Cancelled by user.');
+        }
+        totalRead++;
+        final maxRows = init.definition.maxRows;
+        if (maxRows != null && totalRead > maxRows) {
+          throw DocumentValidationFailure(
+            'Document contains more than $maxRows rows.',
+          );
+        }
+
+        validationWatch.start();
+        final result = validator.validate(rawRow);
+        validationWatch.stop();
+
+        if (!result.isValid) {
+          invalidCount++;
+          if (result.isDuplicate) duplicateCount++;
+          if (issues.length < init.maxReportedIssues) {
+            issues.addAll(
+              result.issues.take(init.maxReportedIssues - issues.length),
+            );
+          }
+        } else {
+          validCount++;
+          currentBatch.add(result.row!);
+          if (currentBatch.length >= batchSize) {
+            parseWatch.stop();
+            await sendBatchAndAwaitAck();
+            parseWatch.start();
+          }
+        }
+      }
+      parseWatch.stop();
+
       final canCommit =
           validCount > 0 && (init.definition.allowPartial || invalidCount == 0);
       if (canCommit) {

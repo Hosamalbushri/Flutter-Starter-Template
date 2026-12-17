@@ -21,10 +21,13 @@ abstract interface class StockCountRepository {
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
   });
+
+  Future<StockCountItem?> findFirstUncountedItem(String sessionId);
 
   Future<StockCountItem> upsertItem(StockCountItemInput input);
 

@@ -51,6 +51,9 @@ typedef _SessionFilterBarSlice = ({
   int discrepancyItems,
   int matchedItems,
   int totalMatching,
+  int positiveExpectedItems,
+  int zeroExpectedItems,
+  int negativeExpectedItems,
 });
 
 typedef _SessionItemsSlice = ({
@@ -174,10 +177,10 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
   }
 
   Future<void> _jumpToNextUncounted(BuildContext context) async {
-    final state = context.read<StockCountDetailBloc>().state;
-    if (state is! StockCountDetailLoaded) return;
-    final nextUncounted = state.items.where((i) => !i.isCounted).firstOrNull;
-    if (nextUncounted == null) return;
+    final bloc = context.read<StockCountDetailBloc>();
+    if (bloc.state is! StockCountDetailLoaded) return;
+    final nextUncounted = await bloc.findNextUncountedItem();
+    if (nextUncounted == null || !context.mounted) return;
     await _openEditSheet(context, nextUncounted);
   }
 
@@ -293,6 +296,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
         title: context.l10n.stockCountImportItems,
         importDefinition: delegate.importDefinition,
         showQuotaBanner: false,
+        taskKey: 'stock_count_import_$sessionId',
         onCommitImport:
             ({
               required bytes,
@@ -607,7 +611,15 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
 
           switch (effect) {
             case StockCountUnknownBarcodeEffect(:final barcode):
-              _showUnknownBarcodeSheet(context, barcode);
+              StockCountScanActions.handleUnknownBarcode(
+                context,
+                barcode: barcode,
+                onAsk: (code) => _showUnknownBarcodeSheet(context, code),
+                onOpenAdd: (code) =>
+                    _showAddItemSheet(context, initialBarcode: code),
+              );
+            case StockCountOpenItemDetailsEffect(:final item):
+              _openEditSheet(context, item);
             case StockCountBatchAppliedEffect(:final count):
               widget.onSessionMutated?.call();
               AppSnackbar.show(
@@ -661,11 +673,14 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
               );
           }
         },
-        child: BlocSelector<
-          StockCountDetailBloc,
-          StockCountDetailState,
-          _SessionScaffoldSlice
-        >(
+        child: AppHardwareBarcodeListener(
+          onBarcodeScanned: (code) =>
+              StockCountScanActions.dispatchScannedCode(context, code),
+          child: BlocSelector<
+            StockCountDetailBloc,
+            StockCountDetailState,
+            _SessionScaffoldSlice
+          >(
           selector: (state) {
             return switch (state) {
               StockCountDetailInitial() || StockCountDetailLoading() => (
@@ -745,6 +760,8 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
                           ),
                           onSelected: (action) {
                             switch (action) {
+                              case 'rapid_scan':
+                                StockCountScanActions.openRapidScan(context);
                               case 'inline_scanner':
                                 context.read<StockCountDetailBloc>().add(
                                   const StockCountInlineScannerToggled(),
@@ -758,6 +775,25 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
                             }
                           },
                           itemBuilder: (menuCtx) => [
+                            if (!vm.isCompleted)
+                              PopupMenuItem(
+                                value: 'rapid_scan',
+                                child: Row(
+                                  children: [
+                                    const FaIcon(
+                                      FontAwesomeIcons.bolt,
+                                      size: AppIconSize.sm,
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Text(
+                                      Directionality.of(context) ==
+                                              TextDirection.rtl
+                                          ? 'المسح الفوري السريع'
+                                          : 'Rapid Scan',
+                                    ),
+                                  ],
+                                ),
+                              ),
                             if (!vm.isCompleted)
                               PopupMenuItem(
                                 value: 'inline_scanner',
@@ -831,6 +867,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
               body: const _SessionPhaseBody(),
             );
           },
+        ),
         ),
       ),
     );
@@ -1018,6 +1055,9 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                 discrepancyItems: state.session.discrepancyItems,
                 matchedItems: state.session.matchedItems,
                 totalMatching: state.totalMatching,
+                positiveExpectedItems: state.session.positiveExpectedItems,
+                zeroExpectedItems: state.session.zeroExpectedItems,
+                negativeExpectedItems: state.session.negativeExpectedItems,
               );
             },
             builder: (context, vm) {
@@ -1046,7 +1086,7 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                   StockFilterChipItem(
                     value: StockCountFilter.all,
                     label: l10n.stockCountFilterAll,
-                    count: vm.totalItems,
+                    count: vm.positiveExpectedItems,
                   ),
                   StockFilterChipItem(
                     value: StockCountFilter.uncounted,
@@ -1074,6 +1114,22 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                     label: l10n.stockCountFilterMatched,
                     count: vm.matchedItems,
                     accentColor: context.semanticColors.success,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.zeroExpected,
+                    label: Directionality.of(context) == TextDirection.rtl
+                        ? 'صفري'
+                        : 'Zero',
+                    count: vm.zeroExpectedItems,
+                    accentColor: scheme.secondary,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.negativeExpected,
+                    label: Directionality.of(context) == TextDirection.rtl
+                        ? 'سالب'
+                        : 'Negative',
+                    count: vm.negativeExpectedItems,
+                    accentColor: scheme.error,
                   ),
                 ],
                 selectedFilter: vm.filter,
@@ -1114,6 +1170,66 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                   vm.totalMatching,
                 ),
                 onResetAll: _resetFilters,
+              );
+            },
+          ),
+          BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
+            selector: (s) => s is StockCountDetailLoaded && s.isQuerying,
+            builder: (context, isQuerying) {
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: isQuerying
+                    ? const LinearProgressIndicator(minHeight: 2.5)
+                    : const SizedBox(height: 2.5),
+              );
+            },
+          ),
+          _BackgroundImportProgressBanner(
+            taskKey: 'stock_count_import_${scope.sessionId}',
+            onOpenImport: scope.onImport,
+          ),
+          BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
+            selector: (s) =>
+                s is StockCountDetailLoaded && s.isProcessingAction,
+            builder: (context, isProcessing) {
+              final isRtl = Directionality.of(context) == TextDirection.rtl;
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: isProcessing
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.full,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AppLoading(size: AppIconSize.xs),
+                                const SizedBox(width: AppSpacing.xs),
+                                Text(
+                                  isRtl
+                                      ? 'جاري إيجاد الصنف...'
+                                      : 'Locating item...',
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               );
             },
           ),
@@ -1251,11 +1367,16 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                                   ),
                                 );
                               },
-                              onMatchExpected: () {
-                                context.read<StockCountDetailBloc>().add(
-                                  StockCountItemMatchedExpected(item.id),
-                                );
-                              },
+                              onMatchExpected:
+                                  (item.expectedBreakdown.main < 0 ||
+                                      item.expectedBreakdown.sub < 0 ||
+                                      item.expectedBreakdown.analytical < 0)
+                                  ? null
+                                  : () {
+                                      context.read<StockCountDetailBloc>().add(
+                                        StockCountItemMatchedExpected(item.id),
+                                      );
+                                    },
                               onEdit: () {
                                 _collapseSearchNotifier.value++;
                                 scope.onOpenEditSheet(context, item);
@@ -1864,6 +1985,139 @@ class _AddItemBottomSheetState extends State<_AddItemBottomSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _BackgroundImportProgressBanner extends StatelessWidget {
+  const _BackgroundImportProgressBanner({
+    required this.taskKey,
+    required this.onOpenImport,
+  });
+
+  final String taskKey;
+  final VoidCallback onOpenImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return ListenableBuilder(
+      listenable: UnifiedImportTaskManager.instance,
+      builder: (context, _) {
+        final task = UnifiedImportTaskManager.instance.taskFor(taskKey);
+        if (task == null) return const SizedBox.shrink();
+
+        final isError = task.errorMessage != null && !task.isRunning;
+        final isDone = !task.isRunning && task.report != null;
+        final pct = task.progress?.fraction != null
+            ? ' (${(task.progress!.fraction! * 100).round()}%)'
+            : '';
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.xs,
+          ),
+          child: Material(
+            color: isError
+                ? colors.errorContainer
+                : colors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: InkWell(
+              onTap: onOpenImport,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          isError
+                              ? Icons.error_outline_rounded
+                              : (isDone
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.downloading_rounded),
+                          size: 18,
+                          color: isError
+                              ? colors.error
+                              : (isDone
+                                    ? context.semanticColors.success
+                                    : colors.primary),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            task.isRunning
+                                ? (isRtl
+                                      ? 'استيراد بالخلفية: ${task.fileName}$pct'
+                                      : 'Importing: ${task.fileName}$pct')
+                                : isError
+                                ? (isRtl
+                                      ? 'تعذّر إكمال الاستيراد: ${task.fileName}'
+                                      : 'Import failed: ${task.fileName}')
+                                : (isRtl
+                                      ? 'اكتمل الاستيراد: ${task.report!.importedCount} صنف'
+                                      : 'Imported ${task.report!.importedCount} items'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: onOpenImport,
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: Text(
+                            task.isRunning
+                                ? (isRtl ? 'متابعة التقدم' : 'View Progress')
+                                : (isRtl ? 'عرض التقرير' : 'View Report'),
+                          ),
+                        ),
+                        if (!task.isRunning)
+                          IconButton(
+                            onPressed: () => UnifiedImportTaskManager.instance
+                                .clearTask(taskKey),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                      ],
+                    ),
+                    if (task.isRunning) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      LinearProgressIndicator(
+                        value: task.progress?.fraction,
+                        minHeight: 3,
+                      ),
+                      if ((task.progress?.message ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          task.progress?.message ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

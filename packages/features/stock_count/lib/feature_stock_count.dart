@@ -5,6 +5,7 @@ library;
 export 'src/di.module.dart' show FeatureStockCountPackageModule;
 export 'src/domain/entities/stock_count_item.dart';
 export 'src/domain/entities/stock_count_session.dart';
+export 'src/domain/entities/stock_count_settings.dart';
 export 'src/domain/entities/stock_quantity_breakdown.dart';
 export 'src/domain/services/stock_count_import_delegate.dart';
 export 'src/domain/services/stock_count_sync_controller.dart';

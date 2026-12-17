@@ -138,12 +138,14 @@ final class Gs1Payload extends BarcodePayload {
     this.batchLot = '',
     this.expiryDate = '',
     this.serial = '',
+    this.quantity,
   });
 
   final String gtin;
   final String batchLot;
   final String expiryDate;
   final String serial;
+  final int? quantity;
 }
 
 /// Payment QR payload (EPC / UPI / IBAN).
@@ -195,10 +197,41 @@ abstract final class BarcodePayloadParser {
     return RegExp(r'^\+?[0-9\s\-().]{3,24}$').hasMatch(trimmed);
   }
 
+  static bool _isFastPlainCode(String trimmed) {
+    final len = trimmed.length;
+    if (len == 0 || len > 24) return false;
+    // Potential GS1-128 numeric string starting with AI (01).
+    if (len >= 16 &&
+        trimmed.codeUnitAt(0) == 0x30 &&
+        trimmed.codeUnitAt(1) == 0x31) {
+      return false;
+    }
+    for (var i = 0; i < len; i++) {
+      final c = trimmed.codeUnitAt(i);
+      // Reject whitespace, ':', '/', '(', ']', GS (\x1D), '=', '+'
+      if (c <= 0x20 ||
+          c == 0x3A ||
+          c == 0x2F ||
+          c == 0x28 ||
+          c == 0x5D ||
+          c == 0x3D ||
+          c == 0x2B) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Parses [raw] into its corresponding [BarcodePayload].
   static BarcodePayload parse(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return TextPayload(raw);
+
+    // O(N) fast path for simple warehouse/retail SKUs and 1D barcodes
+    // (EAN-13, EAN-8, UPC-A, Code-128) without regex/Base64/URI overhead.
+    if (_isFastPlainCode(trimmed)) {
+      return TextPayload(trimmed);
+    }
 
     final upper = trimmed.toUpperCase();
     if (upper.startsWith('WIFI:')) {
@@ -233,12 +266,19 @@ abstract final class BarcodePayloadParser {
       final payment = _parsePayment(trimmed);
       if (payment != null) return payment;
     }
-    if (trimmed.contains('(01)')) {
+    if (trimmed.contains('(01)') ||
+        trimmed.startsWith(']C1') ||
+        trimmed.startsWith(']d2') ||
+        trimmed.startsWith(']Q3') ||
+        trimmed.contains('\x1D') ||
+        (trimmed.startsWith('01') && trimmed.length >= 16)) {
       final gs1 = _parseGs1(trimmed);
       if (gs1 != null) return gs1;
     }
-    final zatca = _tryParseZatca(trimmed);
-    if (zatca != null) return zatca;
+    if (trimmed.length >= 24 && trimmed.length % 4 == 0) {
+      final zatca = _tryParseZatca(trimmed);
+      if (zatca != null) return zatca;
+    }
 
     if (isSafeWebUrl(trimmed)) {
       return UrlPayload(trimmed, uri: Uri.parse(trimmed));
@@ -379,30 +419,88 @@ abstract final class BarcodePayloadParser {
   }
 
   static Gs1Payload? _parseGs1(String raw) {
-    final matches = RegExp(r'\((\d{2,4})\)([^\(]+)').allMatches(raw);
-    if (matches.isEmpty) return null;
     var gtin = '';
     var batchLot = '';
     var expiryDate = '';
     var serial = '';
-    for (final m in matches) {
-      final ai = m.group(1);
-      final val = m.group(2)?.trim() ?? '';
+    int? quantity;
+
+    void assignAi(String? ai, String val) {
       switch (ai) {
-        case '01':
-          gtin = val;
+        case '01' || '02':
+          if (gtin.isEmpty) gtin = val;
         case '10':
           batchLot = val;
         case '17':
           expiryDate = val;
         case '21':
           serial = val;
+        case '30' || '37':
+          quantity = int.tryParse(val);
       }
     }
+
+    final parenMatches = RegExp(r'\((\d{2,4})\)([^\(]+)').allMatches(raw);
+    if (parenMatches.isNotEmpty) {
+      for (final m in parenMatches) {
+        assignAi(m.group(1), m.group(2)?.trim() ?? '');
+      }
+    } else {
+      // Raw GS1-128 / DataMatrix (optional symbology prefix `]C1` / `]d2` and
+      // FNC1 `\x1D` group separators).
+      var s = raw;
+      if (s.startsWith(']C1') || s.startsWith(']d2') || s.startsWith(']Q3')) {
+        s = s.substring(3);
+      }
+      const fixedLengths = <String, int>{
+        '01': 14,
+        '02': 14,
+        '11': 6,
+        '13': 6,
+        '15': 6,
+        '17': 6,
+      };
+      var idx = 0;
+      var parsedAny = false;
+      while (idx + 2 <= s.length) {
+        if (s.codeUnitAt(idx) == 0x1D) {
+          idx++;
+          continue;
+        }
+        final ai = s.substring(idx, idx + 2);
+        final fixedLen = fixedLengths[ai];
+        if (fixedLen != null) {
+          if (idx + 2 + fixedLen > s.length) break;
+          final val = s.substring(idx + 2, idx + 2 + fixedLen);
+          if (!RegExp(r'^\d+$').hasMatch(val)) break;
+          assignAi(ai, val);
+          parsedAny = true;
+          idx += 2 + fixedLen;
+        } else if (ai == '10' || ai == '21' || ai == '30' || ai == '37') {
+          final gsIdx = s.indexOf('\x1D', idx + 2);
+          final end = gsIdx == -1 ? s.length : gsIdx;
+          final val = s.substring(idx + 2, end).trim();
+          if (val.isEmpty) break;
+          assignAi(ai, val);
+          parsedAny = true;
+          idx = gsIdx == -1 ? s.length : gsIdx + 1;
+        } else {
+          break;
+        }
+      }
+      // Require either a valid 14-digit GTIN or at least two AIs to avoid
+      // misclassifying plain numeric EAN-13/Code128 barcodes.
+      if (!parsedAny || (gtin.isEmpty && batchLot.isEmpty)) return null;
+      if (gtin.isEmpty && !raw.contains('\x1D') && !raw.startsWith(']')) {
+        return null;
+      }
+    }
+
     if (gtin.isEmpty &&
         batchLot.isEmpty &&
         expiryDate.isEmpty &&
-        serial.isEmpty) {
+        serial.isEmpty &&
+        quantity == null) {
       return null;
     }
     return Gs1Payload(
@@ -411,6 +509,7 @@ abstract final class BarcodePayloadParser {
       batchLot: batchLot,
       expiryDate: expiryDate,
       serial: serial,
+      quantity: quantity,
     );
   }
 

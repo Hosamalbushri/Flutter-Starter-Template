@@ -1,9 +1,20 @@
+import 'dart:async';
+
 import 'package:barcode_qr/barcode_qr.dart';
 
 import '../../../domain/entities/stock_count_item.dart';
 import '../../../domain/entities/stock_quantity_breakdown.dart';
 
-enum StockCountFilter { all, matched, surplus, shortage, variance, uncounted }
+enum StockCountFilter {
+  all,
+  matched,
+  surplus,
+  shortage,
+  variance,
+  uncounted,
+  zeroExpected,
+  negativeExpected,
+}
 
 sealed class StockCountDetailEvent {
   const StockCountDetailEvent();
@@ -54,10 +65,19 @@ final class StockCountInlineScannerToggled extends StockCountDetailEvent {
 }
 
 final class StockCountBarcodeScanned extends StockCountDetailEvent {
-  const StockCountBarcodeScanned(this.barcode, {this.delta = 1});
+  const StockCountBarcodeScanned(
+    this.barcode, {
+    this.delta = 1,
+    this.unit,
+    this.suppressUnknownEffect = false,
+    this.onComplete,
+  });
 
   final String barcode;
   final double delta;
+  final StockCountUnitLevel? unit;
+  final bool suppressUnknownEffect;
+  final Completer<StockCountItem?>? onComplete;
 }
 
 final class StockCountBatchScanned extends StockCountDetailEvent {

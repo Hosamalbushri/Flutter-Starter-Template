@@ -182,6 +182,7 @@ void main() {
           sessionId: 's1',
           query: any(named: 'query'),
           filter: any(named: 'filter'),
+          positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
           sort: any(named: 'sort'),
           offset: any(named: 'offset'),
           limit: any(named: 'limit'),

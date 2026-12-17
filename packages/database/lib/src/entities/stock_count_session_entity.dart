@@ -3,9 +3,8 @@ import 'package:rev_sync/rev_sync.dart';
 
 /// ObjectBox row for a stock count session.
 ///
-/// Mutable because ObjectBox writes back into instances during property
-/// loading. Conversion to/from the domain `StockCountSession` lives in
-/// `feature_stock_count`'s data layer.
+/// Includes materialized O(1) KPI counters so opening sessions or listing
+/// sessions never requires loading 500K+ child items into memory.
 @Entity()
 class StockCountSessionEntity implements Syncable {
   StockCountSessionEntity({
@@ -20,6 +19,14 @@ class StockCountSessionEntity implements Syncable {
     this.serverUpdatedAt,
     this.syncStateCode = 0,
     this.rev = 0,
+    this.totalItemsCount = 0,
+    this.countedItemsCount = 0,
+    this.matchedItemsCount = 0,
+    this.surplusItemsCount = 0,
+    this.shortageItemsCount = 0,
+    this.zeroExpectedItemsCount = 0,
+    this.negativeExpectedItemsCount = 0,
+    this.countersVersion = 2,
   });
 
   @Id()
@@ -52,6 +59,17 @@ class StockCountSessionEntity implements Syncable {
   int rev;
 
   int syncStateCode;
+
+  int totalItemsCount;
+  int countedItemsCount;
+  int matchedItemsCount;
+  int surplusItemsCount;
+  int shortageItemsCount;
+  int zeroExpectedItemsCount;
+  int negativeExpectedItemsCount;
+
+  /// 0/1 = legacy un-backfilled session, 2 = materialized counters & item keys.
+  int countersVersion;
 
   @override
   @Transient()

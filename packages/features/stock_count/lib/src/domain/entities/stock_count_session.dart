@@ -35,6 +35,8 @@ class StockCountSession {
     this.surplusItems = 0,
     this.shortageItems = 0,
     this.discrepancyItems = 0,
+    this.zeroExpectedItems = 0,
+    this.negativeExpectedItems = 0,
   });
 
   final String id;
@@ -50,6 +52,14 @@ class StockCountSession {
   final int surplusItems;
   final int shortageItems;
   final int discrepancyItems;
+  final int zeroExpectedItems;
+  final int negativeExpectedItems;
+
+  int get positiveExpectedItems =>
+      (totalItems - zeroExpectedItems - negativeExpectedItems).clamp(
+        0,
+        totalItems,
+      );
 
   bool get isCompleted => status == StockCountStatus.completed;
 
@@ -67,6 +77,8 @@ class StockCountSession {
     int? surplusItems,
     int? shortageItems,
     int? discrepancyItems,
+    int? zeroExpectedItems,
+    int? negativeExpectedItems,
   }) {
     return StockCountSession(
       id: id ?? this.id,
@@ -82,6 +94,9 @@ class StockCountSession {
       surplusItems: surplusItems ?? this.surplusItems,
       shortageItems: shortageItems ?? this.shortageItems,
       discrepancyItems: discrepancyItems ?? this.discrepancyItems,
+      zeroExpectedItems: zeroExpectedItems ?? this.zeroExpectedItems,
+      negativeExpectedItems:
+          negativeExpectedItems ?? this.negativeExpectedItems,
     );
   }
 
@@ -101,7 +116,9 @@ class StockCountSession {
         other.matchedItems == matchedItems &&
         other.surplusItems == surplusItems &&
         other.shortageItems == shortageItems &&
-        other.discrepancyItems == discrepancyItems;
+        other.discrepancyItems == discrepancyItems &&
+        other.zeroExpectedItems == zeroExpectedItems &&
+        other.negativeExpectedItems == negativeExpectedItems;
   }
 
   @override
@@ -119,6 +136,8 @@ class StockCountSession {
     surplusItems,
     shortageItems,
     discrepancyItems,
+    zeroExpectedItems,
+    negativeExpectedItems,
   );
 }
 

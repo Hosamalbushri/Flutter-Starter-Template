@@ -1,5 +1,3 @@
-import 'dart:isolate';
-
 import 'package:database/database.dart';
 import 'package:injectable/injectable.dart';
 import 'package:rev_sync/rev_sync.dart';
@@ -11,31 +9,147 @@ import '../../domain/entities/stock_quantity_breakdown.dart';
 import '../../domain/repositories/stock_count_repository.dart';
 import '../local/stock_count_entity_mapper.dart';
 import '../local/stock_count_local_data_source.dart';
-
-typedef _PageCacheKey = ({
-  String sessionId,
-  String query,
-  StockSearchScope searchScope,
-  StockItemsFilter filter,
-  StockItemsSort sort,
-});
+import '../sync/stock_count_delta_queue.dart';
 
 @LazySingleton(as: StockCountRepository)
 class StockCountRepositoryImpl implements StockCountRepository {
   StockCountRepositoryImpl(this._local, this._atomic, [Uuid? uuid])
     : _uuid = uuid ?? const Uuid();
 
-  static const int _maxQueryCacheEntries = 16;
-
   final StockCountLocalDataSource _local;
   final AtomicWriteCoordinator _atomic;
   final Uuid _uuid;
-  final Map<_PageCacheKey, List<StockCountItemEntity>> _queryCache = {};
-  final Map<String, int> _sessionCacheEpoch = <String, int>{};
+  final Map<String, StockCountSession> _sessionKpiCache =
+      <String, StockCountSession>{};
+  final StockCountDeltaQueue deltaQueue = StockCountDeltaQueue();
 
-  void _invalidateSessionCache(String sessionId) {
-    _sessionCacheEpoch[sessionId] = (_sessionCacheEpoch[sessionId] ?? 0) + 1;
-    _queryCache.removeWhere((key, _) => key.sessionId == sessionId);
+  void _invalidateSessionCache(String sessionId, {bool keepKpi = false}) {
+    if (!keepKpi) _sessionKpiCache.remove(sessionId);
+  }
+
+  static StockVarianceKind _entityVarianceKind(StockCountItemEntity entity) {
+    if (!entity.isCounted) return StockVarianceKind.uncounted;
+    final v = _entityVarianceUnits(entity);
+    if (v == 0) return StockVarianceKind.matched;
+    return v > 0 ? StockVarianceKind.surplus : StockVarianceKind.shortage;
+  }
+
+  void _updateKpiCacheForItemChange(
+    String sessionId, {
+    required StockVarianceKind? oldKind,
+    required StockVarianceKind newKind,
+    required DateTime updatedAt,
+  }) {
+    final cached = _sessionKpiCache[sessionId];
+    if (cached == null) return;
+    if (oldKind == newKind) {
+      _sessionKpiCache[sessionId] = cached.copyWith(updatedAt: updatedAt);
+      return;
+    }
+
+    var total = cached.totalItems;
+    var counted = cached.countedItems;
+    var matched = cached.matchedItems;
+    var surplus = cached.surplusItems;
+    var shortage = cached.shortageItems;
+
+    if (oldKind == null) {
+      total++;
+    } else {
+      if (oldKind != StockVarianceKind.uncounted) counted--;
+      switch (oldKind) {
+        case StockVarianceKind.matched:
+          matched--;
+        case StockVarianceKind.surplus:
+          surplus--;
+        case StockVarianceKind.shortage:
+          shortage--;
+        case StockVarianceKind.uncounted:
+          break;
+      }
+    }
+
+    if (newKind != StockVarianceKind.uncounted) counted++;
+    switch (newKind) {
+      case StockVarianceKind.matched:
+        matched++;
+      case StockVarianceKind.surplus:
+        surplus++;
+      case StockVarianceKind.shortage:
+        shortage++;
+      case StockVarianceKind.uncounted:
+        break;
+    }
+
+    _sessionKpiCache[sessionId] = cached.copyWith(
+      status: cached.status == StockCountStatus.draft
+          ? StockCountStatus.inProgress
+          : cached.status,
+      updatedAt: updatedAt,
+      totalItems: total,
+      countedItems: counted.clamp(0, total),
+      matchedItems: matched.clamp(0, total),
+      surplusItems: surplus.clamp(0, total),
+      shortageItems: shortage.clamp(0, total),
+      discrepancyItems: (surplus + shortage).clamp(0, total),
+    );
+  }
+
+  void _applySessionCountersDelta(
+    StockCountSessionEntity session, {
+    required StockVarianceKind? oldKind,
+    required StockVarianceKind newKind,
+    int? oldExpectedUnits,
+    required int newExpectedUnits,
+  }) {
+    if (session.countersVersion < 2) return;
+    if (oldKind == null) {
+      session.totalItemsCount++;
+    } else if (oldKind != newKind) {
+      if (oldKind != StockVarianceKind.uncounted &&
+          session.countedItemsCount > 0) {
+        session.countedItemsCount--;
+      }
+      switch (oldKind) {
+        case StockVarianceKind.matched:
+          if (session.matchedItemsCount > 0) session.matchedItemsCount--;
+        case StockVarianceKind.surplus:
+          if (session.surplusItemsCount > 0) session.surplusItemsCount--;
+        case StockVarianceKind.shortage:
+          if (session.shortageItemsCount > 0) session.shortageItemsCount--;
+        case StockVarianceKind.uncounted:
+          break;
+      }
+    }
+    if (oldKind != newKind) {
+      if (newKind != StockVarianceKind.uncounted) {
+        session.countedItemsCount++;
+      }
+      switch (newKind) {
+        case StockVarianceKind.matched:
+          session.matchedItemsCount++;
+        case StockVarianceKind.surplus:
+          session.surplusItemsCount++;
+        case StockVarianceKind.shortage:
+          session.shortageItemsCount++;
+        case StockVarianceKind.uncounted:
+          break;
+      }
+    }
+    if (oldExpectedUnits == null) {
+      if (newExpectedUnits == 0) session.zeroExpectedItemsCount++;
+      if (newExpectedUnits < 0) session.negativeExpectedItemsCount++;
+    } else if ((oldExpectedUnits == 0) != (newExpectedUnits == 0) ||
+        (oldExpectedUnits < 0) != (newExpectedUnits < 0)) {
+      if (oldExpectedUnits == 0 && session.zeroExpectedItemsCount > 0) {
+        session.zeroExpectedItemsCount--;
+      }
+      if (oldExpectedUnits < 0 && session.negativeExpectedItemsCount > 0) {
+        session.negativeExpectedItemsCount--;
+      }
+      if (newExpectedUnits == 0) session.zeroExpectedItemsCount++;
+      if (newExpectedUnits < 0) session.negativeExpectedItemsCount++;
+    }
   }
 
   static int _entityVarianceUnits(StockCountItemEntity entity) {
@@ -59,29 +173,34 @@ class StockCountRepositoryImpl implements StockCountRepository {
   Future<List<StockCountSession>> listSessions() async {
     final entities = await _local.listVisibleSessions();
     if (entities.isEmpty) return const [];
-    final uuids = [for (final e in entities) e.uuid];
-    final allItems = await _local.listItemsForSessions(uuids);
-    final bySession = <String, List<StockCountItemEntity>>{};
-    for (final item in allItems) {
-      bySession.putIfAbsent(item.sessionUuid, () => []).add(item);
+    final materialized = <StockCountSessionEntity>[];
+    for (final entity in entities) {
+      if (entity.countersVersion < 2) {
+        materialized.add(await _local.materializeSessionCounters(entity));
+      } else {
+        materialized.add(entity);
+      }
     }
     return [
-      for (final entity in entities)
-        StockCountEntityMapper.sessionToDomain(
-          entity,
-          items: bySession[entity.uuid] ?? const [],
-        ),
+      for (final entity in materialized)
+        StockCountEntityMapper.sessionToDomain(entity),
     ];
   }
 
   @override
   Future<StockCountSession?> getSession(String sessionId) async {
-    final entity = await _local.getByUuid(sessionId);
+    final cached = _sessionKpiCache[sessionId];
+    if (cached != null) return cached;
+    var entity = await _local.getByUuid(sessionId);
     if (entity == null || entity.syncState == SyncState.pendingDelete) {
       return null;
     }
-    final items = await _local.listItemsForSession(entity.uuid);
-    return StockCountEntityMapper.sessionToDomain(entity, items: items);
+    if (entity.countersVersion < 2) {
+      entity = await _local.materializeSessionCounters(entity);
+    }
+    final session = StockCountEntityMapper.sessionToDomain(entity);
+    _sessionKpiCache[sessionId] = session;
+    return session;
   }
 
   @override
@@ -94,6 +213,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
       statusCode: StockCountStatus.draft.code,
       createdAt: now,
       updatedAt: now,
+      countersVersion: 2,
     );
     await _local.putNewSession(entity);
     return StockCountEntityMapper.sessionToDomain(entity);
@@ -112,6 +232,9 @@ class StockCountRepositoryImpl implements StockCountRepository {
       throw StateError('Stock count session $sessionId not found');
     }
     if (entity.statusCode == StockCountStatus.completed.code) {
+      if (entity.countersVersion >= 2) {
+        return StockCountEntityMapper.sessionToDomain(entity);
+      }
       final items = await _local.listItemsForSession(sessionId);
       return StockCountEntityMapper.sessionToDomain(entity, items: items);
     }
@@ -125,6 +248,9 @@ class StockCountRepositoryImpl implements StockCountRepository {
     }
     await _local.put(entity);
     _invalidateSessionCache(sessionId);
+    if (entity.countersVersion >= 2) {
+      return StockCountEntityMapper.sessionToDomain(entity);
+    }
     final items = await _local.listItemsForSession(sessionId);
     return StockCountEntityMapper.sessionToDomain(entity, items: items);
   }
@@ -141,135 +267,37 @@ class StockCountRepositoryImpl implements StockCountRepository {
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
   }) async {
-    final isCountedFilter = switch (filter) {
-      StockItemsFilter.all => null,
-      StockItemsFilter.uncounted => false,
-      StockItemsFilter.matched ||
-      StockItemsFilter.surplus ||
-      StockItemsFilter.shortage ||
-      StockItemsFilter.variance => true,
-    };
-
-    if ((filter == StockItemsFilter.all ||
-            filter == StockItemsFilter.uncounted) &&
-        sort != StockItemsSort.varianceDesc) {
-      final page = await _local.listItemsPage(
-        sessionUuid: sessionId,
-        query: query,
-        searchScope: searchScope,
-        isCountedFilter: isCountedFilter,
-        sort: sort,
-        offset: offset,
-        limit: limit,
-      );
-      final mapped = page.items
-          .map(StockCountEntityMapper.itemToDomain)
-          .toList(growable: false);
-      return StockItemsPage(
-        items: mapped,
-        totalMatching: page.totalCount,
-        hasMore: offset + mapped.length < page.totalCount,
-      );
-    }
-
-    // For matched/variance or varianceDesc sort (computed across 3-tier UOM totals),
-    // fetch matching rows once on cache miss and cache the filtered/sorted entities.
     final safeOffset = offset < 0 ? 0 : offset;
     final safeLimit = limit < 0 ? 0 : limit;
-    final cacheKey = (
-      sessionId: sessionId,
-      query: normalizeSearchDigits(query.trim()).toLowerCase(),
+    final page = await _local.listItemsPage(
+      sessionUuid: sessionId,
+      query: query,
       searchScope: searchScope,
       filter: filter,
+      positiveExpectedOnly: positiveExpectedOnly,
       sort: sort,
+      offset: safeOffset,
+      limit: safeLimit,
     );
-    var matchedEntities = _queryCache[cacheKey];
-    if (matchedEntities == null) {
-      final startEpoch = _sessionCacheEpoch[sessionId] ?? 0;
-      final allMatching = await _local.listItemsMatching(
-        sessionUuid: sessionId,
-        query: query,
-        searchScope: searchScope,
-        isCountedFilter: isCountedFilter,
-        sort: sort,
-      );
-      final filtered = switch (filter) {
-        StockItemsFilter.all || StockItemsFilter.uncounted =>
-          allMatching.toList(),
-        StockItemsFilter.matched => [
-          for (final entity in allMatching)
-            if (entity.isCounted && _entityVarianceUnits(entity) == 0) entity,
-        ],
-        StockItemsFilter.surplus => [
-          for (final entity in allMatching)
-            if (entity.isCounted && _entityVarianceUnits(entity) > 0) entity,
-        ],
-        StockItemsFilter.shortage => [
-          for (final entity in allMatching)
-            if (entity.isCounted && _entityVarianceUnits(entity) < 0) entity,
-        ],
-        StockItemsFilter.variance => [
-          for (final entity in allMatching)
-            if (entity.isCounted && _entityVarianceUnits(entity) != 0) entity,
-        ],
-      };
-
-      if (sort == StockItemsSort.varianceDesc) {
-        final keyed = [
-          for (var i = 0; i < filtered.length; i++)
-            (
-              index: i,
-              absVariance: _entityVarianceUnits(filtered[i]).abs(),
-              nameLower: filtered[i].name.toLowerCase(),
-              name: filtered[i].name,
-            ),
-        ];
-        final sorted =
-            !const bool.fromEnvironment('dart.library.js_interop') &&
-                keyed.length > 500
-            ? await Isolate.run(() => _sortVarianceEntries(keyed))
-            : _sortVarianceEntries(keyed);
-        matchedEntities = [for (final entry in sorted) filtered[entry.index]];
-      } else {
-        matchedEntities = filtered;
-      }
-
-      if ((_sessionCacheEpoch[sessionId] ?? 0) == startEpoch) {
-        if (_queryCache.length >= _maxQueryCacheEntries) {
-          _queryCache.remove(_queryCache.keys.first);
-        }
-        _queryCache[cacheKey] = matchedEntities;
-      }
-    }
-
-    final slice = matchedEntities
-        .skip(safeOffset)
-        .take(safeLimit)
+    final mapped = page.items
         .map(StockCountEntityMapper.itemToDomain)
         .toList(growable: false);
     return StockItemsPage(
-      items: slice,
-      totalMatching: matchedEntities.length,
-      hasMore: safeOffset + slice.length < matchedEntities.length,
+      items: mapped,
+      totalMatching: page.totalCount,
+      hasMore: safeOffset + mapped.length < page.totalCount,
     );
   }
 
-  static List<({int index, int absVariance, String nameLower, String name})>
-  _sortVarianceEntries(
-    List<({int index, int absVariance, String nameLower, String name})> entries,
-  ) {
-    entries.sort((a, b) {
-      final cmp = b.absVariance.compareTo(a.absVariance);
-      if (cmp != 0) return cmp;
-      final nameCmp = a.nameLower.compareTo(b.nameLower);
-      if (nameCmp != 0) return nameCmp;
-      return a.name.compareTo(b.name);
-    });
-    return entries;
+  @override
+  Future<StockCountItem?> findFirstUncountedItem(String sessionId) async {
+    final entity = await _local.findFirstUncountedItem(sessionId);
+    return entity == null ? null : StockCountEntityMapper.itemToDomain(entity);
   }
 
   static const int _maxFactor = 100000;
@@ -282,9 +310,9 @@ class StockCountRepositoryImpl implements StockCountRepository {
     final sf = input.subUnitFactor.clamp(1, _maxFactor);
     final af = input.analyticalUnitFactor.clamp(1, _maxFactor);
     final expected = StockQuantityBreakdown(
-      main: input.expectedMainQty.clamp(0, _maxQty),
-      sub: input.expectedSubQty.clamp(0, _maxQty),
-      analytical: input.expectedAnalyticalQty.clamp(0, _maxQty),
+      main: input.expectedMainQty.clamp(-_maxQty, _maxQty),
+      sub: input.expectedSubQty.clamp(-_maxQty, _maxQty),
+      analytical: input.expectedAnalyticalQty.clamp(-_maxQty, _maxQty),
     ).normalize(subFactor: sf, analyticalFactor: af);
     final counted = StockQuantityBreakdown(
       main: input.countedMainQty.clamp(0, _maxQty),
@@ -359,10 +387,32 @@ class StockCountRepositoryImpl implements StockCountRepository {
         ..updatedAt = now;
     }
 
+    final oldKind = existing == null ? null : _entityVarianceKind(existing);
+    final oldExpectedUnits = existing?.expectedTotalUnits;
+
+    StockCountEntityMapper.populateComputedFields(entity);
     await _local.putItem(entity);
+    _applySessionCountersDelta(
+      session,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(entity),
+      oldExpectedUnits: oldExpectedUnits,
+      newExpectedUnits: entity.expectedTotalUnits,
+    );
     await _touchSessionInProgress(session, now);
     _invalidateSessionCache(input.sessionId);
     return StockCountEntityMapper.itemToDomain(entity);
+  }
+
+  Future<StockCountItemEntity?> _findItemByCandidates(
+    String sessionId,
+    String code,
+  ) async {
+    for (final candidate in expandBarcodeLookupCandidates(code)) {
+      final found = await _local.findItemByCode(sessionId, candidate);
+      if (found != null) return found;
+    }
+    return null;
   }
 
   @override
@@ -372,19 +422,46 @@ class StockCountRepositoryImpl implements StockCountRepository {
     required double delta,
     StockCountUnitLevel unit = StockCountUnitLevel.main,
   }) async {
-    final code = barcode.trim();
+    final code = normalizeSearchDigits(barcode.trim());
     if (code.isEmpty) return null;
     final session = await _requireEditableSession(sessionId);
-    final existing =
-        await _local.findItemByBarcode(sessionId, code) ??
-        await _local.findItemBySku(sessionId, code);
+    final existing = await _findItemByCandidates(sessionId, code);
     if (existing == null) return null;
+    if (delta.round() == 0) {
+      return StockCountEntityMapper.itemToDomain(existing);
+    }
 
+    final oldKind = _entityVarianceKind(existing);
     final now = DateTime.now().toUtc();
     _applyDeltaToEntity(existing, delta.round(), now, unit: unit);
+    StockCountEntityMapper.populateComputedFields(existing);
     await _local.putItem(existing);
+    deltaQueue.enqueue(
+      StockCountDeltaEntry(
+        idempotencyKey: _uuid.v4(),
+        sessionId: sessionId,
+        itemId: existing.uuid,
+        barcode: code,
+        deltaUnits: delta.round(),
+        unitLevel: unit,
+        scannedAt: now,
+      ),
+    );
+    _applySessionCountersDelta(
+      session,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(existing),
+      oldExpectedUnits: existing.expectedTotalUnits,
+      newExpectedUnits: existing.expectedTotalUnits,
+    );
     await _touchSessionInProgress(session, now);
-    _invalidateSessionCache(sessionId);
+    _updateKpiCacheForItemChange(
+      sessionId,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(existing),
+      updatedAt: now,
+    );
+    _invalidateSessionCache(sessionId, keepKpi: true);
     return StockCountEntityMapper.itemToDomain(existing);
   }
 
@@ -402,6 +479,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
       throw StateError('Stock count item $itemId not found');
     }
     final session = await _requireEditableSession(existing.sessionUuid);
+    final oldKind = _entityVarianceKind(existing);
     final now = DateTime.now().toUtc();
     if (markUncounted) {
       existing
@@ -433,9 +511,23 @@ class StockCountRepositoryImpl implements StockCountRepository {
         ..notes = notes ?? existing.notes
         ..updatedAt = now;
     }
+    StockCountEntityMapper.populateComputedFields(existing);
     await _local.putItem(existing);
+    _applySessionCountersDelta(
+      session,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(existing),
+      oldExpectedUnits: existing.expectedTotalUnits,
+      newExpectedUnits: existing.expectedTotalUnits,
+    );
     await _touchSessionInProgress(session, now);
-    _invalidateSessionCache(existing.sessionUuid);
+    _updateKpiCacheForItemChange(
+      existing.sessionUuid,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(existing),
+      updatedAt: now,
+    );
+    _invalidateSessionCache(existing.sessionUuid, keepKpi: true);
     return StockCountEntityMapper.itemToDomain(existing);
   }
 
@@ -453,13 +545,21 @@ class StockCountRepositoryImpl implements StockCountRepository {
       throw StateError('Stock count item $itemId not found');
     }
     final session = await _requireEditableSession(existing.sessionUuid);
+    final oldKind = _entityVarianceKind(existing);
     final now = DateTime.now().toUtc();
     existing
       ..barcode = trimmed
       ..updatedAt = now;
+    StockCountEntityMapper.populateComputedFields(existing);
     await _local.putItem(existing);
     await _touchSessionInProgress(session, now);
-    _invalidateSessionCache(existing.sessionUuid);
+    _updateKpiCacheForItemChange(
+      existing.sessionUuid,
+      oldKind: oldKind,
+      newKind: _entityVarianceKind(existing),
+      updatedAt: now,
+    );
+    _invalidateSessionCache(existing.sessionUuid, keepKpi: true);
     return StockCountEntityMapper.itemToDomain(existing);
   }
 
@@ -473,30 +573,32 @@ class StockCountRepositoryImpl implements StockCountRepository {
     final session = await _requireEditableSession(sessionId);
     return _atomic.run(() async {
       final now = DateTime.now().toUtc();
-      final existingItems = await _local.listItemsForSession(sessionId);
-      final byBarcode = <String, StockCountItemEntity>{};
-      final bySku = <String, StockCountItemEntity>{};
-      for (final item in existingItems) {
-        final b = item.barcode.trim().toLowerCase();
-        final s = item.sku.trim().toLowerCase();
-        if (b.isNotEmpty) byBarcode.putIfAbsent(b, () => item);
-        if (s.isNotEmpty) bySku.putIfAbsent(s, () => item);
-      }
-
+      final byLookupKey = <String, StockCountItemEntity>{};
       final toSaveByUuid = <String, StockCountItemEntity>{};
       var applied = 0;
       for (final entry in barcodeDeltas.entries) {
-        final code = entry.key.trim();
+        final code = normalizeSearchDigits(entry.key.trim());
         if (code.isEmpty) continue;
         final lookupKey = code.toLowerCase();
-        final existing = byBarcode[lookupKey] ?? bySku[lookupKey];
+        var existing = byLookupKey[lookupKey];
+        existing ??= await _findItemByCandidates(sessionId, code);
         if (existing != null) {
+          final oldKind = _entityVarianceKind(existing);
           _applyDeltaToEntity(
             existing,
             entry.value.round(),
             now,
             unit: unit,
           );
+          StockCountEntityMapper.populateComputedFields(existing);
+          _applySessionCountersDelta(
+            session,
+            oldKind: oldKind,
+            newKind: _entityVarianceKind(existing),
+            oldExpectedUnits: existing.expectedTotalUnits,
+            newExpectedUnits: existing.expectedTotalUnits,
+          );
+          byLookupKey[lookupKey] = existing;
           toSaveByUuid[existing.uuid] = existing;
           applied++;
         } else {
@@ -512,9 +614,16 @@ class StockCountRepositoryImpl implements StockCountRepository {
             isCounted: true,
             updatedAt: now,
           );
+          StockCountEntityMapper.populateComputedFields(created);
+          _applySessionCountersDelta(
+            session,
+            oldKind: null,
+            newKind: _entityVarianceKind(created),
+            oldExpectedUnits: null,
+            newExpectedUnits: created.expectedTotalUnits,
+          );
           toSaveByUuid[created.uuid] = created;
-          byBarcode[lookupKey] = created;
-          bySku[lookupKey] = created;
+          byLookupKey[lookupKey] = created;
           applied++;
         }
       }
@@ -536,7 +645,32 @@ class StockCountRepositoryImpl implements StockCountRepository {
     final session = await _requireEditableSession(sessionId);
     return _atomic.run(() async {
       final now = DateTime.now().toUtc();
-      final existingItems = await _local.listItemsForSession(sessionId);
+      final skipPreload =
+          session.countersVersion >= 2 && session.totalItemsCount == 0;
+      late final List<StockCountItemEntity> existingItems;
+      if (skipPreload) {
+        existingItems = const <StockCountItemEntity>[];
+      } else {
+        final barcodeKeys = <String>[];
+        final skuKeys = <String>[];
+        for (final item in items) {
+          final bKey = StockCountEntityMapper.buildSessionCodeKey(
+            sessionId,
+            item.barcode,
+          );
+          if (bKey.isNotEmpty) barcodeKeys.add(bKey);
+          final sKey = StockCountEntityMapper.buildSessionCodeKey(
+            sessionId,
+            item.sku,
+          );
+          if (sKey.isNotEmpty) skuKeys.add(sKey);
+        }
+        existingItems = await _local.findItemsByKeys(
+          sessionId,
+          barcodeKeys,
+          skuKeys,
+        );
+      }
       final byBarcode = <String, StockCountItemEntity>{};
       final bySku = <String, StockCountItemEntity>{};
       for (final existing in existingItems) {
@@ -546,14 +680,16 @@ class StockCountRepositoryImpl implements StockCountRepository {
         if (s.isNotEmpty) bySku.putIfAbsent(s, () => existing);
       }
       final toSaveByUuid = <String, StockCountItemEntity>{};
+      final oldKindByUuid = <String, StockVarianceKind?>{};
+      final oldExpectedByUuid = <String, int?>{};
 
       for (final item in items) {
         final sf = item.subUnitFactor.clamp(1, _maxFactor);
         final af = item.analyticalUnitFactor.clamp(1, _maxFactor);
         final expected = StockQuantityBreakdown(
-          main: item.expectedMainQty.clamp(0, _maxQty),
-          sub: item.expectedSubQty.clamp(0, _maxQty),
-          analytical: item.expectedAnalyticalQty.clamp(0, _maxQty),
+          main: item.expectedMainQty.clamp(-_maxQty, _maxQty),
+          sub: item.expectedSubQty.clamp(-_maxQty, _maxQty),
+          analytical: item.expectedAnalyticalQty.clamp(-_maxQty, _maxQty),
         ).normalize(subFactor: sf, analyticalFactor: af);
         final counted = StockQuantityBreakdown(
           main: item.countedMainQty.clamp(0, _maxQty),
@@ -571,6 +707,14 @@ class StockCountRepositoryImpl implements StockCountRepository {
             (skuKey.isNotEmpty ? bySku[skuKey] : null);
 
         if (existing != null) {
+          oldKindByUuid.putIfAbsent(
+            existing.uuid,
+            () => _entityVarianceKind(existing),
+          );
+          oldExpectedByUuid.putIfAbsent(
+            existing.uuid,
+            () => existing.expectedTotalUnits,
+          );
           existing
             ..name = item.name.trim()
             ..unit = item.unit.trim().isEmpty ? 'pcs' : item.unit.trim()
@@ -630,12 +774,34 @@ class StockCountRepositoryImpl implements StockCountRepository {
             updatedAt: now,
           );
           toSaveByUuid[created.uuid] = created;
+          oldKindByUuid[created.uuid] = null;
+          oldExpectedByUuid[created.uuid] = null;
           if (barcodeKey.isNotEmpty) byBarcode[barcodeKey] = created;
           if (skuKey.isNotEmpty) bySku[skuKey] = created;
         }
       }
       final toSave = toSaveByUuid.values.toList(growable: false);
-      await _local.putItems(toSave);
+      toSave.forEach(StockCountEntityMapper.populateComputedFields);
+      for (final saved in toSave) {
+        _applySessionCountersDelta(
+          session,
+          oldKind: oldKindByUuid[saved.uuid],
+          newKind: _entityVarianceKind(saved),
+          oldExpectedUnits: oldExpectedByUuid[saved.uuid],
+          newExpectedUnits: saved.expectedTotalUnits,
+        );
+      }
+      const chunkSize = 2500;
+      if (toSave.length <= chunkSize) {
+        await _local.putItems(toSave);
+      } else {
+        for (var i = 0; i < toSave.length; i += chunkSize) {
+          final end = (i + chunkSize) > toSave.length
+              ? toSave.length
+              : i + chunkSize;
+          await _local.putItems(toSave.sublist(i, end));
+        }
+      }
       await _touchSessionInProgress(session, now);
       _invalidateSessionCache(sessionId);
       return toSave.length;

@@ -216,4 +216,35 @@ void main() {
     expect(row['variance_sub']?.displayValue, '0');
     expect(row['variance_analytical']?.displayValue, '0');
   });
+
+  test('StockCountSettings round-trips JSON and unknown/matched barcode behavior', () {
+    const settings = StockCountSettings(
+      matchedBarcodeBehavior: StockMatchedBarcodeBehavior.openDetails,
+      unknownBarcodeBehavior: StockUnknownBarcodeBehavior.ignoreToast,
+      rapidScanAutoIncrement: false,
+      rapidScanDefaultUnit: StockCountUnitLevel.sub,
+    );
+    final parsed = StockCountSettings.fromJson(settings.toJson());
+    expect(parsed, settings);
+    expect(
+      StockMatchedBarcodeBehavior.fromName('open_details'),
+      StockMatchedBarcodeBehavior.openDetails,
+    );
+    expect(
+      StockMatchedBarcodeBehavior.fromName('unknown'),
+      StockMatchedBarcodeBehavior.incrementByOne,
+    );
+    expect(
+      StockUnknownBarcodeBehavior.fromName('ignore_silent'),
+      StockUnknownBarcodeBehavior.ignoreSilent,
+    );
+    expect(
+      StockUnknownBarcodeBehavior.fromName('open_add'),
+      StockUnknownBarcodeBehavior.openAdd,
+    );
+    expect(
+      StockUnknownBarcodeBehavior.fromName('unknown_value'),
+      StockUnknownBarcodeBehavior.ask,
+    );
+  });
 }

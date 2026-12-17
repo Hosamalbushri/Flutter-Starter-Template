@@ -26,6 +26,9 @@ import 'package:shared_ui/shared_ui.dart';
 
 // fst:feature:_infra:start
 import 'di/injection.dart';
+// fst:package:core_settings:start
+import 'di/package_settings_registrars.dart';
+// fst:package:core_settings:end
 // fst:feature:_infra:end
 import 'feature_module.dart';
 
@@ -141,6 +144,17 @@ final class _StockCountModule extends FeatureModule {
   List<FeatureHubEntry> get hubEntries => [stockCountHubEntry];
 
   @override
+  Future<void> initialize() async {
+    // fst:package:core_settings:start
+    if (getIt.isRegistered<PackageSettingsRepository>()) {
+      final repo = getIt<PackageSettingsRepository>();
+      registerStockCountSettings(repo);
+      StockCountSettings.settingsResolver = () => readStockCountSettings(repo);
+    }
+    // fst:package:core_settings:end
+  }
+
+  @override
   FeatureSyncController get syncController {
     final ctrl = getIt<StockCountSyncController>();
     return _FeatureSync(onStart: ctrl.start, onStop: ctrl.stop);
@@ -160,6 +174,15 @@ final class _CoreSettingsModule extends FeatureModule {
 
   @override
   List<FeatureHubEntry> get hubEntries => [coreSettingsHubEntry];
+
+  @override
+  Future<void> initialize() async {
+    if (getIt.isRegistered<PackageSettingsRepository>()) {
+      final repo = getIt<PackageSettingsRepository>();
+      registerBarcodeQrSettings(repo);
+      BarcodeScannerHelper.settingsResolver = () => readBarcodeQrSettings(repo);
+    }
+  }
 
   @override
   FeatureSyncController get syncController {

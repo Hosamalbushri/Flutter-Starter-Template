@@ -30,6 +30,7 @@ class UnifiedImportConfig {
     this.initialFileName,
     this.onImportCompleted,
     this.showQuotaBanner = true,
+    this.taskKey,
   });
 
   /// Screen title shown in the unified import top bar.
@@ -59,4 +60,8 @@ class UnifiedImportConfig {
 
   /// Whether to display the documents quota banner at the top of the screen.
   final bool showQuotaBanner;
+
+  /// Optional stable key identifying a background import task so users can
+  /// leave and re-enter the import screen to follow live progress.
+  final String? taskKey;
 }

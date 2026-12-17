@@ -177,6 +177,8 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
   List<StockCountItemEntity> _queryMatching({
     required String sessionUuid,
     String query = '',
+    StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) {
@@ -184,7 +186,40 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
     final filtered = items.values
         .where((i) {
           if (i.sessionUuid != sessionUuid) return false;
-          if (isCountedFilter != null && i.isCounted != isCountedFilter) {
+          StockCountEntityMapper.populateComputedFields(i);
+          switch (filter) {
+            case StockItemsFilter.all:
+              if (isCountedFilter != null && i.isCounted != isCountedFilter) {
+                return false;
+              }
+            case StockItemsFilter.matched:
+              if (i.varianceKindCode != StockVarianceKind.matched.index) {
+                return false;
+              }
+            case StockItemsFilter.surplus:
+              if (i.varianceKindCode != StockVarianceKind.surplus.index) {
+                return false;
+              }
+            case StockItemsFilter.shortage:
+              if (i.varianceKindCode != StockVarianceKind.shortage.index) {
+                return false;
+              }
+            case StockItemsFilter.variance:
+              if (i.varianceKindCode != StockVarianceKind.surplus.index &&
+                  i.varianceKindCode != StockVarianceKind.shortage.index) {
+                return false;
+              }
+            case StockItemsFilter.uncounted:
+              if (i.isCounted) return false;
+            case StockItemsFilter.zeroExpected:
+              if (i.expectedTotalUnits != 0) return false;
+            case StockItemsFilter.negativeExpected:
+              if (i.expectedTotalUnits >= 0) return false;
+          }
+          if (positiveExpectedOnly &&
+              filter != StockItemsFilter.zeroExpected &&
+              filter != StockItemsFilter.negativeExpected &&
+              i.expectedTotalUnits <= 0) {
             return false;
           }
           if (q.isNotEmpty) {
@@ -201,10 +236,16 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
 
     switch (sort) {
       case StockItemsSort.nameAsc:
-      case StockItemsSort.varianceDesc:
         filtered.sort(
           (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         );
+      case StockItemsSort.varianceDesc:
+        filtered.sort((a, b) {
+          final cmp = b.absVarianceUnits.compareTo(a.absVarianceUnits);
+          return cmp != 0
+              ? cmp
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
       case StockItemsSort.updatedDesc:
         filtered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       case StockItemsSort.uncountedFirst:
@@ -223,12 +264,14 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) async {
     final snapshot = _queryMatching(
       sessionUuid: sessionUuid,
       query: query,
+      filter: filter,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );
@@ -243,6 +286,8 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -251,13 +296,59 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
     final all = _queryMatching(
       sessionUuid: sessionUuid,
       query: query,
+      filter: filter,
+      positiveExpectedOnly: positiveExpectedOnly,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );
+    if (listItemsMatchingGate != null) {
+      await listItemsMatchingGate!.future;
+    }
     return (
       items: all.skip(offset).take(limit).toList(growable: false),
       totalCount: all.length,
     );
+  }
+
+  @override
+  Future<StockCountItemEntity?> findFirstUncountedItem(
+    String sessionUuid,
+  ) async {
+    final uncounted = items.values
+        .where((i) => i.sessionUuid == sessionUuid && !i.isCounted)
+        .map(_cloneItem)
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return uncounted.isEmpty ? null : uncounted.first;
+  }
+
+  @override
+  Future<List<StockCountItemEntity>> findItemsByKeys(
+    String sessionUuid,
+    List<String> sessionBarcodeKeys,
+    List<String> sessionSkuKeys,
+  ) async {
+    final bSet = sessionBarcodeKeys.toSet();
+    final sSet = sessionSkuKeys.toSet();
+    return items.values
+        .where(
+          (i) =>
+              i.sessionUuid == sessionUuid &&
+              (bSet.contains(
+                    StockCountEntityMapper.buildSessionCodeKey(
+                      sessionUuid,
+                      i.barcode,
+                    ),
+                  ) ||
+                  sSet.contains(
+                    StockCountEntityMapper.buildSessionCodeKey(
+                      sessionUuid,
+                      i.sku,
+                    ),
+                  )),
+        )
+        .map(_cloneItem)
+        .toList(growable: false);
   }
 
   @override
@@ -297,6 +388,14 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
   }
 
   @override
+  Future<StockCountItemEntity?> findItemByCode(
+    String sessionUuid,
+    String code,
+  ) async =>
+      await findItemByBarcode(sessionUuid, code) ??
+      await findItemBySku(sessionUuid, code);
+
+  @override
   Future<StockCountItemEntity> putItem(StockCountItemEntity entity) async {
     if (entity.id == 0) entity.id = nextId++;
     items[entity.uuid] = _cloneItem(entity);
@@ -309,6 +408,27 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
       if (entity.id == 0) entity.id = nextId++;
       items[entity.uuid] = _cloneItem(entity);
     }
+  }
+
+  @override
+  Future<StockCountSessionEntity> materializeSessionCounters(
+    StockCountSessionEntity session,
+  ) async {
+    final sessionItems = await listItemsForSession(session.uuid);
+    final domain = StockCountEntityMapper.sessionToDomain(
+      session,
+      items: sessionItems,
+    );
+    session
+      ..totalItemsCount = domain.totalItems
+      ..countedItemsCount = domain.countedItems
+      ..matchedItemsCount = domain.matchedItems
+      ..surplusItemsCount = domain.surplusItems
+      ..shortageItemsCount = domain.shortageItems
+      ..zeroExpectedItemsCount = domain.zeroExpectedItems
+      ..negativeExpectedItemsCount = domain.negativeExpectedItems
+      ..countersVersion = 2;
+    return session;
   }
 
   @override
@@ -727,6 +847,7 @@ void main() {
             sessionId: 's1',
             query: any(named: 'query'),
             filter: any(named: 'filter'),
+            positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
             sort: any(named: 'sort'),
             offset: any(named: 'offset'),
             limit: any(named: 'limit'),
@@ -808,6 +929,7 @@ void main() {
             sessionId: 's1',
             query: any(named: 'query'),
             filter: any(named: 'filter'),
+            positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
             sort: any(named: 'sort'),
             offset: any(named: 'offset'),
             limit: any(named: 'limit'),
@@ -1116,6 +1238,7 @@ void main() {
             sessionId: 's1',
             query: any(named: 'query'),
             filter: any(named: 'filter'),
+            positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
             sort: any(named: 'sort'),
             offset: any(named: 'offset'),
             limit: any(named: 'limit'),
@@ -1218,6 +1341,7 @@ void main() {
             sessionId: 's1',
             query: any(named: 'query'),
             filter: any(named: 'filter'),
+            positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
             sort: any(named: 'sort'),
             offset: any(named: 'offset'),
             limit: any(named: 'limit'),

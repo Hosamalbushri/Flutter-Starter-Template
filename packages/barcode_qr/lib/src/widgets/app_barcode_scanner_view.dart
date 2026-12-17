@@ -68,6 +68,7 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
         widget.controller ??
         ms.MobileScannerController(
           autoStart: kIsWeb,
+          cameraResolution: const Size(1280, 720),
           formats: widget.config.allowedFormats
               .map((f) => f.toMobileScannerFormat())
               .toList(growable: false),
@@ -108,6 +109,12 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
     if (_controller.value.isRunning || _controller.value.isStarting) return;
     try {
       await _controller.start();
+      if (widget.config.autoStartTorch && !_torchOn && mounted) {
+        await _controller.toggleTorch();
+        if (mounted) {
+          setState(() => _torchOn = true);
+        }
+      }
     } on ms.MobileScannerException catch (error) {
       if (error.errorCode == ms.MobileScannerErrorCode.controllerInitializing) {
         return;
@@ -182,6 +189,9 @@ class _AppBarcodeScannerViewState extends State<AppBarcodeScannerView>
       _lastDetectedAt = now;
       if (widget.config.enableHaptics) {
         unawaited(HapticFeedback.mediumImpact());
+      }
+      if (widget.config.enableSoundBeep) {
+        unawaited(SystemSound.play(SystemSoundType.click));
       }
       if (mounted) {
         setState(() => _justDetected = true);
@@ -521,7 +531,7 @@ class _FrostedPill extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.full),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Colors.black.withValues(alpha: 0.48),
@@ -585,15 +595,15 @@ class _ScannerOverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const cornerRadius = AppRadius.lg;
-    final outer = Path()..addRect(Offset.zero & size);
-    final inner = Path()
+    final cutout = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
       ..addRRect(
         RRect.fromRectAndRadius(
           windowRect,
           const Radius.circular(cornerRadius),
         ),
       );
-    final cutout = Path.combine(PathOperation.difference, outer, inner);
 
     canvas.drawPath(
       cutout,

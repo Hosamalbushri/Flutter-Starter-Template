@@ -50,107 +50,46 @@ class MergeStockSessionsUseCase
     }
 
     return runGuarded(() async {
-      final fetched = await Future.wait(
+      final sessions = await Future.wait(
         uniqueSessionIds.map((sessionId) async {
-          final (session, items) = await (
-            _repository.getSession(sessionId),
-            _repository.listItems(sessionId),
-          ).wait;
+          final session = await _repository.getSession(sessionId);
           if (session == null) {
             throw StateError('Stock count session $sessionId not found.');
           }
-          return (session: session, items: items);
+          return session;
         }),
       );
 
-      final grouped =
-          <String, List<({String sourceLabel, StockCountItem item})>>{};
+      const chunkSize = 2500;
+      final grouped = <String, _MergeAccumulator>{};
 
-      for (final entry in fetched) {
-        final sourceLabel = entry.session.title;
-        for (final item in entry.items) {
-          grouped.putIfAbsent(item.matchKey, () => []).add((
-            sourceLabel: sourceLabel,
-            item: item,
-          ));
+      Future<void> consumeSession(StockCountSession session) async {
+        final sourceLabel = session.title;
+        if (session.totalItems <= chunkSize) {
+          final items = await _repository.listItems(session.id);
+          for (final item in items) {
+            _accumulateItem(grouped, sourceLabel, item);
+          }
+          return;
+        }
+        var offset = 0;
+        while (true) {
+          final page = await _repository.listItemsPage(
+            sessionId: session.id,
+            offset: offset,
+            limit: chunkSize,
+          );
+          if (page.items.isEmpty) break;
+          for (final item in page.items) {
+            _accumulateItem(grouped, sourceLabel, item);
+          }
+          offset += page.items.length;
+          if (!page.hasMore) break;
         }
       }
 
-      var overlappingCount = 0;
-      final prepared = <({
-        String sku,
-        String barcode,
-        String name,
-        String unit,
-        int subUnitFactor,
-        int analyticalUnitFactor,
-        int expectedMainQty,
-        int expectedSubQty,
-        int expectedAnalyticalQty,
-        int countedMainQty,
-        int countedSubQty,
-        int countedAnalyticalQty,
-        bool isCounted,
-        String notes,
-      })>[];
-
-      for (final entries in grouped.values) {
-        if (entries.length > 1) {
-          overlappingCount++;
-        }
-        final t = entries.first.item;
-        var expected = t.expectedBreakdown;
-        var totalSmallest = 0;
-        var isCounted = false;
-        final auditNotes = <String>[];
-
-        for (final entry in entries) {
-          final item = entry.item;
-          if (expected.toTotalSmallestUnits(
-                    subFactor: t.subUnitFactor,
-                    analyticalFactor: t.analyticalUnitFactor,
-                  ) ==
-                  0 &&
-              item.expectedTotalUnits > 0) {
-            expected = StockQuantityBreakdown.fromTotalSmallestUnits(
-              item.expectedTotalUnits,
-              subFactor: t.subUnitFactor,
-              analyticalFactor: t.analyticalUnitFactor,
-            );
-          }
-          if (item.isCounted) {
-            isCounted = true;
-            totalSmallest += item.countedTotalUnits;
-            auditNotes.add(
-              '${entry.sourceLabel}: ${item.countedBreakdown.formatCompact()}',
-            );
-          }
-        }
-
-        final mergedCounted = StockQuantityBreakdown.fromTotalSmallestUnits(
-          totalSmallest,
-          subFactor: t.subUnitFactor,
-          analyticalFactor: t.analyticalUnitFactor,
-        );
-
-        prepared.add((
-          sku: t.sku,
-          barcode: t.barcode,
-          name: t.name,
-          unit: t.unit,
-          subUnitFactor: t.subUnitFactor,
-          analyticalUnitFactor: t.analyticalUnitFactor,
-          expectedMainQty: expected.main,
-          expectedSubQty: expected.sub,
-          expectedAnalyticalQty: expected.analytical,
-          countedMainQty: mergedCounted.main,
-          countedSubQty: mergedCounted.sub,
-          countedAnalyticalQty: mergedCounted.analytical,
-          isCounted: isCounted,
-          notes: auditNotes.isEmpty
-              ? ''
-              : 'Merged (${auditNotes.join(' + ')})',
-        ));
+      for (final session in sessions) {
+        await consumeSession(session);
       }
 
       final created = await _repository.createSession(
@@ -160,38 +99,135 @@ class MergeStockSessionsUseCase
         ),
       );
 
-      final inputs = [
-        for (final p in prepared)
+      var overlappingCount = 0;
+      var totalMerged = 0;
+      final batch = <StockCountItemInput>[];
+
+      for (final acc in grouped.values) {
+        if (acc.entryCount > 1) {
+          overlappingCount++;
+        }
+        final expected = StockQuantityBreakdown.fromTotalSmallestUnits(
+          acc.expectedTotalUnits,
+          subFactor: acc.subUnitFactor,
+          analyticalFactor: acc.analyticalUnitFactor,
+        );
+        final mergedCounted = StockQuantityBreakdown.fromTotalSmallestUnits(
+          acc.countedTotalUnits,
+          subFactor: acc.subUnitFactor,
+          analyticalFactor: acc.analyticalUnitFactor,
+        );
+        batch.add(
           StockCountItemInput(
             sessionId: created.id,
-            sku: p.sku,
-            barcode: p.barcode,
-            name: p.name,
-            unit: p.unit,
-            subUnitFactor: p.subUnitFactor,
-            analyticalUnitFactor: p.analyticalUnitFactor,
-            expectedMainQty: p.expectedMainQty,
-            expectedSubQty: p.expectedSubQty,
-            expectedAnalyticalQty: p.expectedAnalyticalQty,
-            countedMainQty: p.countedMainQty,
-            countedSubQty: p.countedSubQty,
-            countedAnalyticalQty: p.countedAnalyticalQty,
-            isCounted: p.isCounted,
-            notes: p.notes,
+            sku: acc.sku,
+            barcode: acc.barcode,
+            name: acc.name,
+            unit: acc.unit,
+            subUnitFactor: acc.subUnitFactor,
+            analyticalUnitFactor: acc.analyticalUnitFactor,
+            expectedMainQty: expected.main,
+            expectedSubQty: expected.sub,
+            expectedAnalyticalQty: expected.analytical,
+            countedMainQty: mergedCounted.main,
+            countedSubQty: mergedCounted.sub,
+            countedAnalyticalQty: mergedCounted.analytical,
+            isCounted: acc.isCounted,
+            notes: acc.notes.isEmpty ? '' : 'Merged (${acc.notes})',
           ),
-      ];
-
-      if (inputs.isNotEmpty) {
-        await _repository.importItems(sessionId: created.id, items: inputs);
+        );
+        totalMerged++;
+        if (batch.length >= chunkSize) {
+          await _repository.importItems(
+            sessionId: created.id,
+            items: List<StockCountItemInput>.of(batch, growable: false),
+          );
+          batch.clear();
+        }
       }
+
+      if (batch.isNotEmpty) {
+        await _repository.importItems(
+          sessionId: created.id,
+          items: List<StockCountItemInput>.of(batch, growable: false),
+        );
+        batch.clear();
+      }
+      grouped.clear();
 
       final refreshed = (await _repository.getSession(created.id)) ?? created;
       return StockCountMergeResult(
         mergedSession: refreshed,
         sourceSessionCount: uniqueSessionIds.length,
-        totalMergedItems: inputs.length,
+        totalMergedItems: totalMerged,
         overlappingItemsCount: overlappingCount,
       );
     });
   }
+
+  static void _accumulateItem(
+    Map<String, _MergeAccumulator> grouped,
+    String sourceLabel,
+    StockCountItem item,
+  ) {
+    final existing = grouped[item.matchKey];
+    if (existing == null) {
+      grouped[item.matchKey] = _MergeAccumulator(
+        sku: item.sku,
+        barcode: item.barcode,
+        name: item.name,
+        unit: item.unit,
+        subUnitFactor: item.subUnitFactor,
+        analyticalUnitFactor: item.analyticalUnitFactor,
+        expectedTotalUnits: item.expectedTotalUnits,
+        countedTotalUnits: item.isCounted ? item.countedTotalUnits : 0,
+        isCounted: item.isCounted,
+        notes: item.isCounted
+            ? '$sourceLabel: ${item.countedBreakdown.formatCompact()}'
+            : '',
+      );
+      return;
+    }
+    existing.entryCount++;
+    if (existing.expectedTotalUnits == 0 && item.expectedTotalUnits != 0) {
+      existing.expectedTotalUnits = item.expectedTotalUnits;
+    }
+    if (item.isCounted) {
+      existing.isCounted = true;
+      existing.countedTotalUnits += item.countedTotalUnits;
+      if (existing.notes.isNotEmpty) {
+        existing.notes.write(' + ');
+      }
+      existing.notes.write(
+        '$sourceLabel: ${item.countedBreakdown.formatCompact()}',
+      );
+    }
+  }
+}
+
+final class _MergeAccumulator {
+  _MergeAccumulator({
+    required this.sku,
+    required this.barcode,
+    required this.name,
+    required this.unit,
+    required this.subUnitFactor,
+    required this.analyticalUnitFactor,
+    required this.expectedTotalUnits,
+    required this.countedTotalUnits,
+    required this.isCounted,
+    required String notes,
+  }) : notes = StringBuffer(notes);
+
+  final String sku;
+  final String barcode;
+  final String name;
+  final String unit;
+  final int subUnitFactor;
+  final int analyticalUnitFactor;
+  int expectedTotalUnits;
+  int countedTotalUnits;
+  bool isCounted;
+  int entryCount = 1;
+  final StringBuffer notes;
 }

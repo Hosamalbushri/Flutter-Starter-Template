@@ -291,7 +291,7 @@
     },
     {
       "id": "9:2414539043665136515",
-      "lastPropertyId": "20:7479386040708229744",
+      "lastPropertyId": "27:8370839835836845671",
       "name": "StockCountItemEntity",
       "properties": [
         {
@@ -317,16 +317,12 @@
         {
           "id": "4:1621339837379227685",
           "name": "sku",
-          "indexId": "12:3485138721685192883",
-          "type": 9,
-          "flags": 2048
+          "type": 9
         },
         {
           "id": "5:3967341988867054358",
           "name": "barcode",
-          "indexId": "13:24322626377643804",
-          "type": 9,
-          "flags": 2048
+          "type": 9
         },
         {
           "id": "6:3205889467603147313",
@@ -402,13 +398,62 @@
           "id": "20:7479386040708229744",
           "name": "countedAnalyticalQty",
           "type": 6
+        },
+        {
+          "id": "21:7249637404138088717",
+          "name": "sessionSkuKey",
+          "indexId": "24:7967939171061770068",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "22:7896644714172369011",
+          "name": "sessionBarcodeKey",
+          "indexId": "25:5916132345382905940",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "23:6138757150497706936",
+          "name": "nameNormalized",
+          "indexId": "26:8567628159246263764",
+          "type": 9,
+          "flags": 8
+        },
+        {
+          "id": "24:7682730874715595014",
+          "name": "expectedTotalUnits",
+          "indexId": "27:2242326080174971857",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "25:7830319724329082190",
+          "name": "absVarianceUnits",
+          "indexId": "28:5913650790838587921",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "26:5954284255777464408",
+          "name": "varianceKindCode",
+          "indexId": "29:5526909506812583534",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "27:8370839835836845671",
+          "name": "importBatchId",
+          "indexId": "30:746737603634489200",
+          "type": 9,
+          "flags": 2048
         }
       ],
       "relations": []
     },
     {
       "id": "10:1503589710292382881",
-      "lastPropertyId": "11:6183167044229274682",
+      "lastPropertyId": "19:8015535474539250067",
       "name": "StockCountSessionEntity",
       "properties": [
         {
@@ -467,6 +512,46 @@
         {
           "id": "11:6183167044229274682",
           "name": "syncStateCode",
+          "type": 6
+        },
+        {
+          "id": "12:6497580993545933603",
+          "name": "totalItemsCount",
+          "type": 6
+        },
+        {
+          "id": "13:701666957997829664",
+          "name": "countedItemsCount",
+          "type": 6
+        },
+        {
+          "id": "14:6973658767683033180",
+          "name": "matchedItemsCount",
+          "type": 6
+        },
+        {
+          "id": "15:5007003830540897697",
+          "name": "surplusItemsCount",
+          "type": 6
+        },
+        {
+          "id": "16:2974321538587160555",
+          "name": "shortageItemsCount",
+          "type": 6
+        },
+        {
+          "id": "17:4870757827392111152",
+          "name": "zeroExpectedItemsCount",
+          "type": 6
+        },
+        {
+          "id": "18:1201199817103283775",
+          "name": "negativeExpectedItemsCount",
+          "type": 6
+        },
+        {
+          "id": "19:8015535474539250067",
+          "name": "countersVersion",
           "type": 6
         }
       ],
@@ -595,10 +680,155 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "13:2900538187075583636",
+      "lastPropertyId": "16:3492512797799143365",
+      "name": "StockComparisonRowEntity",
+      "properties": [
+        {
+          "id": "1:730472129448432718",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:3987678669630951589",
+          "name": "comparisonKey",
+          "indexId": "18:7288984248573302",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:367213832226960474",
+          "name": "itemMatchKey",
+          "type": 9
+        },
+        {
+          "id": "4:1981552084705610218",
+          "name": "sku",
+          "type": 9
+        },
+        {
+          "id": "5:8948767526087179187",
+          "name": "barcode",
+          "type": 9
+        },
+        {
+          "id": "6:2251976712586791630",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "7:4287143523458694580",
+          "name": "nameNormalized",
+          "indexId": "19:7061805377990257626",
+          "type": 9,
+          "flags": 8
+        },
+        {
+          "id": "8:2592186701672289150",
+          "name": "expectedTotalUnits",
+          "type": 6
+        },
+        {
+          "id": "9:327108696892734795",
+          "name": "countedAUnits",
+          "type": 6
+        },
+        {
+          "id": "10:8306648473312661350",
+          "name": "countedBUnits",
+          "type": 6
+        },
+        {
+          "id": "11:4811130586351597264",
+          "name": "diffUnits",
+          "type": 6
+        },
+        {
+          "id": "12:4385729531693628363",
+          "name": "absDiffUnits",
+          "indexId": "20:5541662428525274653",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "13:2684652530725062453",
+          "name": "statusCode",
+          "indexId": "21:7465352624341666071",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "14:3235373394453927405",
+          "name": "subUnitFactor",
+          "type": 6
+        },
+        {
+          "id": "15:2523773441187120322",
+          "name": "analyticalUnitFactor",
+          "type": 6
+        },
+        {
+          "id": "16:3492512797799143365",
+          "name": "isResolved",
+          "type": 1
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "14:5696725056147488894",
+      "lastPropertyId": "7:6717255287957908797",
+      "name": "StockCountBarcodeAliasEntity",
+      "properties": [
+        {
+          "id": "1:7389482624607211830",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5906962081768983273",
+          "name": "sessionBarcodeKey",
+          "indexId": "22:7611619493563455290",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:2601703049459510906",
+          "name": "sessionUuid",
+          "indexId": "23:2228821224524112390",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:1337251709247305339",
+          "name": "itemUuid",
+          "type": 9
+        },
+        {
+          "id": "5:1981516870633240878",
+          "name": "barcode",
+          "type": 9
+        },
+        {
+          "id": "6:3341226512992145901",
+          "name": "unitLevelCode",
+          "type": 6
+        },
+        {
+          "id": "7:6717255287957908797",
+          "name": "unitFactor",
+          "type": 6
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "12:2239342770519129568",
-  "lastIndexId": "17:7531379941703494675",
+  "lastEntityId": "14:5696725056147488894",
+  "lastIndexId": "30:746737603634489200",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,
@@ -607,7 +837,10 @@
     3075112426909969205,
     2605784533233725862
   ],
-  "retiredIndexUids": [],
+  "retiredIndexUids": [
+    3485138721685192883,
+    24322626377643804
+  ],
   "retiredPropertyUids": [
     6497824096950482596,
     5914170338866931698,

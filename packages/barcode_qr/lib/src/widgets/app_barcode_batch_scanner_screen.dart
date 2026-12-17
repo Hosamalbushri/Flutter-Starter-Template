@@ -24,21 +24,21 @@ class AppBarcodeBatchScannerScreen extends StatefulWidget {
 class _AppBarcodeBatchScannerScreenState
     extends State<AppBarcodeBatchScannerScreen> {
   final List<BarcodeBatchItem> _items = [];
-
-  int get _totalCount => _items.fold(0, (sum, item) => sum + item.quantity);
+  final Map<String, int> _indexByCode = <String, int>{};
+  int _totalCount = 0;
 
   void _onDetect(BarcodeScanResult result) {
     setState(() {
-      final index = _items.indexWhere((i) => i.rawValue == result.rawValue);
-      if (index >= 0) {
+      final index = _indexByCode[result.rawValue];
+      if (index != null) {
         final existing = _items[index];
         _items[index] = existing.copyWith(
           quantity: existing.quantity + 1,
           scannedAt: result.scannedAt,
         );
       } else {
-        _items.insert(
-          0,
+        _indexByCode[result.rawValue] = _items.length;
+        _items.add(
           BarcodeBatchItem(
             rawValue: result.rawValue,
             format: result.format,
@@ -46,17 +46,36 @@ class _AppBarcodeBatchScannerScreenState
           ),
         );
       }
+      _totalCount++;
     });
   }
 
-  void _updateQuantity(int index, int delta) {
+  void _updateQuantity(int displayIndex, int delta) {
+    final index = _items.length - 1 - displayIndex;
     setState(() {
-      final next = _items[index].quantity + delta;
+      final existing = _items[index];
+      final next = existing.quantity + delta;
       if (next <= 0) {
+        _totalCount -= existing.quantity;
+        if (_totalCount < 0) _totalCount = 0;
         _items.removeAt(index);
+        _indexByCode.clear();
+        for (var i = 0; i < _items.length; i++) {
+          _indexByCode[_items[i].rawValue] = i;
+        }
       } else {
-        _items[index] = _items[index].copyWith(quantity: next);
+        _totalCount += delta;
+        if (_totalCount < 0) _totalCount = 0;
+        _items[index] = existing.copyWith(quantity: next);
       }
+    });
+  }
+
+  void _clearAll() {
+    setState(() {
+      _items.clear();
+      _indexByCode.clear();
+      _totalCount = 0;
     });
   }
 
@@ -65,7 +84,7 @@ class _AppBarcodeBatchScannerScreenState
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
-    final latestItem = _items.isNotEmpty ? _items.first : null;
+    final latestItem = _items.isNotEmpty ? _items.last : null;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -88,7 +107,7 @@ class _AppBarcodeBatchScannerScreenState
               onPressed: _items.isEmpty
                   ? null
                   : () => Navigator.of(context).pop(
-                      List<BarcodeBatchItem>.unmodifiable(_items),
+                      List<BarcodeBatchItem>.unmodifiable(_items.reversed),
                     ),
               icon: const Icon(Icons.check_rounded, size: 18),
               label: Text(
@@ -203,7 +222,7 @@ class _AppBarcodeBatchScannerScreenState
                         const Spacer(),
                         if (_items.isNotEmpty)
                           IconButton(
-                            onPressed: () => setState(_items.clear),
+                            onPressed: _clearAll,
                             icon: const Icon(Icons.delete_sweep_outlined),
                             color: scheme.error,
                           ),
@@ -224,7 +243,7 @@ class _AppBarcodeBatchScannerScreenState
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: AppSpacing.sm),
                             itemBuilder: (context, index) {
-                              final item = _items[index];
+                              final item = _items[_items.length - 1 - index];
                               return AppCard(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.md,

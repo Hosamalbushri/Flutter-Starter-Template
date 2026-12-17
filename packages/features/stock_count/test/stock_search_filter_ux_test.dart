@@ -233,6 +233,7 @@ void main() {
         sessionId: any(named: 'sessionId'),
         query: any(named: 'query'),
         filter: any(named: 'filter'),
+        positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
         sort: any(named: 'sort'),
         offset: any(named: 'offset'),
         limit: any(named: 'limit'),
@@ -246,6 +247,8 @@ void main() {
         final matchesFilter = switch (filter) {
           StockItemsFilter.all => true,
           StockItemsFilter.uncounted => !item.isCounted,
+          StockItemsFilter.zeroExpected => item.expectedTotalUnits == 0,
+          StockItemsFilter.negativeExpected => item.expectedTotalUnits < 0,
           StockItemsFilter.matched =>
             item.varianceKind == StockVarianceKind.matched,
           StockItemsFilter.surplus =>

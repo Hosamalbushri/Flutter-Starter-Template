@@ -15,6 +15,8 @@ export 'src/entities/company_entity.dart';
 export 'src/entities/import_staged_row_entity.dart';
 export 'src/entities/notification_entity.dart';
 export 'src/entities/package_settings_entity.dart';
+export 'src/entities/stock_comparison_row_entity.dart';
+export 'src/entities/stock_count_barcode_alias_entity.dart';
 export 'src/entities/stock_count_item_entity.dart';
 export 'src/entities/stock_count_session_entity.dart';
 export 'src/entities/sync_cursor_entity.dart';

@@ -8,6 +8,7 @@ import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_count_session.dart';
+import '../../domain/entities/stock_count_settings.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
 import '../bloc/stock_count_detail/stock_count_detail_bloc.dart';
 import '../bloc/stock_count_detail/stock_count_detail_event.dart';
@@ -32,6 +33,9 @@ typedef _QuickFilterBarSlice = ({
   int discrepancyItems,
   int totalMatching,
   bool isCompleted,
+  int positiveExpectedItems,
+  int zeroExpectedItems,
+  int negativeExpectedItems,
 });
 
 typedef _QuickSpotlightSlice = ({
@@ -92,14 +96,40 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
           case StockCountFinalizedEffect():
             Navigator.of(context).pop();
           case StockCountUnknownBarcodeEffect(:final barcode):
-            AppSnackbar.show(
-              context,
-              message: l10n.stockCountBarcodeUnknown(barcode),
-              variant: AppSnackbarVariant.warning,
-            );
+            if (StockCountSettings.current.unknownBarcodeBehavior !=
+                StockUnknownBarcodeBehavior.ignoreSilent) {
+              AppSnackbar.show(
+                context,
+                message: l10n.stockCountBarcodeUnknown(barcode),
+                variant: AppSnackbarVariant.warning,
+              );
+            }
             context.read<StockCountDetailBloc>().add(
               const StockCountUnknownBarcodeDismissed(),
             );
+          case StockCountOpenItemDetailsEffect(:final item):
+            final st = context.read<StockCountDetailBloc>().state;
+            final unit = st is StockCountDetailLoaded
+                ? st.activeUnit
+                : StockCountUnitLevel.main;
+            final bloc = context.read<StockCountDetailBloc>();
+            QuickCountBottomSheet.show(
+              context,
+              item: item,
+              activeUnit: unit,
+            ).then((result) {
+              if (result != null && context.mounted) {
+                bloc.add(
+                  StockCountItemQtyUpdated(
+                    itemId: item.id,
+                    mainQty: result.main,
+                    subQty: result.sub,
+                    analyticalQty: result.analytical,
+                    notes: result.notes,
+                  ),
+                );
+              }
+            });
           case StockCountBatchAppliedEffect(:final count):
             AppSnackbar.show(
               context,
@@ -141,11 +171,14 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
             );
         }
       },
-      child: BlocSelector<
-        StockCountDetailBloc,
-        StockCountDetailState,
-        ({bool isLoaded, bool inlineScannerOpen, bool isCompleted})
-      >(
+      child: AppHardwareBarcodeListener(
+        onBarcodeScanned: (code) =>
+            StockCountScanActions.dispatchScannedCode(context, code),
+        child: BlocSelector<
+          StockCountDetailBloc,
+          StockCountDetailState,
+          ({bool isLoaded, bool inlineScannerOpen, bool isCompleted})
+        >(
         selector: (state) => state is StockCountDetailLoaded
             ? (
                 isLoaded: true,
@@ -182,6 +215,7 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
             body: const _QuickCountPhaseBody(),
           );
         },
+      ),
       ),
     );
   }
@@ -463,6 +497,9 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                 discrepancyItems: state.session.discrepancyItems,
                 totalMatching: state.totalMatching,
                 isCompleted: state.session.isCompleted,
+                positiveExpectedItems: state.session.positiveExpectedItems,
+                zeroExpectedItems: state.session.zeroExpectedItems,
+                negativeExpectedItems: state.session.negativeExpectedItems,
               );
             },
             builder: (context, vm) {
@@ -507,7 +544,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                   StockFilterChipItem(
                     value: StockCountFilter.all,
                     label: l10n.stockCountFilterAll,
-                    count: vm.totalItems,
+                    count: vm.positiveExpectedItems,
                   ),
                   StockFilterChipItem(
                     value: StockCountFilter.uncounted,
@@ -528,6 +565,22 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                     value: StockCountFilter.shortage,
                     label: l10n.inventoryStatusShortage,
                     count: vm.shortageItems,
+                    accentColor: scheme.error,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.zeroExpected,
+                    label: Directionality.of(context) == TextDirection.rtl
+                        ? 'صفري'
+                        : 'Zero',
+                    count: vm.zeroExpectedItems,
+                    accentColor: scheme.secondary,
+                  ),
+                  StockFilterChipItem(
+                    value: StockCountFilter.negativeExpected,
+                    label: Directionality.of(context) == TextDirection.rtl
+                        ? 'سالب'
+                        : 'Negative',
+                    count: vm.negativeExpectedItems,
                     accentColor: scheme.error,
                   ),
                 ],
@@ -568,6 +621,72 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
               );
             },
           ),
+        ),
+        SliverToBoxAdapter(
+          child:
+              BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
+                selector: (s) => s is StockCountDetailLoaded && s.isQuerying,
+                builder: (context, isQuerying) {
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: isQuerying
+                        ? const LinearProgressIndicator(minHeight: 2.5)
+                        : const SizedBox(height: 2.5),
+                  );
+                },
+              ),
+        ),
+        SliverToBoxAdapter(
+          child:
+              BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
+                selector: (s) =>
+                    s is StockCountDetailLoaded && s.isProcessingAction,
+                builder: (context, isProcessing) {
+                  final isRtl = Directionality.of(context) == TextDirection.rtl;
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: isProcessing
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xs),
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.xs,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.full,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppLoading(size: AppIconSize.xs),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Text(
+                                      isRtl
+                                          ? 'جاري إيجاد الصنف...'
+                                          : 'Locating item...',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  );
+                },
+              ),
         ),
         SliverToBoxAdapter(
           child: BlocSelector<
@@ -654,7 +773,11 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                             vm.activeUnit,
                             delta,
                           ),
-                    onMatchExpected: vm.isCompleted
+                    onMatchExpected:
+                        (vm.isCompleted ||
+                            spotlightItem.expectedBreakdown.main < 0 ||
+                            spotlightItem.expectedBreakdown.sub < 0 ||
+                            spotlightItem.expectedBreakdown.analytical < 0)
                         ? () {}
                         : () => context.read<StockCountDetailBloc>().add(
                             StockCountItemMatchedExpected(spotlightItem.id),
@@ -881,7 +1004,12 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                                   vm.activeUnit,
                                   delta,
                                 ),
-                          onMatchExpected: session.isCompleted
+                          onMatchExpected:
+                              (session.isCompleted ||
+                                  spotlightItem.expectedBreakdown.main < 0 ||
+                                  spotlightItem.expectedBreakdown.sub < 0 ||
+                                  spotlightItem.expectedBreakdown.analytical <
+                                      0)
                               ? () {}
                               : () => context.read<StockCountDetailBloc>().add(
                                   StockCountItemMatchedExpected(

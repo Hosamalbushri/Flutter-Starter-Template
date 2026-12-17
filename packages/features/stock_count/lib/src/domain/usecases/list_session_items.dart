@@ -22,6 +22,7 @@ class ListSessionItemsPageParams {
     this.query = '',
     this.searchScope = StockSearchScope.all,
     this.filter = StockItemsFilter.all,
+    this.positiveExpectedOnly = false,
     this.sort = StockItemsSort.nameAsc,
     this.offset = 0,
     this.limit = 30,
@@ -31,6 +32,7 @@ class ListSessionItemsPageParams {
   final String query;
   final StockSearchScope searchScope;
   final StockItemsFilter filter;
+  final bool positiveExpectedOnly;
   final StockItemsSort sort;
   final int offset;
   final int limit;
@@ -51,6 +53,7 @@ class ListSessionItemsPageUseCase
           query: param.query,
           searchScope: param.searchScope,
           filter: param.filter,
+          positiveExpectedOnly: param.positiveExpectedOnly,
           sort: param.sort,
           offset: param.offset,
           limit: param.limit,

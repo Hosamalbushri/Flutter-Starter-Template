@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -15,6 +16,26 @@ class ObjectBox {
   final String directoryPath;
 
   static final Map<String, ObjectBox> _pool = {};
+  static final Map<String, Future<ObjectBox>> _opening = {};
+  static final Map<String, int> _activeBorrowers = {};
+  static final Set<String> _closingPaths = {};
+
+  /// Registers an active background worker/isolate borrowing [directoryPath]
+  /// so [closeAccountStore] waits before closing the underlying [Store].
+  static void acquireStoreRef(String directoryPath) {
+    _activeBorrowers[directoryPath] =
+        (_activeBorrowers[directoryPath] ?? 0) + 1;
+  }
+
+  /// Releases a previously acquired background store reference.
+  static void releaseStoreRef(String directoryPath) {
+    final next = (_activeBorrowers[directoryPath] ?? 1) - 1;
+    if (next <= 0) {
+      _activeBorrowers.remove(directoryPath);
+    } else {
+      _activeBorrowers[directoryPath] = next;
+    }
+  }
 
   static String _sanitizeAccountId(String accountId) =>
       accountId.replaceAll(RegExp('[^a-zA-Z0-9_-]'), '_');
@@ -29,10 +50,26 @@ class ObjectBox {
 
   static Future<ObjectBox> open({String? accountId}) async {
     final dirPath = await directoryForAccount(accountId);
+    while (_closingPaths.contains(dirPath)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
     final existing = _pool[dirPath];
     if (existing != null && !existing.store.isClosed()) {
       return existing;
     }
+    final inFlight = _opening[dirPath];
+    if (inFlight != null) return inFlight;
+
+    final openFuture = _openFresh(dirPath);
+    _opening[dirPath] = openFuture;
+    try {
+      return await openFuture;
+    } finally {
+      unawaited(_opening.remove(dirPath));
+    }
+  }
+
+  static Future<ObjectBox> _openFresh(String dirPath) async {
     final store = await openStore(directory: dirPath);
     // Rows staged by an interrupted import are invisible to feature queries.
     // Drop them before the app exposes repositories; the import's final
@@ -43,12 +80,29 @@ class ObjectBox {
     return instance;
   }
 
-  /// Closes the store for [accountId] if open in the pool.
+  /// Closes the store for [accountId] if open in the pool, waiting for any
+  /// in-flight open or borrowed background isolate references to drain.
   static Future<void> closeAccountStore(String? accountId) async {
     final dirPath = await directoryForAccount(accountId);
-    final existing = _pool.remove(dirPath);
-    if (existing != null && !existing.store.isClosed()) {
-      existing.store.close();
+    _closingPaths.add(dirPath);
+    try {
+      final inFlight = _opening[dirPath];
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } on Object catch (_) {}
+      }
+      var waitCycles = 0;
+      while ((_activeBorrowers[dirPath] ?? 0) > 0 && waitCycles < 150) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        waitCycles++;
+      }
+      final existing = _pool.remove(dirPath);
+      if (existing != null && !existing.store.isClosed()) {
+        existing.store.close();
+      }
+    } finally {
+      _closingPaths.remove(dirPath);
     }
   }
 

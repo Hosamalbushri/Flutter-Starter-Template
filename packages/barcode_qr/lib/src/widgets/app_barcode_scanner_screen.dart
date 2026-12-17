@@ -3,35 +3,64 @@ import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
 
 import '../models/barcode_qr_models.dart';
+import '../models/barcode_qr_settings.dart';
 import 'app_barcode_batch_scanner_screen.dart';
+import 'app_barcode_rapid_scanner_screen.dart';
 import 'app_barcode_scanner_view.dart';
 
-/// Helper to open [AppBarcodeScannerScreen] or [AppBarcodeBatchScannerScreen]
-/// from any feature on the root navigator.
+/// Helper to open [AppBarcodeScannerScreen], [AppBarcodeBatchScannerScreen],
+/// or [AppBarcodeRapidScannerScreen] from any feature on the root navigator.
 abstract final class BarcodeScannerHelper {
+  /// Optional settings resolver wired by host apps (e.g. from `core_settings`).
+  /// When null, default [BarcodeQrSettings] are used.
+  static BarcodeQrSettings Function()? settingsResolver;
+
+  static BarcodeQrSettings get currentSettings =>
+      settingsResolver?.call() ?? const BarcodeQrSettings();
+
   static Future<BarcodeScanResult?> openScanner(
     BuildContext context, {
-    BarcodeScanConfig config = const BarcodeScanConfig(),
+    BarcodeScanConfig? config,
   }) {
+    final resolvedConfig =
+        config ?? currentSettings.toScanConfig(autoCloseOnDetect: true);
     return Navigator.of(context, rootNavigator: true).push<BarcodeScanResult>(
       MaterialPageRoute<BarcodeScanResult>(
-        builder: (_) => AppBarcodeScannerScreen(config: config),
+        builder: (_) => AppBarcodeScannerScreen(config: resolvedConfig),
       ),
     );
   }
 
   static Future<List<BarcodeBatchItem>?> openBatchScanner(
     BuildContext context, {
-    BarcodeScanConfig config = const BarcodeScanConfig(
-      autoCloseOnDetect: false,
-    ),
+    BarcodeScanConfig? config,
   }) {
+    final resolvedConfig =
+        config ?? currentSettings.toScanConfig(autoCloseOnDetect: false);
     return Navigator.of(
       context,
       rootNavigator: true,
     ).push<List<BarcodeBatchItem>>(
       MaterialPageRoute<List<BarcodeBatchItem>>(
-        builder: (_) => AppBarcodeBatchScannerScreen(config: config),
+        builder: (_) => AppBarcodeBatchScannerScreen(config: resolvedConfig),
+      ),
+    );
+  }
+
+  /// Opens the continuous instant/rapid-fire scanner screen.
+  static Future<int?> openRapidScanner(
+    BuildContext context, {
+    required RapidBarcodeScanHandler onCodeScanned,
+    BarcodeScanConfig? config,
+    String? title,
+  }) {
+    return Navigator.of(context, rootNavigator: true).push<int>(
+      MaterialPageRoute<int>(
+        builder: (_) => AppBarcodeRapidScannerScreen(
+          onCodeScanned: onCodeScanned,
+          config: config,
+          title: title,
+        ),
       ),
     );
   }

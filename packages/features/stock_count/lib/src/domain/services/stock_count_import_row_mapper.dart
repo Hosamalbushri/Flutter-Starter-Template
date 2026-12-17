@@ -32,13 +32,13 @@ abstract final class StockCountImportRowMapper {
         row.cells['analytical_unit_factor']?.displayValue,
         fallback: 1,
       ),
-      expectedMainQty: parseNonNegativeInt(
+      expectedMainQty: parseSignedInt(
         row.cells['expected_main_qty']?.displayValue,
       ),
-      expectedSubQty: parseNonNegativeInt(
+      expectedSubQty: parseSignedInt(
         row.cells['expected_sub_qty']?.displayValue,
       ),
-      expectedAnalyticalQty: parseNonNegativeInt(
+      expectedAnalyticalQty: parseSignedInt(
         row.cells['expected_analytical_qty']?.displayValue,
       ),
     );
@@ -48,6 +48,13 @@ abstract final class StockCountImportRowMapper {
     final parsed = double.tryParse(raw?.trim() ?? '')?.round();
     if (parsed == null || parsed < 1) return fallback;
     return parsed;
+  }
+
+  static int parseSignedInt(String? raw) {
+    final parsed = double.tryParse(raw?.trim() ?? '')?.round();
+    if (parsed == null) return 0;
+    const maxQty = 1 << 28;
+    return parsed.clamp(-maxQty, maxQty);
   }
 
   static int parseNonNegativeInt(String? raw) {

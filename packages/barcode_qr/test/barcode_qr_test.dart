@@ -608,5 +608,201 @@ void main() {
       await tester.pump();
       expect(find.text('No history entries'), findsOneWidget);
     });
+
+    test('BarcodeQrSettings round-trips JSON and builds BarcodeScanConfig', () {
+      const settings = BarcodeQrSettings(
+        rapidScanCooldownMs: 350,
+        enableHaptics: false,
+        enableSoundBeep: true,
+        autoStartTorch: true,
+        useScanWindow: false,
+      );
+      final parsed = BarcodeQrSettings.fromJson({
+        ...settings.toJson(),
+        'rapidScanCooldownMs': '350',
+      });
+      expect(parsed, settings);
+
+      final cfg = parsed.toScanConfig(autoCloseOnDetect: false);
+      expect(cfg.cooldown, const Duration(milliseconds: 350));
+      expect(cfg.enableHaptics, isFalse);
+      expect(cfg.enableSoundBeep, isTrue);
+      expect(cfg.autoStartTorch, isTrue);
+      expect(cfg.useScanWindow, isFalse);
+      expect(cfg.autoCloseOnDetect, isFalse);
+    });
+
+    testWidgets(
+      'AppBarcodeRapidScannerScreen processes scans immediately without closing',
+      (tester) async {
+        ValueChanged<BarcodeScanResult>? triggerScan;
+        final scanned = <String>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: AppBarcodeRapidScannerScreen(
+                scannerViewBuilder: (_, _, onDetect) {
+                  triggerScan = onDetect;
+                  return const SizedBox.expand();
+                },
+                onCodeScanned: (result) {
+                  scanned.add(result.rawValue);
+                  if (result.rawValue == '111') {
+                    return const BarcodeRapidScanFeedback(
+                      status: BarcodeRapidScanStatus.matched,
+                      title: 'منتج تجريبي',
+                      subtitle: '111',
+                      badgeText: '5',
+                    );
+                  }
+                  return const BarcodeRapidScanFeedback(
+                    status: BarcodeRapidScanStatus.notFound,
+                    title: 'غير موجود',
+                    subtitle: '999',
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        triggerScan?.call(
+          BarcodeScanResult(rawValue: '111', scannedAt: DateTime(2026)),
+        );
+        await tester.pumpAndSettle();
+        expect(scanned, ['111']);
+        expect(find.text('منتج تجريبي'), findsOneWidget);
+        expect(find.text('إنهاء (1)'), findsOneWidget);
+
+        triggerScan?.call(
+          BarcodeScanResult(rawValue: '999', scannedAt: DateTime(2026)),
+        );
+        await tester.pumpAndSettle();
+        expect(scanned, ['111', '999']);
+        expect(find.text('غير موجود'), findsOneWidget);
+        expect(find.text('إنهاء (2)'), findsOneWidget);
+      },
+    );
+
+    test('parses raw FNC1 GS1-128 payload with GTIN, expiry, lot, and qty', () {
+      final parsed = BarcodePayloadParser.parse(
+        ']C101095011015300031727123110LOT99\x1D305',
+      );
+      expect(parsed, isA<Gs1Payload>());
+      final gs1 = parsed as Gs1Payload;
+      expect(gs1.gtin, '09501101530003');
+      expect(gs1.expiryDate, '271231');
+      expect(gs1.batchLot, 'LOT99');
+      expect(gs1.quantity, 5);
+    });
+
+    testWidgets(
+      'AppHardwareBarcodeListener captures rapid HID scan and ignores focused TextField',
+      (tester) async {
+        final scanned = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppHardwareBarcodeListener(
+                enabled: true,
+                onBarcodeScanned: scanned.add,
+                child: const Column(
+                  children: [Text('Ready'), TextField()],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit1);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit1);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit2);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit2);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit3);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit3);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+
+        expect(scanned, ['123']);
+
+        // Focusing a TextField should pause HID interception.
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit4);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit5);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit6);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+
+        expect(scanned, ['123']);
+      },
+    );
+
+    test(
+      'BarcodePayloadParser fast path parses 10k plain codes quickly without breaking GS1',
+      () {
+        final sw = Stopwatch()..start();
+        for (var i = 0; i < 10000; i++) {
+          final res = BarcodePayloadParser.parse('6281006500124');
+          expect(res, isA<TextPayload>());
+        }
+        sw.stop();
+        expect(sw.elapsedMilliseconds, lessThan(250));
+
+        final gs1 = BarcodePayloadParser.parse('010628100650012410LOT99\x1D305');
+        expect(gs1, isA<Gs1Payload>());
+        expect((gs1 as Gs1Payload).gtin, '06281006500124');
+        expect(gs1.quantity, 5);
+      },
+    );
+
+    testWidgets(
+      'AppHardwareBarcodeListener ignores scans when route is not current',
+      (tester) async {
+        final bgScanned = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AppHardwareBarcodeListener(
+              enabled: true,
+              onBarcodeScanned: bgScanned.add,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const Scaffold(body: Text('Overlay')),
+                        ),
+                      );
+                    },
+                    child: const Text('Push'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Push'));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit7);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit7);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit8);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit8);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit9);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit9);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+
+        expect(bgScanned, isEmpty);
+      },
+    );
   });
 }

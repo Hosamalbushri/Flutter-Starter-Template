@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -188,109 +187,103 @@ class FileStreamingImportStagingStore implements StreamingImportStagingStore {
   }
 }
 
-/// Exact disk-backed tracker accelerated by a fixed-size Bloom filter.
-/// False positives only trigger a disk scan; exact values decide duplicates.
+/// High-speed O(1) duplicate tracker backed by a compact open-addressed 64-bit
+/// hash table (`Uint64List`) per namespace (`0 -> 1` sentinel).
+///
+/// Handles 500K–1M+ keys in ~8–16 MB of RAM with zero per-row disk I/O.
 class FileStreamingDuplicateTracker implements StreamingDuplicateTracker {
-  FileStreamingDuplicateTracker._(this._directory, this._file, this._writer);
+  FileStreamingDuplicateTracker._();
 
-  static Future<FileStreamingDuplicateTracker> create() async {
-    final directory = await Directory.systemTemp.createTemp(
-      'document_import_duplicates_',
-    );
-    final file = File('${directory.path}/keys.ndjson');
-    return FileStreamingDuplicateTracker._(
-      directory,
-      file,
-      file.openSync(mode: FileMode.write),
-    );
-  }
+  static Future<FileStreamingDuplicateTracker> create() async =>
+      FileStreamingDuplicateTracker._();
 
-  static const int _bitCount = 1 << 24;
-  static const int _recentLimit = 10000;
-  final Directory _directory;
-  final File _file;
-  final RandomAccessFile _writer;
-  final Uint8List _bits = Uint8List(_bitCount >> 3);
-  final LinkedHashSet<String> _recent = LinkedHashSet<String>();
-  final BytesBuilder _pending = BytesBuilder(copy: false);
+  final Map<String, _Compact64HashSet> _setsByNamespace = {};
   bool _closed = false;
 
   @override
   bool contains(String namespace, String value) {
-    final key = '$namespace\u0000$value';
-    if (_recent.contains(key)) return true;
-    final (first, second) = _hashes(key);
-    if (!_hasBit(first) || !_hasBit(second)) return false;
-
-    _flushPending();
-    return _containsEncodedLine(base64Encode(utf8.encode(key)));
+    if (_closed) return false;
+    final set = _setsByNamespace[namespace];
+    if (set == null) return false;
+    return set.contains(_hash64(value));
   }
 
   @override
   void add(String namespace, String value) {
-    final key = '$namespace\u0000$value';
-    final (first, second) = _hashes(key);
-    _setBit(first);
-    _setBit(second);
-    _recent.add(key);
-    if (_recent.length > _recentLimit) _recent.remove(_recent.first);
-    final line = '${base64Encode(utf8.encode(key))}\n';
-    _pending.add(utf8.encode(line));
-    if (_pending.length >= 64 * 1024) _flushPending();
+    if (_closed) return;
+    final set = _setsByNamespace.putIfAbsent(namespace, _Compact64HashSet.new);
+    set.add(_hash64(value));
   }
 
   @override
   void close() {
     if (_closed) return;
     _closed = true;
-    _flushPending();
-    _writer.closeSync();
-    if (_directory.existsSync()) {
-      _directory.deleteSync(recursive: true);
+    _setsByNamespace.clear();
+  }
+
+  /// Dual 32-bit FNV-1a combined into a 64-bit hash (`0` mapped to `1`).
+  static int _hash64(String value) {
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (var i = 0; i < value.length; i++) {
+      final c = value.codeUnitAt(i);
+      h1 = ((h1 ^ c) * 0x01000193) & 0xFFFFFFFF;
+      h2 = ((h2 ^ (c + 31)) * 0x01000193) & 0xFFFFFFFF;
+    }
+    final combined = (h1 << 32) | h2;
+    return combined == 0 ? 1 : combined;
+  }
+}
+
+class _Compact64HashSet {
+  _Compact64HashSet({int initialCapacity = 4096})
+    : _table = Uint64List(initialCapacity);
+
+  Uint64List _table;
+  int _size = 0;
+
+  bool contains(int hash) {
+    final mask = _table.length - 1;
+    var idx = hash & mask;
+    while (true) {
+      final slot = _table[idx];
+      if (slot == 0) return false;
+      if (slot == hash) return true;
+      idx = (idx + 1) & mask;
     }
   }
 
-  void _flushPending() {
-    if (_pending.length == 0) return;
-    _writer.writeFromSync(_pending.takeBytes());
-    _writer.flushSync();
-  }
-
-  bool _containsEncodedLine(String target) {
-    final reader = _file.openSync();
-    final buffer = Uint8List(64 * 1024);
-    final line = StringBuffer();
-    try {
-      while (true) {
-        final count = reader.readIntoSync(buffer);
-        if (count == 0) break;
-        for (var index = 0; index < count; index++) {
-          final byte = buffer[index];
-          if (byte == 10) {
-            if (line.toString() == target) return true;
-            line.clear();
-          } else {
-            line.writeCharCode(byte);
-          }
-        }
+  void add(int hash) {
+    if ((_size + 1) * 10 >= _table.length * 7) {
+      _rehash(_table.length << 1);
+    }
+    final mask = _table.length - 1;
+    var idx = hash & mask;
+    while (true) {
+      final slot = _table[idx];
+      if (slot == 0) {
+        _table[idx] = hash;
+        _size++;
+        return;
       }
-      return line.isNotEmpty && line.toString() == target;
-    } finally {
-      reader.closeSync();
+      if (slot == hash) return;
+      idx = (idx + 1) & mask;
     }
   }
 
-  (int, int) _hashes(String value) {
-    var first = 0x811c9dc5;
-    var second = 0x9e3779b9;
-    for (final byte in utf8.encode(value)) {
-      first = ((first ^ byte) * 0x01000193) & 0x7FFFFFFF;
-      second = ((second ^ (byte + 31)) * 0x01000193) & 0x7FFFFFFF;
+  void _rehash(int nextCapacity) {
+    final old = _table;
+    _table = Uint64List(nextCapacity);
+    final mask = nextCapacity - 1;
+    for (var i = 0; i < old.length; i++) {
+      final h = old[i];
+      if (h == 0) continue;
+      var idx = h & mask;
+      while (_table[idx] != 0) {
+        idx = (idx + 1) & mask;
+      }
+      _table[idx] = h;
     }
-    return (first % _bitCount, second % _bitCount);
   }
-
-  bool _hasBit(int index) => (_bits[index >> 3] & (1 << (index & 7))) != 0;
-
-  void _setBit(int index) => _bits[index >> 3] |= 1 << (index & 7);
 }

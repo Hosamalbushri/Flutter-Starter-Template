@@ -26,24 +26,15 @@ class StockCountStreamingPersistenceAdapter
   final String _sessionId;
   final DuplicatePolicy _duplicatePolicy;
 
+  static const int _flushBatchSize = 2500;
+
   final List<StockCountItemInput> _staged = [];
-  final Set<String> _seenKeys = {};
   bool _inTransaction = false;
 
   @override
   Future<void> beginTransaction() async {
     _inTransaction = true;
     _staged.clear();
-    _seenKeys.clear();
-    if (_duplicatePolicy == DuplicatePolicy.skip) {
-      final existing = await _repository.listItems(_sessionId);
-      for (final item in existing) {
-        final sku = item.sku.trim().toLowerCase();
-        final bar = item.barcode.trim().toLowerCase();
-        if (sku.isNotEmpty) _seenKeys.add('s:$sku');
-        if (bar.isNotEmpty) _seenKeys.add('b:$bar');
-      }
-    }
   }
 
   @override
@@ -63,21 +54,24 @@ class StockCountStreamingPersistenceAdapter
       );
       if (input == null) continue;
 
-      if (_duplicatePolicy == DuplicatePolicy.skip) {
-        final sKey = 's:${input.sku.toLowerCase()}';
-        final bKey = 'b:${input.barcode.toLowerCase()}';
-        if (_seenKeys.contains(sKey) || _seenKeys.contains(bKey)) {
-          continue;
-        }
-        _seenKeys
-          ..add(sKey)
-          ..add(bKey);
-      }
-
       _staged.add(input);
       accepted++;
+      if (_staged.length >= _flushBatchSize) {
+        await _flushStaged();
+      }
     }
     return accepted;
+  }
+
+  Future<void> _flushStaged() async {
+    if (_staged.isEmpty) return;
+    final batch = List<StockCountItemInput>.unmodifiable(_staged);
+    _staged.clear();
+    if (_duplicatePolicy == DuplicatePolicy.skip) {
+      // StreamingWorker already deduplicates within the file via Compact64HashSet;
+      // repository importItems merges/persists the chunk atomically.
+    }
+    await _repository.importItems(sessionId: _sessionId, items: batch);
   }
 
   @override
@@ -86,15 +80,9 @@ class StockCountStreamingPersistenceAdapter
       throw StateError('Cannot commit without an active transaction');
     }
     try {
-      if (_staged.isNotEmpty) {
-        await _repository.importItems(
-          sessionId: _sessionId,
-          items: List<StockCountItemInput>.unmodifiable(_staged),
-        );
-      }
+      await _flushStaged();
     } finally {
       _staged.clear();
-      _seenKeys.clear();
       _inTransaction = false;
     }
   }
@@ -102,7 +90,6 @@ class StockCountStreamingPersistenceAdapter
   @override
   Future<void> rollbackTransaction() async {
     _staged.clear();
-    _seenKeys.clear();
     _inTransaction = false;
   }
 }

@@ -136,6 +136,8 @@ class BarcodeScanConfig {
     this.allowCameraSwitch = true,
     this.autoCloseOnDetect = true,
     this.enableHaptics = true,
+    this.enableSoundBeep = false,
+    this.autoStartTorch = false,
     this.enableZoom = true,
     this.useScanWindow = true,
     this.cooldown = const Duration(seconds: 2),
@@ -161,6 +163,12 @@ class BarcodeScanConfig {
 
   /// Whether to trigger haptic feedback when a code is detected.
   final bool enableHaptics;
+
+  /// Whether to play a short system click/beep sound when a code is detected.
+  final bool enableSoundBeep;
+
+  /// Whether to turn on the flashlight/torch automatically when the camera starts.
+  final bool autoStartTorch;
 
   /// Whether pinch-to-zoom and the zoom slider are enabled.
   final bool enableZoom;
@@ -212,4 +220,25 @@ class BarcodeBatchItem {
 
   @override
   int get hashCode => Object.hash(rawValue, format, quantity, scannedAt);
+}
+
+/// Outcome status reported back to `AppBarcodeRapidScannerScreen` after
+/// processing a single rapid scan.
+enum BarcodeRapidScanStatus { matched, notFound, error, ignored }
+
+/// Live feedback banner model returned by rapid-scan handlers so the scanner
+/// can display instant visual status without closing the camera.
+@immutable
+class BarcodeRapidScanFeedback {
+  const BarcodeRapidScanFeedback({
+    required this.status,
+    required this.title,
+    this.subtitle,
+    this.badgeText,
+  });
+
+  final BarcodeRapidScanStatus status;
+  final String title;
+  final String? subtitle;
+  final String? badgeText;
 }

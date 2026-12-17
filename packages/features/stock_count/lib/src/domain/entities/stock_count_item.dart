@@ -6,7 +6,16 @@ import 'stock_quantity_breakdown.dart';
 enum StockVarianceKind { uncounted, matched, surplus, shortage }
 
 /// Filter criteria for querying paginated stock count items.
-enum StockItemsFilter { all, matched, surplus, shortage, variance, uncounted }
+enum StockItemsFilter {
+  all,
+  matched,
+  surplus,
+  shortage,
+  variance,
+  uncounted,
+  zeroExpected,
+  negativeExpected,
+}
 
 /// Sort order for querying paginated stock count items.
 enum StockItemsSort { nameAsc, updatedDesc, uncountedFirst, varianceDesc }
@@ -29,6 +38,32 @@ String normalizeSearchDigits(String input) {
     }
   }
   return buf.toString();
+}
+
+/// Canonical normalized key for SKU / barcode lookups (`sessionSkuKey`,
+/// `sessionBarcodeKey`) across DB indexes, streaming import, and rapid scan.
+String normalizeStockCodeKey(String raw) =>
+    normalizeSearchDigits(raw.trim()).toLowerCase();
+
+/// Canonical normalized text for DB-indexed `nameNormalized` search & sorting.
+String normalizeStockSearchText(String raw) =>
+    normalizeSearchDigits(raw.trim()).toLowerCase();
+
+/// Expands a scanned barcode into ordered lookup candidates (exact code first,
+/// followed by EAN-13 / UPC-A equivalents when a 14-digit GTIN-14 has leading zeros).
+List<String> expandBarcodeLookupCandidates(String rawCode) {
+  final normalized = normalizeSearchDigits(rawCode.trim());
+  if (normalized.isEmpty) return const [];
+  final candidates = <String>[normalized];
+  if (normalized.length == 14 && normalized.startsWith('0')) {
+    final ean13 = normalized.substring(1);
+    if (ean13.isNotEmpty) candidates.add(ean13);
+    if (normalized.startsWith('00')) {
+      final upca = normalized.substring(2);
+      if (upca.isNotEmpty) candidates.add(upca);
+    }
+  }
+  return candidates;
 }
 
 /// Paginated slice of [StockCountItem]s returned from storage.

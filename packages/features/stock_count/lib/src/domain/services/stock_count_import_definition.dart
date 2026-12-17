@@ -109,6 +109,8 @@ ImportDefinition createStockCountImportDefinition() {
   final doc = createStockCountDocumentDefinition();
   return ImportDefinition(
     targetDefinition: doc,
+    maxRows: null,
+    maxFileBytes: null,
     columnMappings: const {
       'item_code': 'sku',
       'code': 'sku',

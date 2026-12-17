@@ -2,6 +2,7 @@ import 'package:architecture/architecture.dart';
 import 'package:injectable/injectable.dart';
 
 import '../entities/stock_count_item.dart';
+import '../entities/stock_count_session.dart';
 import '../entities/stock_merge_compare.dart';
 import '../repositories/stock_count_repository.dart';
 
@@ -37,35 +38,58 @@ class CompareStockSessionsUseCase
     }
 
     return runGuarded(() async {
-      final (sessionA, sessionB, itemsA, itemsB) = await (
+      final (sessionA, sessionB) = await (
         _repository.getSession(param.sessionIdA),
         _repository.getSession(param.sessionIdB),
-        _repository.listItems(param.sessionIdA),
-        _repository.listItems(param.sessionIdB),
       ).wait;
       if (sessionA == null || sessionB == null) {
         throw StateError('One or both stock count sessions were not found.');
       }
 
-      final mapA = <String, StockCountItem>{
-        for (final item in itemsA) item.matchKey: item,
-      };
-      final mapB = <String, StockCountItem>{
-        for (final item in itemsB) item.matchKey: item,
-      };
+      const chunkSize = 2500;
+      final useStreaming =
+          sessionA.totalItems > chunkSize || sessionB.totalItems > chunkSize;
 
-      final allKeys = <String>{...mapA.keys, ...mapB.keys};
+      final mapA = <String, StockCountItem>{};
+      final mapB = <String, StockCountItem>{};
+
+      Future<void> loadInto(
+        StockCountSession session,
+        Map<String, StockCountItem> target,
+      ) async {
+        if (!useStreaming) {
+          final items = await _repository.listItems(session.id);
+          for (final item in items) {
+            target[item.matchKey] = item;
+          }
+          return;
+        }
+        var offset = 0;
+        while (true) {
+          final page = await _repository.listItemsPage(
+            sessionId: session.id,
+            offset: offset,
+            limit: chunkSize,
+          );
+          if (page.items.isEmpty) break;
+          for (final item in page.items) {
+            target[item.matchKey] = item;
+          }
+          offset += page.items.length;
+          if (!page.hasMore) break;
+        }
+      }
+
+      await (loadInto(sessionA, mapA), loadInto(sessionB, mapB)).wait;
+
       final rows = <StockComparisonRow>[];
       var exactMatchCount = 0;
       var conflictCount = 0;
       var onlyInACount = 0;
       var onlyInBCount = 0;
 
-      for (final key in allKeys) {
-        final a = mapA[key];
-        final b = mapB[key];
+      void addRow(StockCountItem? a, StockCountItem? b) {
         final ref = a ?? b!;
-
         final aCounted = a != null && a.isCounted;
         final bCounted = b != null && b.isCounted;
         final aUnits = aCounted ? a.countedTotalUnits : 0;
@@ -103,7 +127,7 @@ class CompareStockSessionsUseCase
             unit: ref.unit,
             subUnitFactor: ref.subUnitFactor,
             analyticalUnitFactor: ref.analyticalUnitFactor,
-            expectedBreakdown: a != null && a.expectedTotalUnits > 0
+            expectedBreakdown: a != null && a.expectedTotalUnits != 0
                 ? a.expectedBreakdown
                 : ref.expectedBreakdown,
             itemA: a,
@@ -113,6 +137,16 @@ class CompareStockSessionsUseCase
           ),
         );
       }
+
+      for (final entry in mapB.entries) {
+        final a = mapA.remove(entry.key);
+        addRow(a, entry.value);
+      }
+      for (final a in mapA.values) {
+        addRow(a, null);
+      }
+      mapA.clear();
+      mapB.clear();
 
       // Conflicts first, then single-sided, then matched, then uncounted.
       final keyedRows = [

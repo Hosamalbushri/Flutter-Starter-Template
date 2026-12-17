@@ -7,9 +7,9 @@ class XlsxImportOptions {
     this.sheetName,
     this.skipEmptyRows = true,
     this.trimText = true,
-    this.maxUncompressedBytes = 128 * 1024 * 1024,
-    this.maxSharedStringCharacters = 16 * 1024 * 1024,
-    this.maxSharedStringCount = 500000,
+    this.maxUncompressedBytes = 1024 * 1024 * 1024,
+    this.maxSharedStringCharacters = 32 * 1024 * 1024,
+    this.maxSharedStringCount = 2000000,
   });
 
   /// Specific sheet name to read data from.

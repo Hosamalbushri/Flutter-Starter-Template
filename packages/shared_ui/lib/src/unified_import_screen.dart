@@ -13,6 +13,133 @@ import 'package:shared_contracts/shared_contracts.dart';
 import 'entitlements_scope.dart';
 import 'feature_gate.dart';
 
+/// Snapshot of an active or recently finished background import task.
+@immutable
+class UnifiedImportTaskState {
+  const UnifiedImportTaskState({
+    required this.taskKey,
+    required this.fileName,
+    required this.isRunning,
+    required this.cancellationToken,
+    this.progress,
+    this.report,
+    this.errorMessage,
+  });
+
+  final String taskKey;
+  final String fileName;
+  final bool isRunning;
+  final CancellationToken cancellationToken;
+  final DocumentProgress? progress;
+  final ImportResultReport? report;
+  final String? errorMessage;
+
+  UnifiedImportTaskState copyWith({
+    bool? isRunning,
+    DocumentProgress? progress,
+    ImportResultReport? report,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return UnifiedImportTaskState(
+      taskKey: taskKey,
+      fileName: fileName,
+      isRunning: isRunning ?? this.isRunning,
+      cancellationToken: cancellationToken,
+      progress: progress ?? this.progress,
+      report: report ?? this.report,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+/// Coordinates background-capable import tasks across navigation pops so users
+/// can leave [UnifiedImportScreen] and return to follow live progress.
+class UnifiedImportTaskManager extends ChangeNotifier {
+  UnifiedImportTaskManager._();
+
+  static final UnifiedImportTaskManager instance = UnifiedImportTaskManager._();
+
+  final Map<String, UnifiedImportTaskState> _tasks =
+      <String, UnifiedImportTaskState>{};
+
+  UnifiedImportTaskState? taskFor(String taskKey) => _tasks[taskKey];
+
+  Future<void> runTask({
+    required String taskKey,
+    required String fileName,
+    required UnifiedImportConfig config,
+    required List<int>? bytes,
+    required String? filePath,
+    required String format,
+    required DuplicatePolicy duplicatePolicy,
+  }) async {
+    _tasks[taskKey]?.cancellationToken.cancel();
+    final token = CancellationToken();
+    _tasks[taskKey] = UnifiedImportTaskState(
+      taskKey: taskKey,
+      fileName: fileName,
+      isRunning: true,
+      cancellationToken: token,
+    );
+    notifyListeners();
+
+    try {
+      final report = await config.onCommitImport(
+        bytes: bytes,
+        filePath: filePath,
+        format: format,
+        duplicatePolicy: duplicatePolicy,
+        cancellationToken: token,
+        onProgress: (progress) {
+          final current = _tasks[taskKey];
+          if (current == null ||
+              !identical(current.cancellationToken, token)) {
+            return;
+          }
+          _tasks[taskKey] = current.copyWith(progress: progress);
+          notifyListeners();
+        },
+      );
+      config.onImportCompleted?.call();
+      final current = _tasks[taskKey];
+      if (current == null || !identical(current.cancellationToken, token)) {
+        return;
+      }
+      _tasks[taskKey] = current.copyWith(
+        isRunning: false,
+        report: report,
+        clearError: true,
+      );
+      notifyListeners();
+    } on Exception catch (e) {
+      final current = _tasks[taskKey];
+      if (current == null || !identical(current.cancellationToken, token)) {
+        return;
+      }
+      _tasks[taskKey] = current.copyWith(
+        isRunning: false,
+        errorMessage: e.toString(),
+      );
+      notifyListeners();
+    }
+  }
+
+  void cancelTask(String taskKey) {
+    final current = _tasks.remove(taskKey);
+    current?.cancellationToken.cancel();
+    if (current != null) {
+      notifyListeners();
+    }
+  }
+
+  void clearTask(String taskKey) {
+    if (_tasks.remove(taskKey) != null) {
+      notifyListeners();
+    }
+  }
+}
+
 /// Entry point for opening the unified full-screen import workflow from any
 /// feature package.
 abstract final class UnifiedImportHelper {
@@ -66,19 +193,50 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
       _report == null &&
       (_filePath != null || (_plan != null && _plan!.canCommit));
 
+  String get _taskKey =>
+      widget.config.taskKey ??
+      '${widget.config.importDefinition.targetDefinition.id}:${widget.config.title}';
+
   @override
   void initState() {
     super.initState();
     _policy = widget.config.initialDuplicatePolicy;
+    UnifiedImportTaskManager.instance.addListener(_syncFromTaskManager);
+    final existingTask = UnifiedImportTaskManager.instance.taskFor(_taskKey);
+    if (existingTask != null) {
+      _applyTaskState(existingTask);
+    }
     final bytes = widget.config.initialBytes;
     final name = widget.config.initialFileName;
-    if (bytes != null && name != null) {
+    if (existingTask == null && bytes != null && name != null) {
       Future.microtask(() => _inspectBytes(name, bytes));
+    }
+  }
+
+  void _syncFromTaskManager() {
+    if (!mounted) return;
+    final task = UnifiedImportTaskManager.instance.taskFor(_taskKey);
+    if (task == null) return;
+    setState(() => _applyTaskState(task));
+  }
+
+  void _applyTaskState(UnifiedImportTaskState task) {
+    _fileName = task.fileName;
+    _isLoading = task.isRunning;
+    _progress = task.progress;
+    _report = task.report;
+    _errorMessage = task.errorMessage;
+    _activeCancellationToken = task.isRunning ? task.cancellationToken : null;
+    if (!task.isRunning && task.report != null) {
+      _fileBytes = null;
+      _filePath = null;
+      _plan = null;
     }
   }
 
   @override
   void dispose() {
+    UnifiedImportTaskManager.instance.removeListener(_syncFromTaskManager);
     if (_isExplicitlyCancelled) {
       _activeCancellationToken?.cancel();
     }
@@ -88,6 +246,7 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
   void _cancelActiveOperation() {
     _isExplicitlyCancelled = true;
     _activeCancellationToken?.cancel();
+    UnifiedImportTaskManager.instance.cancelTask(_taskKey);
   }
 
   void _updateProgress(
@@ -100,6 +259,7 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
 
   void _reset() {
     _activeCancellationToken?.cancel();
+    UnifiedImportTaskManager.instance.clearTask(_taskKey);
     setState(() {
       _fileName = null;
       _filePath = null;
@@ -125,7 +285,8 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
       final path = file.path;
       final ext = file.name.split('.').last.toLowerCase();
 
-      if (path != null && (ext == 'csv' || ext == 'json')) {
+      if (path != null &&
+          (ext == 'csv' || ext == 'tsv' || ext == 'xlsx' || ext == 'json')) {
         _selectStreamingFile(file.name, path, ext);
         return;
       }
@@ -209,43 +370,17 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
     if (_fileBytes == null && _filePath == null) return;
 
     _activeCancellationToken?.cancel();
-    final token = CancellationToken();
-    _activeCancellationToken = token;
     _isExplicitlyCancelled = false;
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-      _progress = null;
-    });
-
-    try {
-      final report = await widget.config.onCommitImport(
-        bytes: _fileBytes,
-        filePath: _filePath,
-        format: format,
-        duplicatePolicy: _policy,
-        cancellationToken: token,
-        onProgress: (progress) => _updateProgress(token, progress),
-      );
-      if (!mounted || !identical(_activeCancellationToken, token)) return;
-      setState(() {
-        _isLoading = false;
-        _report = report;
-        _fileBytes = null;
-        _filePath = null;
-        _plan = null;
-        _activeCancellationToken = null;
-      });
-      widget.config.onImportCompleted?.call();
-    } on Exception catch (e) {
-      if (!mounted || !identical(_activeCancellationToken, token)) return;
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
-        _activeCancellationToken = null;
-      });
-    }
+    await UnifiedImportTaskManager.instance.runTask(
+      taskKey: _taskKey,
+      fileName: _fileName ?? format,
+      config: widget.config,
+      bytes: _fileBytes,
+      filePath: _filePath,
+      format: format,
+      duplicatePolicy: _policy,
+    );
   }
 
   Future<void> _openSchemaGuide() async {

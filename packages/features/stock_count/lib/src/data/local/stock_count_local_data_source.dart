@@ -3,6 +3,8 @@ import 'package:injectable/injectable.dart' hide Order;
 import 'package:rev_sync/rev_sync.dart';
 
 import '../../domain/entities/stock_count_item.dart';
+import 'stock_count_backfill_service.dart';
+import 'stock_count_entity_mapper.dart';
 
 /// ObjectBox-backed local store for stock count sessions and items.
 abstract interface class StockCountLocalDataSource
@@ -19,6 +21,7 @@ abstract interface class StockCountLocalDataSource
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   });
@@ -26,28 +29,42 @@ abstract interface class StockCountLocalDataSource
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
   });
+  Future<StockCountItemEntity?> findFirstUncountedItem(String sessionUuid);
   Future<StockCountItemEntity?> getItemByUuid(String itemUuid);
   Future<StockCountItemEntity?> findItemByBarcode(
     String sessionUuid,
     String barcode,
   );
   Future<StockCountItemEntity?> findItemBySku(String sessionUuid, String sku);
+  Future<StockCountItemEntity?> findItemByCode(String sessionUuid, String code);
+  Future<List<StockCountItemEntity>> findItemsByKeys(
+    String sessionUuid,
+    List<String> sessionBarcodeKeys,
+    List<String> sessionSkuKeys,
+  );
   Future<StockCountItemEntity> putItem(StockCountItemEntity entity);
   Future<void> putItems(List<StockCountItemEntity> entities);
+  Future<StockCountSessionEntity> materializeSessionCounters(
+    StockCountSessionEntity session,
+  );
   Future<void> deleteItemsForSession(String sessionUuid);
 }
 
 @LazySingleton(as: StockCountLocalDataSource)
 class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   ObjectBoxStockCountDataSource(Store store)
-    : _sessionBox = store.box<StockCountSessionEntity>(),
+    : _store = store,
+      _sessionBox = store.box<StockCountSessionEntity>(),
       _itemBox = store.box<StockCountItemEntity>();
 
+  final Store _store;
   final Box<StockCountSessionEntity> _sessionBox;
   final Box<StockCountItemEntity> _itemBox;
 
@@ -165,22 +182,24 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) {
     var condition = StockCountItemEntity_.sessionUuid.equals(sessionUuid);
     final q = normalizeSearchDigits(query.trim());
     if (q.isNotEmpty) {
+      final qNorm = normalizeStockSearchText(q);
       final queryCondition = switch (searchScope) {
-        StockSearchScope.all => StockCountItemEntity_.name
-            .contains(q, caseSensitive: false)
+        StockSearchScope.all => StockCountItemEntity_.nameNormalized
+            .contains(qNorm)
             .or(StockCountItemEntity_.sku.contains(q, caseSensitive: false))
             .or(
               StockCountItemEntity_.barcode.contains(q, caseSensitive: false),
             ),
-        StockSearchScope.name => StockCountItemEntity_.name.contains(
-          q,
-          caseSensitive: false,
+        StockSearchScope.name => StockCountItemEntity_.nameNormalized.contains(
+          qNorm,
         ),
         StockSearchScope.sku => StockCountItemEntity_.sku.contains(
           q,
@@ -193,17 +212,72 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       };
       condition = condition.and(queryCondition);
     }
-    if (isCountedFilter != null) {
+
+    switch (filter) {
+      case StockItemsFilter.all:
+        if (isCountedFilter != null) {
+          condition = condition.and(
+            StockCountItemEntity_.isCounted.equals(isCountedFilter),
+          );
+        }
+      case StockItemsFilter.matched:
+        condition = condition.and(
+          StockCountItemEntity_.varianceKindCode.equals(
+            StockVarianceKind.matched.index,
+          ),
+        );
+      case StockItemsFilter.surplus:
+        condition = condition.and(
+          StockCountItemEntity_.varianceKindCode.equals(
+            StockVarianceKind.surplus.index,
+          ),
+        );
+      case StockItemsFilter.shortage:
+        condition = condition.and(
+          StockCountItemEntity_.varianceKindCode.equals(
+            StockVarianceKind.shortage.index,
+          ),
+        );
+      case StockItemsFilter.variance:
+        condition = condition.and(
+          StockCountItemEntity_.varianceKindCode.oneOf([
+            StockVarianceKind.surplus.index,
+            StockVarianceKind.shortage.index,
+          ]),
+        );
+      case StockItemsFilter.uncounted:
+        condition = condition.and(
+          StockCountItemEntity_.isCounted.equals(false),
+        );
+      case StockItemsFilter.zeroExpected:
+        condition = condition.and(
+          StockCountItemEntity_.expectedTotalUnits.equals(0),
+        );
+      case StockItemsFilter.negativeExpected:
+        condition = condition.and(
+          StockCountItemEntity_.expectedTotalUnits.lessThan(0),
+        );
+    }
+
+    if (positiveExpectedOnly &&
+        filter != StockItemsFilter.zeroExpected &&
+        filter != StockItemsFilter.negativeExpected) {
       condition = condition.and(
-        StockCountItemEntity_.isCounted.equals(isCountedFilter),
+        StockCountItemEntity_.expectedTotalUnits.greaterThan(0),
       );
     }
 
     final builder = _itemBox.query(condition);
     switch (sort) {
       case StockItemsSort.nameAsc:
+        builder.order(StockCountItemEntity_.nameNormalized);
       case StockItemsSort.varianceDesc:
-        builder.order(StockCountItemEntity_.name);
+        builder
+          ..order(
+            StockCountItemEntity_.absVarianceUnits,
+            flags: Order.descending,
+          )
+          ..order(StockCountItemEntity_.nameNormalized);
       case StockItemsSort.updatedDesc:
         builder.order(
           StockCountItemEntity_.updatedAt,
@@ -212,7 +286,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       case StockItemsSort.uncountedFirst:
         builder
           ..order(StockCountItemEntity_.isCounted)
-          ..order(StockCountItemEntity_.name);
+          ..order(StockCountItemEntity_.nameNormalized);
     }
     return builder.build();
   }
@@ -222,6 +296,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
   }) async {
@@ -229,6 +304,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       sessionUuid: sessionUuid,
       query: query,
       searchScope: searchScope,
+      filter: filter,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );
@@ -244,6 +320,8 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     required String sessionUuid,
     String query = '',
     StockSearchScope searchScope = StockSearchScope.all,
+    StockItemsFilter filter = StockItemsFilter.all,
+    bool positiveExpectedOnly = false,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -253,10 +331,26 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       sessionUuid: sessionUuid,
       query: query,
       searchScope: searchScope,
+      filter: filter,
+      positiveExpectedOnly: positiveExpectedOnly,
       isCountedFilter: isCountedFilter,
       sort: sort,
     );
     try {
+      if (offset > 0) {
+        // Skip full count() scan on subsequent pages; fetch limit + 1 to
+        // determine hasMore in O(limit) without blocking the UI isolate.
+        built
+          ..offset = offset
+          ..limit = limit + 1;
+        final fetched = await built.findAsync();
+        final hasMore = fetched.length > limit;
+        final items = hasMore ? fetched.sublist(0, limit) : fetched;
+        return (
+          items: items,
+          totalCount: offset + items.length + (hasMore ? 1 : 0),
+        );
+      }
       final totalCount = built.count();
       built
         ..offset = offset
@@ -265,6 +359,26 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       return (items: items, totalCount: totalCount);
     } finally {
       built.close();
+    }
+  }
+
+  @override
+  Future<StockCountItemEntity?> findFirstUncountedItem(
+    String sessionUuid,
+  ) async {
+    final query = _itemBox
+        .query(
+          StockCountItemEntity_.sessionUuid
+              .equals(sessionUuid)
+              .and(StockCountItemEntity_.isCounted.equals(false))
+              .and(StockCountItemEntity_.expectedTotalUnits.greaterThan(0)),
+        )
+        .order(StockCountItemEntity_.nameNormalized)
+        .build();
+    try {
+      return await query.findFirstAsync();
+    } finally {
+      query.close();
     }
   }
 
@@ -329,6 +443,102 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   }
 
   @override
+  Future<StockCountItemEntity?> findItemByCode(
+    String sessionUuid,
+    String code,
+  ) async {
+    // Fast path 1: O(1) indexed composite key lookup (`sessionUuid|normalizedCode`).
+    final compositeKey = StockCountEntityMapper.buildSessionCodeKey(
+      sessionUuid,
+      code,
+    );
+    if (compositeKey.isNotEmpty) {
+      final keyQuery = _itemBox
+          .query(
+            StockCountItemEntity_.sessionBarcodeKey
+                .equals(compositeKey)
+                .or(StockCountItemEntity_.sessionSkuKey.equals(compositeKey)),
+          )
+          .build();
+      try {
+        final fastMatch = await keyQuery.findFirstAsync();
+        if (fastMatch != null) return fastMatch;
+      } finally {
+        keyQuery.close();
+      }
+    }
+
+    // Fast path 2: legacy rows without backfilled composite keys.
+    final exactQuery = _itemBox
+        .query(
+          StockCountItemEntity_.sessionUuid
+              .equals(sessionUuid)
+              .and(
+                StockCountItemEntity_.barcode
+                    .equals(code)
+                    .or(StockCountItemEntity_.sku.equals(code)),
+              ),
+        )
+        .build();
+    try {
+      final exact = await exactQuery.findFirstAsync();
+      if (exact != null) return exact;
+    } finally {
+      exactQuery.close();
+    }
+
+    // Fallback: case-insensitive lookup for alphanumeric SKUs/barcodes.
+    final ciQuery = _itemBox
+        .query(
+          StockCountItemEntity_.sessionUuid
+              .equals(sessionUuid)
+              .and(
+                StockCountItemEntity_.barcode
+                    .equals(code, caseSensitive: false)
+                    .or(
+                      StockCountItemEntity_.sku.equals(
+                        code,
+                        caseSensitive: false,
+                      ),
+                    ),
+              ),
+        )
+        .build();
+    try {
+      return await ciQuery.findFirstAsync();
+    } finally {
+      ciQuery.close();
+    }
+  }
+
+  @override
+  Future<List<StockCountItemEntity>> findItemsByKeys(
+    String sessionUuid,
+    List<String> sessionBarcodeKeys,
+    List<String> sessionSkuKeys,
+  ) async {
+    if (sessionBarcodeKeys.isEmpty && sessionSkuKeys.isEmpty) {
+      return const [];
+    }
+    Condition<StockCountItemEntity>? condition;
+    if (sessionBarcodeKeys.isNotEmpty) {
+      condition = StockCountItemEntity_.sessionBarcodeKey.oneOf(
+        sessionBarcodeKeys,
+      );
+    }
+    if (sessionSkuKeys.isNotEmpty) {
+      final skuCond = StockCountItemEntity_.sessionSkuKey.oneOf(sessionSkuKeys);
+      condition = condition == null ? skuCond : condition.or(skuCond);
+    }
+    final query = _itemBox.query(condition).build();
+    try {
+      return await query.findAsync();
+    } finally {
+      query.close();
+    }
+  }
+
+  @override
   Future<StockCountItemEntity> putItem(StockCountItemEntity entity) async {
     await _itemBox.putAsync(entity);
     return entity;
@@ -340,15 +550,130 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     await _itemBox.putManyAsync(entities);
   }
 
+  int _countItems(Condition<StockCountItemEntity> condition) {
+    final q = _itemBox.query(condition).build();
+    try {
+      return q.count();
+    } finally {
+      q.close();
+    }
+  }
+
+  @override
+  Future<StockCountSessionEntity> materializeSessionCounters(
+    StockCountSessionEntity session,
+  ) async {
+    if (session.countersVersion >= 2) return session;
+    final uuid = session.uuid;
+    final total = _countItems(StockCountItemEntity_.sessionUuid.equals(uuid));
+    final counted = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(StockCountItemEntity_.isCounted.equals(true)),
+    );
+    var matched = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.matched.index,
+            ),
+          ),
+    );
+    var surplus = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.surplus.index,
+            ),
+          ),
+    );
+    var shortage = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.shortage.index,
+            ),
+          ),
+    );
+
+    if (counted > (matched + surplus + shortage)) {
+      // Truly legacy pre-Phase-1 rows without computed index fields: run chunked backfill.
+      await StockCountBackfillService(_store).runIfNeeded();
+      final refreshed = await getByUuid(uuid);
+      if (refreshed != null && refreshed.countersVersion >= 2) {
+        return refreshed;
+      }
+      matched = _countItems(
+        StockCountItemEntity_.sessionUuid
+            .equals(uuid)
+            .and(
+              StockCountItemEntity_.varianceKindCode.equals(
+                StockVarianceKind.matched.index,
+              ),
+            ),
+      );
+      surplus = _countItems(
+        StockCountItemEntity_.sessionUuid
+            .equals(uuid)
+            .and(
+              StockCountItemEntity_.varianceKindCode.equals(
+                StockVarianceKind.surplus.index,
+              ),
+            ),
+      );
+      shortage = _countItems(
+        StockCountItemEntity_.sessionUuid
+            .equals(uuid)
+            .and(
+              StockCountItemEntity_.varianceKindCode.equals(
+                StockVarianceKind.shortage.index,
+              ),
+            ),
+      );
+    }
+
+    final zeroExp = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(StockCountItemEntity_.expectedTotalUnits.equals(0)),
+    );
+    final negExp = _countItems(
+      StockCountItemEntity_.sessionUuid
+          .equals(uuid)
+          .and(StockCountItemEntity_.expectedTotalUnits.lessThan(0)),
+    );
+
+    session
+      ..totalItemsCount = total
+      ..countedItemsCount = counted
+      ..matchedItemsCount = matched
+      ..surplusItemsCount = surplus
+      ..shortageItemsCount = shortage
+      ..zeroExpectedItemsCount = zeroExp
+      ..negativeExpectedItemsCount = negExp
+      ..countersVersion = 2;
+    await _sessionBox.putAsync(session);
+    return session;
+  }
+
   @override
   Future<void> deleteItemsForSession(String sessionUuid) async {
-    final query = _itemBox
-        .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
-        .build();
-    try {
-      await query.removeAsync();
-    } finally {
-      query.close();
+    const chunkSize = 2500;
+    while (true) {
+      final query = _itemBox
+          .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
+          .build();
+      try {
+        query.limit = chunkSize;
+        final ids = await query.findIdsAsync();
+        if (ids.isEmpty) break;
+        await _itemBox.removeManyAsync(ids);
+      } finally {
+        query.close();
+      }
     }
   }
 }
