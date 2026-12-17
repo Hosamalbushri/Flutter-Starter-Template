@@ -38,7 +38,7 @@ DocumentDefinition createStockCountDocumentDefinition() {
         id: 'expected_main_qty',
         label: 'Main Qty',
         type: ColumnType.integer,
-        isRequired: true,
+        isRequired: false,
         description: 'Expected book quantity in main units.',
         exampleValue: '5',
         supportedAliases: [

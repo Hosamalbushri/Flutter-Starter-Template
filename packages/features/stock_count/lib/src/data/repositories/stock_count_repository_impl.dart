@@ -214,8 +214,32 @@ class StockCountRepositoryImpl implements StockCountRepository {
       createdAt: now,
       updatedAt: now,
       countersVersion: 2,
+      isBlindCount: input.isBlindCount,
+      lockPinHash: input.lockPinHash,
     );
     await _local.putNewSession(entity);
+    return StockCountEntityMapper.sessionToDomain(entity);
+  }
+
+  @override
+  Future<StockCountSession> setSessionBlindMode({
+    required String sessionId,
+    required bool isBlindCount,
+    String? lockPinHash,
+  }) async {
+    final entity = await _local.getByUuid(sessionId);
+    if (entity == null || entity.syncState == SyncState.pendingDelete) {
+      throw StateError('Stock count session $sessionId not found');
+    }
+    entity
+      ..isBlindCount = isBlindCount
+      ..lockPinHash = lockPinHash ?? entity.lockPinHash
+      ..updatedAt = DateTime.now().toUtc();
+    if (entity.syncState == SyncState.synced) {
+      entity.syncState = SyncState.pendingUpdate;
+    }
+    await _local.put(entity);
+    _invalidateSessionCache(sessionId);
     return StockCountEntityMapper.sessionToDomain(entity);
   }
 
@@ -268,6 +292,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,
@@ -280,6 +305,7 @@ class StockCountRepositoryImpl implements StockCountRepository {
       searchScope: searchScope,
       filter: filter,
       positiveExpectedOnly: positiveExpectedOnly,
+      includeTotalCount: includeTotalCount,
       sort: sort,
       offset: safeOffset,
       limit: safeLimit,

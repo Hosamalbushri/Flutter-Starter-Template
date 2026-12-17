@@ -93,6 +93,8 @@ abstract final class StockCountEntityMapper {
         discrepancyItems: surplus + shortage,
         zeroExpectedItems: zeroExp,
         negativeExpectedItems: negExp,
+        isBlindCount: entity.isBlindCount,
+        lockPinHash: entity.lockPinHash,
       );
     }
 
@@ -146,6 +148,8 @@ abstract final class StockCountEntityMapper {
       discrepancyItems: surplus + shortage,
       zeroExpectedItems: zeroExp,
       negativeExpectedItems: negExp,
+      isBlindCount: entity.isBlindCount,
+      lockPinHash: entity.lockPinHash,
     );
   }
 

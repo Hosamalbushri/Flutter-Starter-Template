@@ -10,6 +10,12 @@ abstract interface class StockCountRepository {
 
   Future<StockCountSession> createSession(CreateStockSessionInput input);
 
+  Future<StockCountSession> setSessionBlindMode({
+    required String sessionId,
+    required bool isBlindCount,
+    String? lockPinHash,
+  });
+
   Future<void> deleteSession(String sessionId);
 
   Future<StockCountSession> finalizeSession(String sessionId);
@@ -22,6 +28,7 @@ abstract interface class StockCountRepository {
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
     int limit = 30,

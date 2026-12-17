@@ -11,6 +11,7 @@ class StockCountItemTile extends StatelessWidget {
     required this.item,
     required this.isReadOnly,
     required this.isHighlighted,
+    this.isBlindMode = false,
     this.onIncrement,
     this.onDecrement,
     this.onMatchExpected,
@@ -20,6 +21,7 @@ class StockCountItemTile extends StatelessWidget {
   final StockCountItem item;
   final bool isReadOnly;
   final bool isHighlighted;
+  final bool isBlindMode;
   final VoidCallback? onIncrement;
   final VoidCallback? onDecrement;
   final VoidCallback? onMatchExpected;
@@ -32,16 +34,23 @@ class StockCountItemTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final variance = item.varianceBreakdown;
     final varianceTotal = item.varianceTotalUnits;
-    final statusColor = switch (item.varianceKind) {
-      StockVarianceKind.uncounted => scheme.outline,
-      StockVarianceKind.matched => context.semanticColors.success,
-      StockVarianceKind.surplus => scheme.primary,
-      StockVarianceKind.shortage => scheme.error,
-    };
+    final statusColor = isBlindMode
+        ? (item.isCounted ? scheme.primary : scheme.outline)
+        : switch (item.varianceKind) {
+            StockVarianceKind.uncounted => scheme.outline,
+            StockVarianceKind.matched => context.semanticColors.success,
+            StockVarianceKind.surplus => scheme.primary,
+            StockVarianceKind.shortage => scheme.error,
+          };
 
-    final varianceText = item.isCounted
-        ? formatSignedLabeledVariance(context, varianceTotal, variance)
-        : l10n.stockCountFilterUncounted;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final varianceText = isBlindMode
+        ? (item.isCounted
+              ? (isRtl ? 'تم الجرد' : 'Counted')
+              : l10n.stockCountFilterUncounted)
+        : (item.isCounted
+              ? formatSignedLabeledVariance(context, varianceTotal, variance)
+              : l10n.stockCountFilterUncounted);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -134,6 +143,7 @@ class StockCountItemTile extends StatelessWidget {
                   StockUnitMatrix(
                     item: item,
                     statusColor: statusColor,
+                    isBlindMode: isBlindMode,
                   ),
                 ],
               ),

@@ -12,6 +12,7 @@ enum StockItemsFilter {
   surplus,
   shortage,
   variance,
+  counted,
   uncounted,
   zeroExpected,
   negativeExpected,

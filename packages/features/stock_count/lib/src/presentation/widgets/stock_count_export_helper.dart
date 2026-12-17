@@ -33,6 +33,8 @@ abstract final class StockCountExportHelper {
         isRtl ? 'كشف العجز' : 'Shortage Statement',
       StockCountFilter.variance =>
         isRtl ? 'كشف الفروقات' : 'Variance Statement',
+      StockCountFilter.counted =>
+        isRtl ? 'كشف الأصناف المجرودة' : 'Counted Items Statement',
       StockCountFilter.uncounted =>
         isRtl ? 'كشف الأصناف غير المجرودة' : 'Uncounted Items Statement',
       StockCountFilter.zeroExpected =>
@@ -142,6 +144,7 @@ abstract final class StockCountExportHelper {
     required String countedLabel,
     required String varianceLabel,
     required bool isRtl,
+    bool isBlindMode = false,
   }) {
     final mainLabel = isRtl ? 'رئيسي' : 'Main';
     final subLabel = isRtl ? 'فرعي' : 'Sub';
@@ -151,24 +154,26 @@ abstract final class StockCountExportHelper {
       DocumentColumn.text(id: 'sku', label: skuLabel),
       DocumentColumn.text(id: 'barcode', label: barcodeLabel),
       DocumentColumn.text(id: 'name', label: nameLabel),
-      DocumentColumn.integer(
-        id: 'expected_main',
-        label: mainLabel,
-        groupLabel: expectedLabel,
-        alignment: ColumnAlignment.center,
-      ),
-      DocumentColumn.integer(
-        id: 'expected_sub',
-        label: subLabel,
-        groupLabel: expectedLabel,
-        alignment: ColumnAlignment.center,
-      ),
-      DocumentColumn.integer(
-        id: 'expected_analytical',
-        label: analyticalLabel,
-        groupLabel: expectedLabel,
-        alignment: ColumnAlignment.center,
-      ),
+      if (!isBlindMode) ...[
+        DocumentColumn.integer(
+          id: 'expected_main',
+          label: mainLabel,
+          groupLabel: expectedLabel,
+          alignment: ColumnAlignment.center,
+        ),
+        DocumentColumn.integer(
+          id: 'expected_sub',
+          label: subLabel,
+          groupLabel: expectedLabel,
+          alignment: ColumnAlignment.center,
+        ),
+        DocumentColumn.integer(
+          id: 'expected_analytical',
+          label: analyticalLabel,
+          groupLabel: expectedLabel,
+          alignment: ColumnAlignment.center,
+        ),
+      ],
       DocumentColumn.integer(
         id: 'counted_main',
         label: mainLabel,
@@ -187,24 +192,26 @@ abstract final class StockCountExportHelper {
         groupLabel: countedLabel,
         alignment: ColumnAlignment.center,
       ),
-      DocumentColumn.integer(
-        id: 'variance_main',
-        label: mainLabel,
-        groupLabel: varianceLabel,
-        alignment: ColumnAlignment.center,
-      ),
-      DocumentColumn.integer(
-        id: 'variance_sub',
-        label: subLabel,
-        groupLabel: varianceLabel,
-        alignment: ColumnAlignment.center,
-      ),
-      DocumentColumn.integer(
-        id: 'variance_analytical',
-        label: analyticalLabel,
-        groupLabel: varianceLabel,
-        alignment: ColumnAlignment.center,
-      ),
+      if (!isBlindMode) ...[
+        DocumentColumn.integer(
+          id: 'variance_main',
+          label: mainLabel,
+          groupLabel: varianceLabel,
+          alignment: ColumnAlignment.center,
+        ),
+        DocumentColumn.integer(
+          id: 'variance_sub',
+          label: subLabel,
+          groupLabel: varianceLabel,
+          alignment: ColumnAlignment.center,
+        ),
+        DocumentColumn.integer(
+          id: 'variance_analytical',
+          label: analyticalLabel,
+          groupLabel: varianceLabel,
+          alignment: ColumnAlignment.center,
+        ),
+      ],
     ];
   }
 
@@ -222,6 +229,7 @@ abstract final class StockCountExportHelper {
     String matchedLabel = 'مطابق',
     String uncountedLabel = 'غير مجرود',
   }) {
+    final isBlindMode = session.isBlindCount;
     final columns = buildColumns(
       skuLabel: skuLabel,
       barcodeLabel: barcodeLabel,
@@ -230,6 +238,7 @@ abstract final class StockCountExportHelper {
       countedLabel: countedLabel,
       varianceLabel: varianceLabel,
       isRtl: isRtl,
+      isBlindMode: isBlindMode,
     );
 
     final definition = DocumentDefinition(
@@ -251,9 +260,11 @@ abstract final class StockCountExportHelper {
               'sku': TextDocumentValue(item.sku),
               'barcode': TextDocumentValue(item.barcode),
               'name': TextDocumentValue(item.name),
-              'expected_main': IntDocumentValue(exp.main),
-              'expected_sub': IntDocumentValue(exp.sub),
-              'expected_analytical': IntDocumentValue(exp.analytical),
+              if (!isBlindMode) ...{
+                'expected_main': IntDocumentValue(exp.main),
+                'expected_sub': IntDocumentValue(exp.sub),
+                'expected_analytical': IntDocumentValue(exp.analytical),
+              },
               'counted_main': item.isCounted
                   ? IntDocumentValue(cnt.main)
                   : const TextDocumentValue('-'),
@@ -263,20 +274,69 @@ abstract final class StockCountExportHelper {
               'counted_analytical': item.isCounted
                   ? IntDocumentValue(cnt.analytical)
                   : const TextDocumentValue('-'),
-              'variance_main': item.isCounted
-                  ? IntDocumentValue(varB.main)
-                  : const TextDocumentValue('-'),
-              'variance_sub': item.isCounted
-                  ? IntDocumentValue(varB.sub)
-                  : const TextDocumentValue('-'),
-              'variance_analytical': item.isCounted
-                  ? IntDocumentValue(varB.analytical)
-                  : const TextDocumentValue('-'),
+              if (!isBlindMode) ...{
+                'variance_main': item.isCounted
+                    ? IntDocumentValue(varB.main)
+                    : const TextDocumentValue('-'),
+                'variance_sub': item.isCounted
+                    ? IntDocumentValue(varB.sub)
+                    : const TextDocumentValue('-'),
+                'variance_analytical': item.isCounted
+                    ? IntDocumentValue(varB.analytical)
+                    : const TextDocumentValue('-'),
+              },
             },
           );
         }(),
     ];
 
+    return DocumentDataset(definition: definition, rows: rows);
+  }
+
+  /// Builds a zero-leakage blind-count package dataset (no book/expected or
+  /// variance columns) to send to a warehouse keeper's device.
+  static DocumentDataset buildBlindPackageDataset({
+    required StockCountSession session,
+    required List<StockCountItem> items,
+    bool isRtl = true,
+  }) {
+    final columns = <DocumentColumn>[
+      DocumentColumn.text(id: 'sku', label: isRtl ? 'رمز الصنف' : 'SKU'),
+      DocumentColumn.text(id: 'barcode', label: isRtl ? 'الباركود' : 'Barcode'),
+      DocumentColumn.text(id: 'name', label: isRtl ? 'اسم الصنف' : 'Item Name'),
+      DocumentColumn.text(id: 'unit', label: isRtl ? 'الوحدة' : 'Unit'),
+      DocumentColumn.integer(
+        id: 'sub_unit_factor',
+        label: isRtl ? 'العبوة الفرعية' : 'Sub Pack Factor',
+      ),
+      DocumentColumn.integer(
+        id: 'analytical_unit_factor',
+        label: isRtl ? 'العبوة التحليلية' : 'Analytical Pack Factor',
+      ),
+    ];
+    final definition = DocumentDefinition(
+      id: 'stock_count_blind_package',
+      title: isRtl
+          ? 'حزمة جرد أعمى — ${session.title}'
+          : 'Blind Count Package — ${session.title}',
+      columns: columns,
+    );
+    final rows = [
+      for (var i = 0; i < items.length; i++)
+        DocumentRow(
+          index: i,
+          cells: <String, DocumentValue>{
+            'sku': TextDocumentValue(items[i].sku),
+            'barcode': TextDocumentValue(items[i].barcode),
+            'name': TextDocumentValue(items[i].name),
+            'unit': TextDocumentValue(items[i].unit),
+            'sub_unit_factor': IntDocumentValue(items[i].subUnitFactor),
+            'analytical_unit_factor': IntDocumentValue(
+              items[i].analyticalUnitFactor,
+            ),
+          },
+        ),
+    ];
     return DocumentDataset(definition: definition, rows: rows);
   }
 
@@ -322,6 +382,7 @@ abstract final class StockCountExportHelper {
       countedLabel: countedLabel,
       varianceLabel: varianceLabel,
       isRtl: isRtl,
+      isBlindMode: session.isBlindCount,
     );
 
     final shortId = session.id.length > 8

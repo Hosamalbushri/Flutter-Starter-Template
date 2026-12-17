@@ -453,7 +453,7 @@
     },
     {
       "id": "10:1503589710292382881",
-      "lastPropertyId": "19:8015535474539250067",
+      "lastPropertyId": "21:8159570000675301994",
       "name": "StockCountSessionEntity",
       "properties": [
         {
@@ -553,6 +553,16 @@
           "id": "19:8015535474539250067",
           "name": "countersVersion",
           "type": 6
+        },
+        {
+          "id": "20:5972360744920653544",
+          "name": "isBlindCount",
+          "type": 1
+        },
+        {
+          "id": "21:8159570000675301994",
+          "name": "lockPinHash",
+          "type": 9
         }
       ],
       "relations": []

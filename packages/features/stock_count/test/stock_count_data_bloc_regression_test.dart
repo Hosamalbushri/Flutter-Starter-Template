@@ -202,6 +202,8 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
               i.varianceKindCode != StockVarianceKind.shortage.index) {
             return false;
           }
+        case StockItemsFilter.counted:
+          if (!i.isCounted) return false;
         case StockItemsFilter.uncounted:
           if (i.isCounted) return false;
         case StockItemsFilter.zeroExpected:
@@ -271,6 +273,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -447,6 +450,7 @@ class _DelayedListLocalDataSource implements StockCountLocalDataSource {
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -459,6 +463,7 @@ class _DelayedListLocalDataSource implements StockCountLocalDataSource {
       searchScope: searchScope,
       filter: filter,
       positiveExpectedOnly: positiveExpectedOnly,
+      includeTotalCount: includeTotalCount,
       isCountedFilter: isCountedFilter,
       sort: sort,
       offset: offset,
@@ -1063,6 +1068,7 @@ void main() {
             sessionId: s1.id,
             filter: StockItemsFilter.variance,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.varianceDesc,
             offset: 0,
             limit: 2,
@@ -1718,6 +1724,7 @@ void main() {
           query: any(named: 'query'),
           filter: any(named: 'filter'),
           positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
+          includeTotalCount: any(named: 'includeTotalCount'),
           sort: any(named: 'sort'),
           offset: any(named: 'offset'),
           limit: any(named: 'limit'),
@@ -1784,6 +1791,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -1801,6 +1809,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 1,
             limit: StockCountDetailBloc.pageSize,
@@ -1812,6 +1821,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.variance,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -1853,6 +1863,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 1,
             limit: StockCountDetailBloc.pageSize,
@@ -1886,6 +1897,7 @@ void main() {
             query: 'milk',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -1957,6 +1969,7 @@ void main() {
             query: 'Gamma',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: false,
+            includeTotalCount: true,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: 50,
@@ -1991,6 +2004,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.uncounted,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -2037,6 +2051,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -2079,6 +2094,7 @@ void main() {
             query: 'Gamma',
             filter: StockItemsFilter.all,
             positiveExpectedOnly: false,
+            includeTotalCount: true,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -2130,6 +2146,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.variance,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.nameAsc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -2141,6 +2158,7 @@ void main() {
             query: '',
             filter: StockItemsFilter.variance,
             positiveExpectedOnly: true,
+            includeTotalCount: false,
             sort: StockItemsSort.varianceDesc,
             offset: 0,
             limit: StockCountDetailBloc.pageSize,
@@ -2688,6 +2706,267 @@ void main() {
         expect(negPage.totalMatching, 1);
         expect(negPage.items.single.expectedBreakdown.main, -7);
         expect(negPage.items.single.countedBreakdown.main, 8);
+      },
+    );
+
+    test(
+      'Blind Count mode hashes supervisor PIN, masks export columns, and blocks matchExpected/variance filters in BLoC',
+      () async {
+        final pinHash = StockCountSettings.hashSupervisorPin('4321');
+        expect(StockCountSettings.verifySupervisorPin('4321', pinHash), isTrue);
+        expect(
+          StockCountSettings.verifySupervisorPin('0000', pinHash),
+          isFalse,
+        );
+
+        final local = _FakeLocalDataSource();
+        final repo = StockCountRepositoryImpl(
+          local,
+          _FakeAtomicWriteCoordinator(),
+        );
+        final session = await repo.createSession(
+          CreateStockSessionInput(
+            title: 'Blind Session',
+            warehouseName: 'WH',
+            isBlindCount: true,
+            lockPinHash: pinHash,
+          ),
+        );
+        final item = await repo.upsertItem(
+          StockCountItemInput(
+            sessionId: session.id,
+            sku: 'BL-1',
+            barcode: '6281009990001',
+            name: 'Secret Item',
+            expectedMainQty: 50,
+          ),
+        );
+
+        final bloc = StockCountDetailBloc(
+          GetStockSessionUseCase(repo),
+          ListSessionItemsPageUseCase(repo),
+          ListSessionItemsUseCase(repo),
+          RecordItemCountUseCase(repo),
+          SetItemCountedQtyUseCase(repo),
+          ApplyBatchCountsUseCase(repo),
+          UpsertStockItemUseCase(repo),
+          LinkBarcodeToItemUseCase(repo),
+          FinalizeStockSessionUseCase(repo),
+        );
+        bloc.add(StockCountDetailLoadRequested(session.id));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        // Attempt variance filter, varianceDesc sort, and matchExpected -> all blocked!
+        bloc.add(const StockCountFilterChanged(StockCountFilter.surplus));
+        bloc.add(const StockCountSortChanged(StockItemsSort.varianceDesc));
+        bloc.add(StockCountItemMatchedExpected(item.id));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        final loaded = bloc.state as StockCountDetailLoaded;
+        expect(loaded.session.isBlindCount, isTrue);
+        expect(loaded.filter, StockCountFilter.all);
+        expect(loaded.sort, StockItemsSort.nameAsc);
+        expect(loaded.items.single.isCounted, isFalse);
+
+        // Blind report dataset omits expected_* and variance_* columns.
+        final reportDataset = StockCountExportHelper.buildDataset(
+          session: loaded.session,
+          items: loaded.items,
+          skuLabel: 'SKU',
+          barcodeLabel: 'Barcode',
+          nameLabel: 'Name',
+          expectedLabel: 'Expected',
+          countedLabel: 'Counted',
+          varianceLabel: 'Variance',
+        );
+        final colIds = reportDataset.definition.columns.map((c) => c.id);
+        expect(colIds, isNot(contains('expected_main')));
+        expect(colIds, isNot(contains('variance_main')));
+        expect(colIds, contains('counted_main'));
+
+        // Blind package dataset omits expected & variance columns too.
+        final pkgDataset = StockCountExportHelper.buildBlindPackageDataset(
+          session: loaded.session,
+          items: loaded.items,
+        );
+        final pkgIds = pkgDataset.definition.columns.map((c) => c.id);
+        expect(pkgIds, isNot(contains('expected_main')));
+        expect(pkgIds, containsAll(['sku', 'barcode', 'name']));
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'blind package import allows omitted expected_main_qty and shows items with expected=0',
+      () async {
+        final def = createStockCountDocumentDefinition();
+        final expectedMainCol = def.columns.firstWhere(
+          (c) => c.id == 'expected_main_qty',
+        );
+        expect(expectedMainCol.isRequired, isFalse);
+
+        final session = StockCountSession(
+          id: 's-blind-pkg',
+          title: 'Blind Package Session',
+          warehouseName: 'WH-B',
+          status: StockCountStatus.inProgress,
+          createdAt: now,
+          updatedAt: now,
+          totalItems: 1,
+          zeroExpectedItems: 1,
+          isBlindCount: true,
+        );
+        expect(session.positiveExpectedItems, 0);
+        expect(session.visibleTotalItems, 1);
+
+        final item = StockCountItem(
+          id: 'item-bp-1',
+          sessionId: session.id,
+          sku: 'BP-1',
+          barcode: '9990001',
+          name: 'Blind Package Item',
+          unit: 'Box',
+          subUnitFactor: 1,
+          analyticalUnitFactor: 1,
+          isCounted: false,
+          updatedAt: now,
+        );
+
+        final repo = _MockRepo();
+        when(() => repo.getSession(session.id)).thenAnswer((_) async => session);
+        when(
+          () => repo.listItemsPage(
+            sessionId: session.id,
+            query: any(named: 'query'),
+            searchScope: StockSearchScope.all,
+            filter: any(named: 'filter'),
+            positiveExpectedOnly: false,
+            includeTotalCount: any(named: 'includeTotalCount'),
+            sort: any(named: 'sort'),
+            offset: any(named: 'offset'),
+            limit: any(named: 'limit'),
+          ),
+        ).thenAnswer(
+          (_) async => StockItemsPage(
+            items: [item],
+            hasMore: false,
+            totalMatching: 1,
+          ),
+        );
+
+        final bloc = StockCountDetailBloc(
+          GetStockSessionUseCase(repo),
+          ListSessionItemsPageUseCase(repo),
+          ListSessionItemsUseCase(repo),
+          RecordItemCountUseCase(repo),
+          SetItemCountedQtyUseCase(repo),
+          ApplyBatchCountsUseCase(repo),
+          UpsertStockItemUseCase(repo),
+          LinkBarcodeToItemUseCase(repo),
+          FinalizeStockSessionUseCase(repo),
+        );
+        bloc.add(StockCountDetailLoadRequested(session.id));
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        final loaded = bloc.state as StockCountDetailLoaded;
+        expect(loaded.items, hasLength(1));
+        expect(loaded.totalMatching, 1);
+
+        verify(
+          () => repo.listItemsPage(
+            sessionId: session.id,
+            query: '',
+            searchScope: StockSearchScope.all,
+            filter: StockItemsFilter.all,
+            positiveExpectedOnly: false,
+            includeTotalCount: false,
+            sort: StockItemsSort.nameAsc,
+            offset: 0,
+            limit: StockCountDetailBloc.pageSize,
+          ),
+        ).called(1);
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'CompareStockSessionsUseCase rejects blind sessions and MergeStockSessionsUseCase preserves isBlindCount',
+      () async {
+        final blindA = StockCountSession(
+          id: 'blind-a',
+          title: 'Blind A',
+          warehouseName: 'WH',
+          status: StockCountStatus.inProgress,
+          createdAt: now,
+          updatedAt: now,
+          isBlindCount: true,
+          lockPinHash: 'hash-123',
+        );
+        final blindB = StockCountSession(
+          id: 'blind-b',
+          title: 'Blind B',
+          warehouseName: 'WH',
+          status: StockCountStatus.inProgress,
+          createdAt: now,
+          updatedAt: now,
+          isBlindCount: true,
+        );
+
+        final repo = _MockRepo();
+        when(() => repo.getSession('blind-a')).thenAnswer((_) async => blindA);
+        when(() => repo.getSession('blind-b')).thenAnswer((_) async => blindB);
+        when(() => repo.listItems(any())).thenAnswer((_) async => const []);
+        when(() => repo.createSession(any())).thenAnswer(
+          (inv) async {
+            final input = inv.positionalArguments.first as CreateStockSessionInput;
+            return StockCountSession(
+              id: 'merged-1',
+              title: input.title,
+              warehouseName: input.warehouseName,
+              status: StockCountStatus.inProgress,
+              createdAt: now,
+              updatedAt: now,
+              isBlindCount: input.isBlindCount,
+              lockPinHash: input.lockPinHash,
+            );
+          },
+        );
+        when(() => repo.getSession('merged-1')).thenAnswer(
+          (_) async => StockCountSession(
+            id: 'merged-1',
+            title: 'Merged',
+            warehouseName: 'WH',
+            status: StockCountStatus.inProgress,
+            createdAt: now,
+            updatedAt: now,
+            isBlindCount: true,
+            lockPinHash: 'hash-123',
+          ),
+        );
+
+        final compareUseCase = CompareStockSessionsUseCase(repo);
+        final compareRes = await compareUseCase(
+          const CompareStockSessionsParams(
+            sessionIdA: 'blind-a',
+            sessionIdB: 'blind-b',
+          ),
+        );
+        expect(compareRes, isA<Err<StockComparisonReport>>());
+
+        final mergeUseCase = MergeStockSessionsUseCase(repo);
+        final mergeRes = await mergeUseCase(
+          const MergeStockSessionsParams(
+            sessionIds: ['blind-a', 'blind-b'],
+            title: 'Merged',
+            warehouseName: 'WH',
+          ),
+        );
+        expect(mergeRes, isA<Ok<StockCountMergeResult>>());
+        final merged = (mergeRes as Ok<StockCountMergeResult>).value.mergedSession;
+        expect(merged.isBlindCount, isTrue);
+        expect(merged.lockPinHash, 'hash-123');
       },
     );
   });

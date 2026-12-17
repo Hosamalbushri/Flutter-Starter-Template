@@ -544,7 +544,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(10, 1503589710292382881),
     name: 'StockCountSessionEntity',
-    lastPropertyId: const obx_int.IdUid(19, 8015535474539250067),
+    lastPropertyId: const obx_int.IdUid(21, 8159570000675301994),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -660,6 +660,18 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(19, 8015535474539250067),
         name: 'countersVersion',
         type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(20, 5972360744920653544),
+        name: 'isBlindCount',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(21, 8159570000675301994),
+        name: 'lockPinHash',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -1768,7 +1780,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final uuidOffset = fbb.writeString(object.uuid);
         final titleOffset = fbb.writeString(object.title);
         final warehouseNameOffset = fbb.writeString(object.warehouseName);
-        fbb.startTable(20);
+        final lockPinHashOffset = object.lockPinHash == null
+            ? null
+            : fbb.writeString(object.lockPinHash!);
+        fbb.startTable(22);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, uuidOffset);
         fbb.addOffset(2, titleOffset);
@@ -1798,6 +1813,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(16, object.zeroExpectedItemsCount);
         fbb.addInt64(17, object.negativeExpectedItemsCount);
         fbb.addInt64(18, object.countersVersion);
+        fbb.addBool(19, object.isBlindCount);
+        fbb.addOffset(20, lockPinHashOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -1913,6 +1930,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           40,
           0,
         );
+        final isBlindCountParam = const fb.BoolReader().vTableGet(
+          buffer,
+          rootOffset,
+          42,
+          false,
+        );
+        final lockPinHashParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 44);
         final object = StockCountSessionEntity(
           id: idParam,
           uuid: uuidParam,
@@ -1933,6 +1959,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           zeroExpectedItemsCount: zeroExpectedItemsCountParam,
           negativeExpectedItemsCount: negativeExpectedItemsCountParam,
           countersVersion: countersVersionParam,
+          isBlindCount: isBlindCountParam,
+          lockPinHash: lockPinHashParam,
         );
 
         return object;
@@ -2852,6 +2880,16 @@ class StockCountSessionEntity_ {
       obx.QueryIntegerProperty<StockCountSessionEntity>(
         _entities[7].properties[18],
       );
+
+  /// See [StockCountSessionEntity.isBlindCount].
+  static final isBlindCount = obx.QueryBooleanProperty<StockCountSessionEntity>(
+    _entities[7].properties[19],
+  );
+
+  /// See [StockCountSessionEntity.lockPinHash].
+  static final lockPinHash = obx.QueryStringProperty<StockCountSessionEntity>(
+    _entities[7].properties[20],
+  );
 }
 
 /// [CompanyEntity] entity fields to define ObjectBox queries.

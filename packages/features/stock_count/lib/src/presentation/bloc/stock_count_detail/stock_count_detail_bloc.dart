@@ -62,7 +62,7 @@ class StockCountDetailBloc
     on<StockCountInlineScannerToggled>(_onInlineScannerToggled);
     on<StockCountBarcodeScanned>(
       _onBarcodeScanned,
-      transformer: sequential(),
+      transformer: droppable(),
     );
     on<StockCountBatchScanned>(
       _onBatchScanned,
@@ -151,15 +151,44 @@ class StockCountDetailBloc
     StockCountFilter.surplus => StockItemsFilter.surplus,
     StockCountFilter.shortage => StockItemsFilter.shortage,
     StockCountFilter.variance => StockItemsFilter.variance,
+    StockCountFilter.counted => StockItemsFilter.counted,
     StockCountFilter.uncounted => StockItemsFilter.uncounted,
     StockCountFilter.zeroExpected => StockItemsFilter.zeroExpected,
     StockCountFilter.negativeExpected => StockItemsFilter.negativeExpected,
   };
 
-  bool _shouldFilterPositiveOnly(String query, StockCountFilter filter) =>
-      query.trim().isEmpty &&
-      filter != StockCountFilter.zeroExpected &&
-      filter != StockCountFilter.negativeExpected;
+  bool _shouldFilterPositiveOnly(
+    String query,
+    StockCountFilter filter, {
+    bool isBlindCount = false,
+  }) {
+    if (isBlindCount) return false;
+    final settings = StockCountSettings.current;
+    if (!settings.allowZeroExpectedItems &&
+        !settings.allowNegativeExpectedItems) {
+      return true;
+    }
+    return query.trim().isEmpty &&
+        filter != StockCountFilter.zeroExpected &&
+        filter != StockCountFilter.negativeExpected;
+  }
+
+  int _countForFilter(StockCountSession session, StockCountFilter filter) =>
+      switch (filter) {
+        StockCountFilter.all => session.visibleTotalItems,
+        StockCountFilter.counted => session.countedItems,
+        StockCountFilter.uncounted =>
+          (session.visibleTotalItems - session.countedItems).clamp(
+            0,
+            session.visibleTotalItems,
+          ),
+        StockCountFilter.matched => session.matchedItems,
+        StockCountFilter.surplus => session.surplusItems,
+        StockCountFilter.shortage => session.shortageItems,
+        StockCountFilter.variance => session.discrepancyItems,
+        StockCountFilter.zeroExpected => session.zeroExpectedItems,
+        StockCountFilter.negativeExpected => session.negativeExpectedItems,
+      };
 
   bool _matchesFilter(StockCountItem item, StockCountFilter filter) =>
       switch (filter) {
@@ -173,6 +202,7 @@ class StockCountDetailBloc
         StockCountFilter.variance =>
           item.varianceKind == StockVarianceKind.surplus ||
               item.varianceKind == StockVarianceKind.shortage,
+        StockCountFilter.counted => item.isCounted,
         StockCountFilter.uncounted =>
           item.varianceKind == StockVarianceKind.uncounted,
         StockCountFilter.zeroExpected => item.expectedTotalUnits == 0,
@@ -248,26 +278,44 @@ class StockCountDetailBloc
 
     final effectiveQueryEpoch = queryEpoch ?? ++_queryEpoch;
 
-    final (sessionRes, pageRes) = await (
-      _getSession(sessionId),
-      _listItemsPage(
-        ListSessionItemsPageParams(
-          sessionId: sessionId,
-          query: query,
-          filter: _toDomainFilter(filter),
-          positiveExpectedOnly: _shouldFilterPositiveOnly(query, filter),
-          sort: sort,
-          offset: 0,
-          limit: pageSize,
+    final sessionRes = await _getSession(sessionId);
+    if (emit.isDone) return;
+    if (mutationEpoch != null && _mutationEpoch != mutationEpoch) return;
+    if (_queryEpoch != effectiveQueryEpoch) return;
+
+    final loadedSession = switch (sessionRes) {
+      Ok(value: final s) => s,
+      Err() => null,
+    };
+    final isBlindSession =
+        loadedSession?.isBlindCount ??
+        (prev is StockCountDetailLoaded && prev.session.isBlindCount);
+
+    final pageRes = await _listItemsPage(
+      ListSessionItemsPageParams(
+        sessionId: sessionId,
+        query: query,
+        filter: _toDomainFilter(filter),
+        positiveExpectedOnly: _shouldFilterPositiveOnly(
+          query,
+          filter,
+          isBlindCount: isBlindSession,
         ),
+        includeTotalCount: query.trim().isNotEmpty,
+        sort: sort,
+        offset: 0,
+        limit: pageSize,
       ),
-    ).wait;
+    );
     if (emit.isDone) return;
     if (mutationEpoch != null && _mutationEpoch != mutationEpoch) return;
     if (_queryEpoch != effectiveQueryEpoch) return;
 
     switch ((sessionRes, pageRes)) {
       case (Ok(value: final session?), Ok(value: final page)):
+        final resolvedTotal = query.trim().isEmpty
+            ? _countForFilter(session, filter)
+            : page.totalMatching;
         emit(
           StockCountDetailState.loaded(
             session: session,
@@ -279,7 +327,7 @@ class StockCountDetailBloc
             inlineScannerOpen: inlineScannerOpen,
             hasMore: page.hasMore,
             isLoadingMore: false,
-            totalMatching: page.totalMatching,
+            totalMatching: resolvedTotal,
             lastScannedItemId: lastScannedItemId,
             spotlightItem: prevSpotlight,
             lastUndo: lastUndo,
@@ -466,13 +514,22 @@ class StockCountDetailBloc
       emit(preRead.copyWith(isQuerying: true, effect: null));
     }
 
+    final currentState = state;
+    final isBlindSession =
+        currentState is StockCountDetailLoaded &&
+        currentState.session.isBlindCount;
     final pageRes = await _listItemsPage(
       ListSessionItemsPageParams(
         sessionId: sessionId,
         query: query,
         searchScope: searchScope,
         filter: _toDomainFilter(filter),
-        positiveExpectedOnly: _shouldFilterPositiveOnly(query, filter),
+        positiveExpectedOnly: _shouldFilterPositiveOnly(
+          query,
+          filter,
+          isBlindCount: isBlindSession,
+        ),
+        includeTotalCount: query.trim().isNotEmpty,
         sort: sort,
         offset: 0,
         limit: pageSize,
@@ -485,6 +542,9 @@ class StockCountDetailBloc
 
     switch (pageRes) {
       case Ok(value: final page):
+        final resolvedTotal = query.trim().isEmpty
+            ? _countForFilter(postRead.session, filter)
+            : page.totalMatching;
         emit(
           postRead.copyWith(
             searchQuery: query,
@@ -494,7 +554,7 @@ class StockCountDetailBloc
             hasMore: page.hasMore,
             isLoadingMore: false,
             isQuerying: false,
-            totalMatching: page.totalMatching,
+            totalMatching: resolvedTotal,
             effect: null,
           ),
         );
@@ -565,6 +625,12 @@ class StockCountDetailBloc
     final current = state;
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (current.session.isBlindCount &&
+        event.filter != StockCountFilter.all &&
+        event.filter != StockCountFilter.counted &&
+        event.filter != StockCountFilter.uncounted) {
+      return;
+    }
     if (event.filter == _pendingFilter && current.filter == event.filter) {
       return;
     }
@@ -580,6 +646,10 @@ class StockCountDetailBloc
     final current = state;
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
+    if (current.session.isBlindCount &&
+        event.sort == StockItemsSort.varianceDesc) {
+      return;
+    }
     if (event.sort == _pendingSort && current.sort == event.sort) return;
     _pendingSort = event.sort;
     emit(current.copyWith(sort: event.sort, effect: null));
@@ -633,7 +703,9 @@ class StockCountDetailBloc
         positiveExpectedOnly: _shouldFilterPositiveOnly(
           current.searchQuery,
           current.filter,
+          isBlindCount: current.session.isBlindCount,
         ),
+        includeTotalCount: false,
         sort: current.sort,
         offset: _windowStartOffset + current.items.length,
         limit: pageSize,
@@ -1015,7 +1087,9 @@ class StockCountDetailBloc
     Emitter<StockCountDetailState> emit,
   ) async {
     final current = state;
-    if (current is! StockCountDetailLoaded || current.session.isCompleted) {
+    if (current is! StockCountDetailLoaded ||
+        current.session.isCompleted ||
+        current.session.isBlindCount) {
       return;
     }
     final target = _findTargetItem(current, event.itemId);
@@ -1107,12 +1181,7 @@ class StockCountDetailBloc
       return;
     }
     final target = _findTargetItem(current, event.itemId);
-    if (target == null) return;
-    if (target.expectedBreakdown.main < 0 ||
-        target.expectedBreakdown.sub < 0 ||
-        target.expectedBreakdown.analytical < 0) {
-      return;
-    }
+    if (target == null || !target.isCounted) return;
     _mutationEpoch++;
 
     final originalIndex = current.items.indexWhere((i) => i.id == target.id);
@@ -1417,7 +1486,14 @@ class StockCountDetailBloc
     final sessionId = _sessionId;
     if (current is! StockCountDetailLoaded || sessionId == null) return;
 
-    final effectiveFilter = event.filter ?? current.filter;
+    final requestedFilter = event.filter ?? current.filter;
+    final effectiveFilter =
+        current.session.isBlindCount &&
+            requestedFilter != StockCountFilter.all &&
+            requestedFilter != StockCountFilter.counted &&
+            requestedFilter != StockCountFilter.uncounted
+        ? StockCountFilter.all
+        : requestedFilter;
     final res = await _listAllItems(sessionId);
     if (emit.isDone) return;
 
@@ -1474,6 +1550,7 @@ List<StockCountItem> filterStockCountItems(
           StockCountFilter.variance =>
             item.varianceKind == StockVarianceKind.surplus ||
                 item.varianceKind == StockVarianceKind.shortage,
+          StockCountFilter.counted => item.isCounted,
           StockCountFilter.uncounted =>
             item.varianceKind == StockVarianceKind.uncounted,
           StockCountFilter.zeroExpected => item.expectedTotalUnits == 0,

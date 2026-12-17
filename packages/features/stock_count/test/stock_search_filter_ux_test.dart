@@ -234,6 +234,7 @@ void main() {
         query: any(named: 'query'),
         filter: any(named: 'filter'),
         positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
+        includeTotalCount: any(named: 'includeTotalCount'),
         sort: any(named: 'sort'),
         offset: any(named: 'offset'),
         limit: any(named: 'limit'),
@@ -1145,13 +1146,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final quickModeBtn = tester.widget<IconButton>(
-          find.ancestor(
-            of: find.byTooltip(l10n.stockCountQuickMode),
-            matching: find.byType(IconButton),
-          ).first,
-        );
-        expect(quickModeBtn.onPressed, isNull);
+        expect(find.byTooltip(l10n.stockCountQuickMode), findsNothing);
         expect(find.byType(FloatingActionButton), findsNothing);
         expect(find.text(l10n.stockCountSessionLockedHint), findsOneWidget);
 

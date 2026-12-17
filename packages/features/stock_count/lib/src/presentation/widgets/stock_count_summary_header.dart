@@ -19,7 +19,7 @@ class StockCountSummaryHeader extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final total = session.totalItems;
+    final total = session.visibleTotalItems;
     final counted = session.countedItems;
     final progress = total == 0 ? 0.0 : (counted / total).clamp(0.0, 1.0);
     final pct = (progress * 100).round();

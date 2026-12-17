@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'stock_quantity_breakdown.dart';
@@ -67,6 +69,10 @@ class StockCountSettings {
     this.unknownBarcodeBehavior = StockUnknownBarcodeBehavior.ask,
     this.rapidScanAutoIncrement = true,
     this.rapidScanDefaultUnit = StockCountUnitLevel.main,
+    this.allowZeroExpectedItems = true,
+    this.allowNegativeExpectedItems = true,
+    this.defaultBlindCountMode = false,
+    this.supervisorPinHash,
   });
 
   factory StockCountSettings.fromJson(Map<String, Object?> json) {
@@ -76,6 +82,12 @@ class StockCountSettings {
       'analytical' => StockCountUnitLevel.analytical,
       _ => StockCountUnitLevel.main,
     };
+    final rawPin = json['supervisorPinHash']?.toString().trim() ?? '';
+    final pinHash = rawPin.isEmpty
+        ? null
+        : (rawPin.startsWith(_pinHashPrefix)
+              ? rawPin
+              : hashSupervisorPin(rawPin));
     return StockCountSettings(
       matchedBarcodeBehavior: StockMatchedBarcodeBehavior.fromName(
         json['matchedBarcodeBehavior'],
@@ -85,7 +97,50 @@ class StockCountSettings {
       ),
       rapidScanAutoIncrement: _parseBool(json['rapidScanAutoIncrement'], true),
       rapidScanDefaultUnit: unit,
+      allowZeroExpectedItems: _parseBool(
+        json['allowZeroExpectedItems'],
+        true,
+      ),
+      allowNegativeExpectedItems: _parseBool(
+        json['allowNegativeExpectedItems'],
+        true,
+      ),
+      defaultBlindCountMode: _parseBool(
+        json['defaultBlindCountMode'],
+        false,
+      ),
+      supervisorPinHash: pinHash,
     );
+  }
+
+  static const String _pinHashPrefix = 'pin_v1:';
+
+  /// Produces a salted non-reversible hash for a supervisor PIN.
+  static String hashSupervisorPin(String pin) {
+    final normalized = pin.trim();
+    if (normalized.isEmpty) return '';
+    final bytes = utf8.encode('stock_count_blind_salt:$normalized');
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (var round = 0; round < 64; round++) {
+      for (final b in bytes) {
+        h1 = ((h1 ^ b) * 0x01000193) & 0xffffffff;
+        h2 = ((h2 + b + round) * 0x85ebca6b) & 0xffffffff;
+      }
+    }
+    return '$_pinHashPrefix${h1.toRadixString(16).padLeft(8, '0')}'
+        '${h2.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  /// Verifies [pin] against [storedHash] (accepts hashed or legacy raw).
+  static bool verifySupervisorPin(String pin, String? storedHash) {
+    if (storedHash == null || storedHash.isEmpty) return true;
+    final candidate = pin.trim();
+    if (candidate.isEmpty) return false;
+    if (storedHash.startsWith(_pinHashPrefix)) {
+      return hashSupervisorPin(candidate) == storedHash;
+    }
+    return candidate == storedHash;
   }
 
   /// Optional settings resolver wired by host apps (e.g. from `core_settings`).
@@ -108,11 +163,27 @@ class StockCountSettings {
   /// Default packaging unit incremented during rapid scan.
   final StockCountUnitLevel rapidScanDefaultUnit;
 
+  /// Whether items with zero expected book balance are imported and shown.
+  final bool allowZeroExpectedItems;
+
+  /// Whether items with negative expected book balance are imported and shown.
+  final bool allowNegativeExpectedItems;
+
+  /// Whether new stock count sessions default to Blind Count mode.
+  final bool defaultBlindCountMode;
+
+  /// Optional hashed supervisor PIN protecting blind mode and variance exports.
+  final String? supervisorPinHash;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'matchedBarcodeBehavior': matchedBarcodeBehavior.toStorageValue(),
     'unknownBarcodeBehavior': unknownBarcodeBehavior.toStorageValue(),
     'rapidScanAutoIncrement': rapidScanAutoIncrement,
     'rapidScanDefaultUnit': rapidScanDefaultUnit.name,
+    'allowZeroExpectedItems': allowZeroExpectedItems,
+    'allowNegativeExpectedItems': allowNegativeExpectedItems,
+    'defaultBlindCountMode': defaultBlindCountMode,
+    if (supervisorPinHash != null) 'supervisorPinHash': supervisorPinHash,
   };
 
   StockCountSettings copyWith({
@@ -120,6 +191,10 @@ class StockCountSettings {
     StockUnknownBarcodeBehavior? unknownBarcodeBehavior,
     bool? rapidScanAutoIncrement,
     StockCountUnitLevel? rapidScanDefaultUnit,
+    bool? allowZeroExpectedItems,
+    bool? allowNegativeExpectedItems,
+    bool? defaultBlindCountMode,
+    String? supervisorPinHash,
   }) {
     return StockCountSettings(
       matchedBarcodeBehavior:
@@ -129,6 +204,13 @@ class StockCountSettings {
       rapidScanAutoIncrement:
           rapidScanAutoIncrement ?? this.rapidScanAutoIncrement,
       rapidScanDefaultUnit: rapidScanDefaultUnit ?? this.rapidScanDefaultUnit,
+      allowZeroExpectedItems:
+          allowZeroExpectedItems ?? this.allowZeroExpectedItems,
+      allowNegativeExpectedItems:
+          allowNegativeExpectedItems ?? this.allowNegativeExpectedItems,
+      defaultBlindCountMode:
+          defaultBlindCountMode ?? this.defaultBlindCountMode,
+      supervisorPinHash: supervisorPinHash ?? this.supervisorPinHash,
     );
   }
 
@@ -139,7 +221,11 @@ class StockCountSettings {
           matchedBarcodeBehavior == other.matchedBarcodeBehavior &&
           unknownBarcodeBehavior == other.unknownBarcodeBehavior &&
           rapidScanAutoIncrement == other.rapidScanAutoIncrement &&
-          rapidScanDefaultUnit == other.rapidScanDefaultUnit;
+          rapidScanDefaultUnit == other.rapidScanDefaultUnit &&
+          allowZeroExpectedItems == other.allowZeroExpectedItems &&
+          allowNegativeExpectedItems == other.allowNegativeExpectedItems &&
+          defaultBlindCountMode == other.defaultBlindCountMode &&
+          supervisorPinHash == other.supervisorPinHash;
 
   @override
   int get hashCode => Object.hash(
@@ -147,6 +233,10 @@ class StockCountSettings {
     unknownBarcodeBehavior,
     rapidScanAutoIncrement,
     rapidScanDefaultUnit,
+    allowZeroExpectedItems,
+    allowNegativeExpectedItems,
+    defaultBlindCountMode,
+    supervisorPinHash,
   );
 
   static bool _parseBool(Object? value, bool fallback) {

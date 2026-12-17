@@ -31,6 +31,7 @@ abstract interface class StockCountLocalDataSource
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -245,6 +246,10 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
             StockVarianceKind.shortage.index,
           ]),
         );
+      case StockItemsFilter.counted:
+        condition = condition.and(
+          StockCountItemEntity_.isCounted.equals(true),
+        );
       case StockItemsFilter.uncounted:
         condition = condition.and(
           StockCountItemEntity_.isCounted.equals(false),
@@ -322,6 +327,7 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     StockSearchScope searchScope = StockSearchScope.all,
     StockItemsFilter filter = StockItemsFilter.all,
     bool positiveExpectedOnly = false,
+    bool includeTotalCount = true,
     bool? isCountedFilter,
     StockItemsSort sort = StockItemsSort.nameAsc,
     int offset = 0,
@@ -337,9 +343,10 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
       sort: sort,
     );
     try {
-      if (offset > 0) {
-        // Skip full count() scan on subsequent pages; fetch limit + 1 to
-        // determine hasMore in O(limit) without blocking the UI isolate.
+      if (!includeTotalCount || offset > 0) {
+        // Skip full count() scan on subsequent pages or when O(1) session
+        // counters already provide the total; fetch limit + 1 to determine
+        // hasMore without blocking the UI isolate.
         built
           ..offset = offset
           ..limit = limit + 1;

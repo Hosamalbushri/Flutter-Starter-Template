@@ -19,6 +19,8 @@ import '../widgets/quick_count_spotlight_card.dart';
 import '../widgets/stock_bottom_dock.dart';
 import '../widgets/stock_count_export_helper.dart';
 import '../widgets/stock_count_scan_actions.dart';
+import '../widgets/stock_count_session_actions.dart';
+import '../widgets/stock_filter_sort_presets.dart';
 import '../widgets/stock_search_filter_bar.dart';
 import '../widgets/stock_unit_tier_selector.dart';
 
@@ -30,18 +32,21 @@ typedef _QuickFilterBarSlice = ({
   int countedItems,
   int surplusItems,
   int shortageItems,
+  int matchedItems,
   int discrepancyItems,
   int totalMatching,
   bool isCompleted,
   int positiveExpectedItems,
   int zeroExpectedItems,
   int negativeExpectedItems,
+  bool isBlindCount,
 });
 
 typedef _QuickSpotlightSlice = ({
   StockCountItem? spotlightItem,
   StockCountUnitLevel activeUnit,
   bool isCompleted,
+  bool isBlindCount,
 });
 
 typedef _QuickGridSlice = ({
@@ -50,6 +55,7 @@ typedef _QuickGridSlice = ({
   String? lastScannedItemId,
   StockCountUnitLevel activeUnit,
   bool isCompleted,
+  bool isBlindCount,
   int totalItems,
 });
 
@@ -112,11 +118,14 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
             final unit = st is StockCountDetailLoaded
                 ? st.activeUnit
                 : StockCountUnitLevel.main;
+            final isBlind =
+                st is StockCountDetailLoaded && st.session.isBlindCount;
             final bloc = context.read<StockCountDetailBloc>();
             QuickCountBottomSheet.show(
               context,
               item: item,
               activeUnit: unit,
+              isBlindMode: isBlind,
             ).then((result) {
               if (result != null && context.mounted) {
                 bloc.add(
@@ -301,60 +310,18 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
     int delta,
   ) {
     _collapseSearchNotifier.value++;
-    final next = item.countedBreakdown.addToLevel(
-      delta,
-      unit,
-      subFactor: item.subUnitFactor,
-      analyticalFactor: item.analyticalUnitFactor,
-    );
-    context.read<StockCountDetailBloc>().add(
-      StockCountItemQtyUpdated(
-        itemId: item.id,
-        mainQty: next.main,
-        subQty: next.sub,
-        analyticalQty: next.analytical,
-      ),
-    );
+    StockCountSessionActions.adjustItem(context, item, unit, delta);
   }
 
   Future<void> _openQuickEdit(
     BuildContext context,
     StockCountItem item,
-    StockCountUnitLevel activeUnit,
-  ) async {
-    final result = await QuickCountBottomSheet.show(
-      context,
-      item: item,
-      activeUnit: activeUnit,
-    );
-    if (result != null && context.mounted) {
-      context.read<StockCountDetailBloc>().add(
-        StockCountItemQtyUpdated(
-          itemId: item.id,
-          mainQty: result.main,
-          subQty: result.sub,
-          analyticalQty: result.analytical,
-          notes: result.notes,
-        ),
-      );
-    }
-  }
+    StockCountUnitLevel activeUnit, {
+    bool isBlindMode = false,
+  }) => StockCountSessionActions.openEditSheet(context, item);
 
-  Future<void> _confirmFinalize(BuildContext context) async {
-    final l10n = context.l10n;
-    final ok = await AppConfirmDialog.show(
-      context,
-      title: l10n.stockCountFinalize,
-      message: l10n.stockCountFinalizeConfirm,
-      confirmLabel: l10n.stockCountFinalize,
-      cancelLabel: l10n.commonCancel,
-    );
-    if (ok && context.mounted) {
-      context.read<StockCountDetailBloc>().add(
-        const StockCountSessionFinalized(),
-      );
-    }
-  }
+  Future<void> _confirmFinalize(BuildContext context) =>
+      StockCountSessionActions.confirmFinalize(context);
 
   StockCountItem? _resolveSpotlight(StockCountDetailLoaded state) {
     return state.spotlightItem ??
@@ -494,12 +461,14 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                 countedItems: state.session.countedItems,
                 surplusItems: state.session.surplusItems,
                 shortageItems: state.session.shortageItems,
+                matchedItems: state.session.matchedItems,
                 discrepancyItems: state.session.discrepancyItems,
                 totalMatching: state.totalMatching,
                 isCompleted: state.session.isCompleted,
-                positiveExpectedItems: state.session.positiveExpectedItems,
+                positiveExpectedItems: state.session.visibleTotalItems,
                 zeroExpectedItems: state.session.zeroExpectedItems,
                 negativeExpectedItems: state.session.negativeExpectedItems,
+                isBlindCount: state.session.isBlindCount,
               );
             },
             builder: (context, vm) {
@@ -540,77 +509,26 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                     size: AppIconSize.sm,
                   ),
                 ),
-                filters: [
-                  StockFilterChipItem(
-                    value: StockCountFilter.all,
-                    label: l10n.stockCountFilterAll,
-                    count: vm.positiveExpectedItems,
-                  ),
-                  StockFilterChipItem(
-                    value: StockCountFilter.uncounted,
-                    label: l10n.stockCountFilterUncounted,
-                    count: (vm.totalItems - vm.countedItems).clamp(
-                      0,
-                      vm.totalItems,
-                    ),
-                    accentColor: scheme.outline,
-                  ),
-                  StockFilterChipItem(
-                    value: StockCountFilter.surplus,
-                    label: l10n.inventoryStatusOverage,
-                    count: vm.surplusItems,
-                    accentColor: scheme.primary,
-                  ),
-                  StockFilterChipItem(
-                    value: StockCountFilter.shortage,
-                    label: l10n.inventoryStatusShortage,
-                    count: vm.shortageItems,
-                    accentColor: scheme.error,
-                  ),
-                  StockFilterChipItem(
-                    value: StockCountFilter.zeroExpected,
-                    label: Directionality.of(context) == TextDirection.rtl
-                        ? 'صفري'
-                        : 'Zero',
-                    count: vm.zeroExpectedItems,
-                    accentColor: scheme.secondary,
-                  ),
-                  StockFilterChipItem(
-                    value: StockCountFilter.negativeExpected,
-                    label: Directionality.of(context) == TextDirection.rtl
-                        ? 'سالب'
-                        : 'Negative',
-                    count: vm.negativeExpectedItems,
-                    accentColor: scheme.error,
-                  ),
-                ],
+                filters: buildStockCountFilterChips(
+                  context,
+                  visibleTotalItems: vm.positiveExpectedItems,
+                  countedItems: vm.countedItems,
+                  surplusItems: vm.surplusItems,
+                  shortageItems: vm.shortageItems,
+                  matchedItems: vm.matchedItems,
+                  zeroExpectedItems: vm.zeroExpectedItems,
+                  negativeExpectedItems: vm.negativeExpectedItems,
+                  isBlindCount: vm.isBlindCount,
+                ),
                 selectedFilter: vm.filter,
                 defaultFilter: StockCountFilter.all,
                 onFilterChanged: (f) => context
                     .read<StockCountDetailBloc>()
                     .add(StockCountFilterChanged(f)),
-                sortOptions: [
-                  StockSortOption(
-                    value: StockItemsSort.nameAsc,
-                    label: l10n.stockCountSortNameAsc,
-                    icon: FontAwesomeIcons.arrowDownAZ,
-                  ),
-                  StockSortOption(
-                    value: StockItemsSort.uncountedFirst,
-                    label: l10n.stockCountSortUncountedFirst,
-                    icon: FontAwesomeIcons.listCheck,
-                  ),
-                  StockSortOption(
-                    value: StockItemsSort.varianceDesc,
-                    label: l10n.stockCountSortVarianceDesc,
-                    icon: FontAwesomeIcons.triangleExclamation,
-                  ),
-                  StockSortOption(
-                    value: StockItemsSort.updatedDesc,
-                    label: l10n.stockCountSortRecent,
-                    icon: FontAwesomeIcons.clock,
-                  ),
-                ],
+                sortOptions: buildStockCountSortOptions(
+                  context,
+                  isBlindCount: vm.isBlindCount,
+                ),
                 selectedSort: vm.sort,
                 defaultSort: StockItemsSort.nameAsc,
                 onSortChanged: (s) => context.read<StockCountDetailBloc>().add(
@@ -748,6 +666,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                   spotlightItem: _resolveSpotlight(state),
                   activeUnit: state.activeUnit,
                   isCompleted: state.session.isCompleted,
+                  isBlindCount: state.session.isBlindCount,
                 );
               },
               builder: (context, vm) {
@@ -765,6 +684,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                   child: QuickCountSpotlightCard(
                     item: spotlightItem,
                     activeUnit: vm.activeUnit,
+                    isBlindMode: vm.isBlindCount,
                     onAdjust: vm.isCompleted
                         ? (_) {}
                         : (delta) => _adjustItem(
@@ -788,6 +708,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                             context,
                             spotlightItem,
                             vm.activeUnit,
+                            isBlindMode: vm.isBlindCount,
                           ),
                   ),
                 );
@@ -807,6 +728,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
               lastScannedItemId: state.lastScannedItemId,
               activeUnit: state.activeUnit,
               isCompleted: state.session.isCompleted,
+              isBlindCount: state.session.isBlindCount,
               totalItems: state.session.totalItems,
             );
           },
@@ -863,6 +785,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                         key: ValueKey(item.id),
                         item: item,
                         isHighlighted: item.id == vm.lastScannedItemId,
+                        isBlindMode: vm.isBlindCount,
                         onTapIncrement: vm.isCompleted
                             ? () {}
                             : () => _adjustItem(context, item, vm.activeUnit, 1),
@@ -870,7 +793,12 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                             ? () {}
                             : () {
                                 _collapseSearchNotifier.value++;
-                                _openQuickEdit(context, item, vm.activeUnit);
+                                _openQuickEdit(
+                                  context,
+                                  item,
+                                  vm.activeUnit,
+                                  isBlindMode: vm.isBlindCount,
+                                );
                               },
                       );
                     },
@@ -913,7 +841,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
       builder: (context, vm) {
         if (vm == null) return const SizedBox.shrink();
         final session = vm.session;
-        final total = session.totalItems;
+        final total = session.visibleTotalItems;
         final counted = session.countedItems;
         final pct = total == 0 ? 0 : ((counted / total) * 100).round();
         final spotlightItem = vm.spotlightItem;
@@ -996,6 +924,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                         QuickCountSpotlightCard(
                           item: spotlightItem,
                           activeUnit: vm.activeUnit,
+                          isBlindMode: session.isBlindCount,
                           onAdjust: session.isCompleted
                               ? (_) {}
                               : (delta) => _adjustItem(
@@ -1022,6 +951,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                                   context,
                                   spotlightItem,
                                   vm.activeUnit,
+                                  isBlindMode: session.isBlindCount,
                                 ),
                         ),
                       ],
@@ -1101,7 +1031,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
       builder: (context, vm) {
         if (vm == null) return const SizedBox.shrink();
         final session = vm.session;
-        final total = session.totalItems;
+        final total = session.visibleTotalItems;
         final counted = session.countedItems;
         final pct = total == 0 ? 0 : ((counted / total) * 100).round();
 

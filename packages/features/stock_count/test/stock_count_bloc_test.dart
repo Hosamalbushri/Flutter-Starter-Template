@@ -183,6 +183,7 @@ void main() {
           query: any(named: 'query'),
           filter: any(named: 'filter'),
           positiveExpectedOnly: any(named: 'positiveExpectedOnly'),
+          includeTotalCount: any(named: 'includeTotalCount'),
           sort: any(named: 'sort'),
           offset: any(named: 'offset'),
           limit: any(named: 'limit'),

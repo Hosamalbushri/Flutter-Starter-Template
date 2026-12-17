@@ -92,10 +92,17 @@ class MergeStockSessionsUseCase
         await consumeSession(session);
       }
 
+      final hasBlind = sessions.any((s) => s.isBlindCount);
+      final inheritedPinHash = hasBlind
+          ? sessions.map((s) => s.lockPinHash).whereType<String>().firstOrNull
+          : null;
+
       final created = await _repository.createSession(
         CreateStockSessionInput(
           title: param.title.trim(),
           warehouseName: param.warehouseName.trim(),
+          isBlindCount: hasBlind,
+          lockPinHash: inheritedPinHash,
         ),
       );
 

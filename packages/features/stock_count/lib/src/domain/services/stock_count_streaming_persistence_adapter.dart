@@ -1,6 +1,7 @@
 import 'package:document_engine/document_engine.dart';
 
 import '../entities/stock_count_item.dart';
+import '../entities/stock_count_settings.dart';
 import '../repositories/stock_count_repository.dart';
 import 'stock_count_import_row_mapper.dart';
 
@@ -46,6 +47,7 @@ class StockCountStreamingPersistenceAdapter
     if (!_inTransaction) {
       throw StateError('Cannot save chunk outside an active transaction');
     }
+    final settings = StockCountSettings.current;
     var accepted = 0;
     for (final row in rows) {
       final input = StockCountImportRowMapper.toItemInput(
@@ -53,6 +55,20 @@ class StockCountStreamingPersistenceAdapter
         sessionId: _sessionId,
       );
       if (input == null) continue;
+      final expTotal =
+          (input.expectedMainQty *
+              input.subUnitFactor *
+              input.analyticalUnitFactor) +
+          (input.expectedSubQty * input.analyticalUnitFactor) +
+          input.expectedAnalyticalQty;
+      if (!settings.allowZeroExpectedItems && expTotal == 0) {
+        accepted++;
+        continue;
+      }
+      if (!settings.allowNegativeExpectedItems && expTotal < 0) {
+        accepted++;
+        continue;
+      }
 
       _staged.add(input);
       accepted++;

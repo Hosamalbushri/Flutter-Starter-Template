@@ -30,15 +30,18 @@ class QuickCountBottomSheet extends StatefulWidget {
     super.key,
     required this.item,
     required this.activeUnit,
+    this.isBlindMode = false,
   });
 
   final StockCountItem item;
   final StockCountUnitLevel activeUnit;
+  final bool isBlindMode;
 
   static Future<QuickCountResult?> show(
     BuildContext context, {
     required StockCountItem item,
     required StockCountUnitLevel activeUnit,
+    bool isBlindMode = false,
   }) {
     return showModalBottomSheet<QuickCountResult>(
       context: context,
@@ -50,6 +53,7 @@ class QuickCountBottomSheet extends StatefulWidget {
       builder: (_) => QuickCountBottomSheet(
         item: item,
         activeUnit: activeUnit,
+        isBlindMode: isBlindMode,
       ),
     );
   }
@@ -147,6 +151,7 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
   }
 
   void _matchExpected() {
+    if (widget.isBlindMode) return;
     HapticFeedback.mediumImpact();
     setState(() {
       _main = widget.item.expectedBreakdown.main;
@@ -202,14 +207,15 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
-                      '${l10n.stockCountExpectedQty}: '
-                      '${formatLabeledBreakdown(context, widget.item, widget.item.expectedBreakdown, includeFactors: true)}',
-                      style: context.textTheme.bodySmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: scheme.onSurfaceVariant,
+                    if (!widget.isBlindMode)
+                      Text(
+                        '${l10n.stockCountExpectedQty}: '
+                        '${formatLabeledBreakdown(context, widget.item, widget.item.expectedBreakdown, includeFactors: true)}',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -237,6 +243,7 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                 label: l10n.stockCountMainQty,
                 value: _main,
                 expectedValue: widget.item.expectedBreakdown.main,
+                isBlindMode: widget.isBlindMode,
                 factor: 1,
                 selected: _selectedUnit == StockCountUnitLevel.main,
                 onTap: () => setState(() {
@@ -250,6 +257,7 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                   label: l10n.stockCountSubQty,
                   value: _sub,
                   expectedValue: widget.item.expectedBreakdown.sub,
+                  isBlindMode: widget.isBlindMode,
                   factor: widget.item.subUnitFactor,
                   selected: _selectedUnit == StockCountUnitLevel.sub,
                   onTap: () => setState(() {
@@ -264,6 +272,7 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                   label: l10n.stockCountAnalyticalQty,
                   value: _analytical,
                   expectedValue: widget.item.expectedBreakdown.analytical,
+                  isBlindMode: widget.isBlindMode,
                   factor: widget.item.analyticalUnitFactor,
                   selected: _selectedUnit == StockCountUnitLevel.analytical,
                   onTap: () => setState(() {
@@ -316,11 +325,13 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
                   label: const Text('+10'),
                   onPressed: () => _addDelta(10),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                ActionChip(
-                  label: Text(l10n.stockCountMatchExpected),
-                  onPressed: _matchExpected,
-                ),
+                if (!widget.isBlindMode) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  ActionChip(
+                    label: Text(l10n.stockCountMatchExpected),
+                    onPressed: _matchExpected,
+                  ),
+                ],
                 const SizedBox(width: AppSpacing.xs),
                 ActionChip(
                   label: Text(l10n.stockCountResetZero),
@@ -373,6 +384,7 @@ class _TierBox extends StatelessWidget {
     required this.label,
     required this.value,
     required this.expectedValue,
+    this.isBlindMode = false,
     required this.factor,
     required this.selected,
     required this.onTap,
@@ -381,6 +393,7 @@ class _TierBox extends StatelessWidget {
   final String label;
   final int value;
   final int expectedValue;
+  final bool isBlindMode;
   final int factor;
   final bool selected;
   final VoidCallback onTap;
@@ -456,19 +469,21 @@ class _TierBox extends StatelessWidget {
                       : scheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                '${l10n.stockCountExpectedQty}: $expectedValue',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: selected
-                      ? scheme.onPrimaryContainer.withValues(alpha: 0.8)
-                      : scheme.onSurfaceVariant,
+              if (!isBlindMode) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${l10n.stockCountExpectedQty}: $expectedValue',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: selected
+                        ? scheme.onPrimaryContainer.withValues(alpha: 0.8)
+                        : scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -45,6 +45,11 @@ class CompareStockSessionsUseCase
       if (sessionA == null || sessionB == null) {
         throw StateError('One or both stock count sessions were not found.');
       }
+      if (sessionA.isBlindCount || sessionB.isBlindCount) {
+        throw StateError(
+          'Blind stock count sessions cannot be compared on this device.',
+        );
+      }
 
       const chunkSize = 2500;
       final useStreaming =

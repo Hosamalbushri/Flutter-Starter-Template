@@ -812,9 +812,10 @@ class _SessionTile extends StatelessWidget {
     final scheme = context.colorScheme;
     final semantic = context.semanticColors;
     final l10n = context.l10n;
-    final progress = session.totalItems == 0
+    final displayTotal = session.visibleTotalItems;
+    final progress = displayTotal == 0
         ? 0.0
-        : session.countedItems / session.totalItems;
+        : (session.countedItems / displayTotal).clamp(0.0, 1.0);
     final statusColor = session.isCompleted
         ? semantic.success
         : session.status == StockCountStatus.inProgress
@@ -905,7 +906,7 @@ class _SessionTile extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    '${session.countedItems}/${session.totalItems}',
+                    '${session.countedItems}/$displayTotal',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.bodySmall?.copyWith(

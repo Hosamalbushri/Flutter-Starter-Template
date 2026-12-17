@@ -27,6 +27,8 @@ class StockCountSessionEntity implements Syncable {
     this.zeroExpectedItemsCount = 0,
     this.negativeExpectedItemsCount = 0,
     this.countersVersion = 2,
+    this.isBlindCount = false,
+    this.lockPinHash,
   });
 
   @Id()
@@ -70,6 +72,12 @@ class StockCountSessionEntity implements Syncable {
 
   /// 0/1 = legacy un-backfilled session, 2 = materialized counters & item keys.
   int countersVersion;
+
+  /// Whether expected book quantities & variances are hidden from the counter.
+  bool isBlindCount;
+
+  /// Optional hashed supervisor PIN required to unlock blind mode locally.
+  String? lockPinHash;
 
   @override
   @Transient()

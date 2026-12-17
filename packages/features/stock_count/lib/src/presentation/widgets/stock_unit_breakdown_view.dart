@@ -14,10 +14,12 @@ class StockUnitMatrix extends StatelessWidget {
     super.key,
     required this.item,
     required this.statusColor,
+    this.isBlindMode = false,
   });
 
   final StockCountItem item;
   final Color statusColor;
+  final bool isBlindMode;
 
   @override
   Widget build(BuildContext context) {
@@ -82,22 +84,26 @@ class StockUnitMatrix extends StatelessWidget {
               ],
             ),
           ),
-          Divider(
-            height: 1,
-            thickness: AppBorderWidth.hairline,
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-          // Row 1: Book / Expected quantities
-          _BreakdownRow(
-            icon: FontAwesomeIcons.bookOpen,
-            label: l10n.stockCountExpectedQty,
-            breakdown: item.expectedBreakdown,
-            showSub: item.hasSubUnit,
-            showAnalytical: item.hasAnalyticalUnit,
-            backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
-            labelColor: scheme.onSurfaceVariant,
-            valueColor: scheme.onSurface,
-          ),
+          if (!isBlindMode) ...[
+            Divider(
+              height: 1,
+              thickness: AppBorderWidth.hairline,
+              color: scheme.outlineVariant.withValues(alpha: 0.4),
+            ),
+            // Row 1: Book / Expected quantities
+            _BreakdownRow(
+              icon: FontAwesomeIcons.bookOpen,
+              label: l10n.stockCountExpectedQty,
+              breakdown: item.expectedBreakdown,
+              showSub: item.hasSubUnit,
+              showAnalytical: item.hasAnalyticalUnit,
+              backgroundColor: scheme.surfaceContainerHigh.withValues(
+                alpha: 0.55,
+              ),
+              labelColor: scheme.onSurfaceVariant,
+              valueColor: scheme.onSurface,
+            ),
+          ],
           Divider(
             height: 1,
             thickness: AppBorderWidth.hairline,

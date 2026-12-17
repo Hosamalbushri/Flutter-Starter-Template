@@ -37,6 +37,8 @@ class StockCountSession {
     this.discrepancyItems = 0,
     this.zeroExpectedItems = 0,
     this.negativeExpectedItems = 0,
+    this.isBlindCount = false,
+    this.lockPinHash,
   });
 
   final String id;
@@ -54,12 +56,19 @@ class StockCountSession {
   final int discrepancyItems;
   final int zeroExpectedItems;
   final int negativeExpectedItems;
+  final bool isBlindCount;
+  final String? lockPinHash;
 
   int get positiveExpectedItems =>
       (totalItems - zeroExpectedItems - negativeExpectedItems).clamp(
         0,
         totalItems,
       );
+
+  /// Total items visible in the primary list/KPIs. Blind sessions created
+  /// from a blind package have expected=0 on all items, so they must count
+  /// [totalItems] rather than [positiveExpectedItems].
+  int get visibleTotalItems => isBlindCount ? totalItems : positiveExpectedItems;
 
   bool get isCompleted => status == StockCountStatus.completed;
 
@@ -79,6 +88,8 @@ class StockCountSession {
     int? discrepancyItems,
     int? zeroExpectedItems,
     int? negativeExpectedItems,
+    bool? isBlindCount,
+    String? lockPinHash,
   }) {
     return StockCountSession(
       id: id ?? this.id,
@@ -97,6 +108,8 @@ class StockCountSession {
       zeroExpectedItems: zeroExpectedItems ?? this.zeroExpectedItems,
       negativeExpectedItems:
           negativeExpectedItems ?? this.negativeExpectedItems,
+      isBlindCount: isBlindCount ?? this.isBlindCount,
+      lockPinHash: lockPinHash ?? this.lockPinHash,
     );
   }
 
@@ -118,7 +131,9 @@ class StockCountSession {
         other.shortageItems == shortageItems &&
         other.discrepancyItems == discrepancyItems &&
         other.zeroExpectedItems == zeroExpectedItems &&
-        other.negativeExpectedItems == negativeExpectedItems;
+        other.negativeExpectedItems == negativeExpectedItems &&
+        other.isBlindCount == isBlindCount &&
+        other.lockPinHash == lockPinHash;
   }
 
   @override
@@ -138,6 +153,8 @@ class StockCountSession {
     discrepancyItems,
     zeroExpectedItems,
     negativeExpectedItems,
+    isBlindCount,
+    lockPinHash,
   );
 }
 
@@ -147,8 +164,12 @@ class CreateStockSessionInput {
   const CreateStockSessionInput({
     required this.title,
     required this.warehouseName,
+    this.isBlindCount = false,
+    this.lockPinHash,
   });
 
   final String title;
   final String warehouseName;
+  final bool isBlindCount;
+  final String? lockPinHash;
 }

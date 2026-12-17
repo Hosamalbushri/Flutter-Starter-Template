@@ -15,6 +15,7 @@ class QuickCountSpotlightCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.activeUnit,
+    this.isBlindMode = false,
     required this.onAdjust,
     required this.onMatchExpected,
     required this.onEdit,
@@ -22,6 +23,7 @@ class QuickCountSpotlightCard extends StatelessWidget {
 
   final StockCountItem item;
   final StockCountUnitLevel activeUnit;
+  final bool isBlindMode;
   final ValueChanged<int> onAdjust;
   final VoidCallback onMatchExpected;
   final VoidCallback onEdit;
@@ -31,12 +33,14 @@ class QuickCountSpotlightCard extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final accent = switch (item.varianceKind) {
-      StockVarianceKind.matched => context.semanticColors.success,
-      StockVarianceKind.surplus => scheme.tertiary,
-      StockVarianceKind.shortage => scheme.error,
-      StockVarianceKind.uncounted => scheme.outline,
-    };
+    final accent = isBlindMode
+        ? (item.isCounted ? scheme.primary : scheme.outline)
+        : switch (item.varianceKind) {
+            StockVarianceKind.matched => context.semanticColors.success,
+            StockVarianceKind.surplus => scheme.tertiary,
+            StockVarianceKind.shortage => scheme.error,
+            StockVarianceKind.uncounted => scheme.outline,
+          };
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
 
     return AppCard(
@@ -121,25 +125,26 @@ class QuickCountSpotlightCard extends StatelessWidget {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(AppRadius.xs),
-                      ),
-                      child: Text(
-                        '${l10n.stockCountExpectedQty}: '
-                        '${formatLabeledBreakdown(context, item, item.expectedBreakdown, includeFactors: true)}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                    if (!isBlindMode)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                        ),
+                        child: Text(
+                          '${l10n.stockCountExpectedQty}: '
+                          '${formatLabeledBreakdown(context, item, item.expectedBreakdown, includeFactors: true)}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ],
@@ -232,28 +237,30 @@ class QuickCountSpotlightCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Row(
                       children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: kMinInteractiveDimension,
-                            child: FilledButton.tonalIcon(
-                              style: compactBtnStyle,
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                onMatchExpected();
-                              },
-                              icon: const FaIcon(
-                                FontAwesomeIcons.checkDouble,
-                                size: AppIconSize.sm,
-                              ),
-                              label: Text(
-                                l10n.stockCountMatchExpected,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                        if (!isBlindMode) ...[
+                          Expanded(
+                            child: SizedBox(
+                              height: kMinInteractiveDimension,
+                              child: FilledButton.tonalIcon(
+                                style: compactBtnStyle,
+                                onPressed: () {
+                                  HapticFeedback.mediumImpact();
+                                  onMatchExpected();
+                                },
+                                icon: const FaIcon(
+                                  FontAwesomeIcons.checkDouble,
+                                  size: AppIconSize.sm,
+                                ),
+                                label: Text(
+                                  l10n.stockCountMatchExpected,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
                         Expanded(
                           child: SizedBox(
                             height: kMinInteractiveDimension,
@@ -286,22 +293,24 @@ class QuickCountSpotlightCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(child: plusFiveButton),
                   const SizedBox(width: AppSpacing.sm),
-                  SizedBox(
-                    width: kMinInteractiveDimension,
-                    height: kMinInteractiveDimension,
-                    child: IconButton.filledTonal(
-                      tooltip: l10n.stockCountMatchExpected,
-                      onPressed: () {
-                        HapticFeedback.mediumImpact();
-                        onMatchExpected();
-                      },
-                      icon: const FaIcon(
-                        FontAwesomeIcons.checkDouble,
-                        size: AppIconSize.md,
+                  if (!isBlindMode) ...[
+                    SizedBox(
+                      width: kMinInteractiveDimension,
+                      height: kMinInteractiveDimension,
+                      child: IconButton.filledTonal(
+                        tooltip: l10n.stockCountMatchExpected,
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          onMatchExpected();
+                        },
+                        icon: const FaIcon(
+                          FontAwesomeIcons.checkDouble,
+                          size: AppIconSize.md,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
                   SizedBox(
                     width: kMinInteractiveDimension,
                     height: kMinInteractiveDimension,

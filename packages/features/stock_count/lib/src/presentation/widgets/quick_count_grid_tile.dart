@@ -14,12 +14,14 @@ class QuickCountGridTile extends StatelessWidget {
     super.key,
     required this.item,
     required this.isHighlighted,
+    this.isBlindMode = false,
     required this.onTapIncrement,
     required this.onEdit,
   });
 
   final StockCountItem item;
   final bool isHighlighted;
+  final bool isBlindMode;
   final VoidCallback onTapIncrement;
   final VoidCallback onEdit;
 
@@ -28,12 +30,14 @@ class QuickCountGridTile extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final statusColor = switch (item.varianceKind) {
-      StockVarianceKind.matched => context.semanticColors.success,
-      StockVarianceKind.surplus => scheme.tertiary,
-      StockVarianceKind.shortage => scheme.error,
-      StockVarianceKind.uncounted => scheme.outlineVariant,
-    };
+    final statusColor = isBlindMode
+        ? (item.isCounted ? scheme.primary : scheme.outlineVariant)
+        : switch (item.varianceKind) {
+            StockVarianceKind.matched => context.semanticColors.success,
+            StockVarianceKind.surplus => scheme.tertiary,
+            StockVarianceKind.shortage => scheme.error,
+            StockVarianceKind.uncounted => scheme.outlineVariant,
+          };
 
     return RepaintBoundary(
       child: Material(
@@ -132,30 +136,33 @@ class QuickCountGridTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        child: Text(
-                          '${l10n.stockCountExpectedQty}: '
-                          '${formatLabeledBreakdown(context, item, item.expectedBreakdown, includeFactors: true)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                    if (!isBlindMode)
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Text(
+                            '${l10n.stockCountExpectedQty}: '
+                            '${formatLabeledBreakdown(context, item, item.expectedBreakdown, includeFactors: true)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ],
