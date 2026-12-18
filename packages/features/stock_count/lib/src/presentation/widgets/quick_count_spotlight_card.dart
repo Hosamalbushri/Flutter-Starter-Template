@@ -153,8 +153,7 @@ class QuickCountSpotlightCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           LayoutBuilder(
             builder: (context, constraints) {
-              final useTwoRows =
-                  constraints.maxWidth < 310 || textScale > 1.15;
+              final useTwoRows = constraints.maxWidth < 310 || textScale > 1.15;
               const compactBtnStyle = ButtonStyle(
                 padding: WidgetStatePropertyAll(
                   EdgeInsets.symmetric(horizontal: AppSpacing.sm),

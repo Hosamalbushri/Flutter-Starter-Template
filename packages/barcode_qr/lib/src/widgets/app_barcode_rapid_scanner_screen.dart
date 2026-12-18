@@ -257,7 +257,6 @@ class _AppBarcodeRapidScannerScreenState
   }
 }
 
-
 class _RapidScanEntry {
   const _RapidScanEntry({
     required this.code,
@@ -367,7 +366,6 @@ class _RapidFeedbackBanner extends StatelessWidget {
   }
 }
 
-
 class _RapidRecentRow extends StatelessWidget {
   const _RapidRecentRow({required this.entry});
 
@@ -451,4 +449,3 @@ class _RapidRecentRow extends StatelessWidget {
     );
   }
 }
-

@@ -68,7 +68,8 @@ class StockCountSession {
   /// Total items visible in the primary list/KPIs. Blind sessions created
   /// from a blind package have expected=0 on all items, so they must count
   /// [totalItems] rather than [positiveExpectedItems].
-  int get visibleTotalItems => isBlindCount ? totalItems : positiveExpectedItems;
+  int get visibleTotalItems =>
+      isBlindCount ? totalItems : positiveExpectedItems;
 
   bool get isCompleted => status == StockCountStatus.completed;
 

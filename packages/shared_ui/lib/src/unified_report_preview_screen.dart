@@ -133,11 +133,10 @@ class _UnifiedReportPreviewScreenState
         final ds = _dataSource ??= widget.config.resolveDataSource()!;
         final knownCount = await ds.getRowCount(cancellationToken: token);
         if (!mounted || requestId != _requestId || token.isCancelled) return;
-        previewDataset =
-            _previewDataset ??= await ds.toDataset(
-              limit: maxRows > 0 ? maxRows : null,
-              cancellationToken: token,
-            );
+        previewDataset = _previewDataset ??= await ds.toDataset(
+          limit: maxRows > 0 ? maxRows : null,
+          cancellationToken: token,
+        );
         if (!mounted || requestId != _requestId || token.isCancelled) return;
         totalRowCount = knownCount ?? previewDataset.rows.length;
         isTruncated = maxRows > 0 && totalRowCount > previewDataset.rows.length;

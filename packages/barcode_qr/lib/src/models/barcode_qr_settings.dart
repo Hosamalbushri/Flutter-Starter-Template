@@ -23,8 +23,10 @@ class BarcodeQrSettings {
 
   factory BarcodeQrSettings.fromJson(Map<String, Object?> json) {
     return BarcodeQrSettings(
-      rapidScanCooldownMs: _parseInt(json['rapidScanCooldownMs'], 600)
-          .clamp(150, 5000),
+      rapidScanCooldownMs: _parseInt(
+        json['rapidScanCooldownMs'],
+        600,
+      ).clamp(150, 5000),
       enableHaptics: _parseBool(json['enableHaptics'], true),
       enableSoundBeep: _parseBool(json['enableSoundBeep'], true),
       autoStartTorch: _parseBool(json['autoStartTorch'], false),
@@ -106,7 +108,9 @@ class BarcodeQrSettings {
   }) {
     final effectiveFormats = allowedFormats.isNotEmpty
         ? allowedFormats
-        : (prefer1DWarehouseFormats ? warehouse1DFormats : const <BarcodeCodeFormat>[]);
+        : (prefer1DWarehouseFormats
+              ? warehouse1DFormats
+              : const <BarcodeCodeFormat>[]);
     return BarcodeScanConfig(
       allowedFormats: effectiveFormats,
       allowGalleryPick: allowGalleryPick,
@@ -118,8 +122,7 @@ class BarcodeQrSettings {
       autoStartTorch: autoStartTorch,
       enableZoom: enableZoom,
       useScanWindow: useScanWindow,
-      cooldown:
-          cooldownOverride ?? Duration(milliseconds: rapidScanCooldownMs),
+      cooldown: cooldownOverride ?? Duration(milliseconds: rapidScanCooldownMs),
       title: title,
       hintText: hintText,
     );

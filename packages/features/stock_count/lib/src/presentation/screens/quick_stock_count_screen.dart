@@ -90,7 +90,8 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
     return BlocListener<StockCountDetailBloc, StockCountDetailState>(
       listenWhen: (prev, curr) {
         if (ModalRoute.of(context)?.isCurrent != true) return false;
-        if (curr is! StockCountDetailLoaded || curr.effect == null) return false;
+        if (curr is! StockCountDetailLoaded || curr.effect == null)
+          return false;
         return curr.effect!.id != _lastHandledEffectId;
       },
       listener: (context, state) {
@@ -183,48 +184,50 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
       child: AppHardwareBarcodeListener(
         onBarcodeScanned: (code) =>
             StockCountScanActions.dispatchScannedCode(context, code),
-        child: BlocSelector<
-          StockCountDetailBloc,
-          StockCountDetailState,
-          ({bool isLoaded, bool inlineScannerOpen, bool isCompleted})
-        >(
-        selector: (state) => state is StockCountDetailLoaded
-            ? (
-                isLoaded: true,
-                inlineScannerOpen: state.inlineScannerOpen,
-                isCompleted: state.session.isCompleted,
-              )
-            : (
-                isLoaded: false,
-                inlineScannerOpen: false,
-                isCompleted: false,
-              ),
-        builder: (context, vm) {
-          return AppScaffold(
-            title: l10n.stockCountQuickMode,
-            padding: EdgeInsets.zero,
-            actions: vm.isLoaded
-                ? [
-                    IconButton(
-                      icon: FaIcon(
-                        vm.inlineScannerOpen
-                            ? FontAwesomeIcons.videoSlash
-                            : FontAwesomeIcons.barcode,
-                        size: AppIconSize.md,
-                      ),
-                      tooltip: l10n.stockCountInlineScanner,
-                      onPressed: vm.isCompleted
-                          ? null
-                          : () => context.read<StockCountDetailBloc>().add(
-                              const StockCountInlineScannerToggled(),
-                            ),
+        child:
+            BlocSelector<
+              StockCountDetailBloc,
+              StockCountDetailState,
+              ({bool isLoaded, bool inlineScannerOpen, bool isCompleted})
+            >(
+              selector: (state) => state is StockCountDetailLoaded
+                  ? (
+                      isLoaded: true,
+                      inlineScannerOpen: state.inlineScannerOpen,
+                      isCompleted: state.session.isCompleted,
+                    )
+                  : (
+                      isLoaded: false,
+                      inlineScannerOpen: false,
+                      isCompleted: false,
                     ),
-                  ]
-                : null,
-            body: const _QuickCountPhaseBody(),
-          );
-        },
-      ),
+              builder: (context, vm) {
+                return AppScaffold(
+                  title: l10n.stockCountQuickMode,
+                  padding: EdgeInsets.zero,
+                  actions: vm.isLoaded
+                      ? [
+                          IconButton(
+                            icon: FaIcon(
+                              vm.inlineScannerOpen
+                                  ? FontAwesomeIcons.videoSlash
+                                  : FontAwesomeIcons.barcode,
+                              size: AppIconSize.md,
+                            ),
+                            tooltip: l10n.stockCountInlineScanner,
+                            onPressed: vm.isCompleted
+                                ? null
+                                : () =>
+                                      context.read<StockCountDetailBloc>().add(
+                                        const StockCountInlineScannerToggled(),
+                                      ),
+                          ),
+                        ]
+                      : null,
+                  body: const _QuickCountPhaseBody(),
+                );
+              },
+            ),
       ),
     );
   }
@@ -409,136 +412,141 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
       controller: _scrollCtrl,
       slivers: [
         SliverToBoxAdapter(
-          child: BlocSelector<
-            StockCountDetailBloc,
-            StockCountDetailState,
-            ({bool inlineScannerOpen, bool isCompleted})
-          >(
-            selector: (state) => state is StockCountDetailLoaded
-                ? (
-                    inlineScannerOpen: state.inlineScannerOpen,
-                    isCompleted: state.session.isCompleted,
-                  )
-                : (inlineScannerOpen: false, isCompleted: true),
-            builder: (context, vm) {
-              return AnimatedSize(
-                duration: AppDurations.fast,
-                child: vm.inlineScannerOpen && !vm.isCompleted
-                    ? SizedBox(
-                        height: 170,
-                        child: AppBarcodeScannerView(
-                          config: const BarcodeScanConfig(
-                            autoCloseOnDetect: false,
-                            enableZoom: false,
-                            allowGalleryPick: false,
-                          ),
-                          onDetect: (result) {
-                            HapticFeedback.mediumImpact();
-                            context.read<StockCountDetailBloc>().add(
-                              StockCountBarcodeScanned(result.rawValue),
-                            );
-                          },
-                        ),
+          child:
+              BlocSelector<
+                StockCountDetailBloc,
+                StockCountDetailState,
+                ({bool inlineScannerOpen, bool isCompleted})
+              >(
+                selector: (state) => state is StockCountDetailLoaded
+                    ? (
+                        inlineScannerOpen: state.inlineScannerOpen,
+                        isCompleted: state.session.isCompleted,
                       )
-                    : const SizedBox.shrink(),
-              );
-            },
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: BlocSelector<
-            StockCountDetailBloc,
-            StockCountDetailState,
-            _QuickFilterBarSlice?
-          >(
-            selector: (state) {
-              if (state is! StockCountDetailLoaded) return null;
-              return (
-                searchQuery: state.searchQuery,
-                filter: state.filter,
-                sort: state.sort,
-                totalItems: state.session.totalItems,
-                countedItems: state.session.countedItems,
-                surplusItems: state.session.surplusItems,
-                shortageItems: state.session.shortageItems,
-                matchedItems: state.session.matchedItems,
-                discrepancyItems: state.session.discrepancyItems,
-                totalMatching: state.totalMatching,
-                isCompleted: state.session.isCompleted,
-                positiveExpectedItems: state.session.visibleTotalItems,
-                zeroExpectedItems: state.session.zeroExpectedItems,
-                negativeExpectedItems: state.session.negativeExpectedItems,
-                isBlindCount: state.session.isBlindCount,
-              );
-            },
-            builder: (context, vm) {
-              if (vm == null) return const SizedBox.shrink();
-              final detailBloc = context.read<StockCountDetailBloc>();
-              return StockSearchFilterBar<StockCountFilter, StockItemsSort>(
-                searchController: _searchCtrl,
-                searchFocusNode: _searchFocusNode,
-                searchHint: l10n.stockCountSearchHint,
-                collapsibleSearch: true,
-                collapseSearchListenable: _collapseSearchNotifier,
-                searchScope: detailBloc.searchScope,
-                onSearchScopeChanged: (scope) {
-                  setState(() {});
-                  detailBloc.add(StockCountSearchScopeChanged(scope));
-                },
-                onSearchChanged: (v) =>
-                    detailBloc.add(StockCountSearchChanged(v)),
-                onSearchClear: () {
-                  _searchCtrl.clear();
-                  context.read<StockCountDetailBloc>().add(
-                    const StockCountSearchChanged(''),
+                    : (inlineScannerOpen: false, isCompleted: true),
+                builder: (context, vm) {
+                  return AnimatedSize(
+                    duration: AppDurations.fast,
+                    child: vm.inlineScannerOpen && !vm.isCompleted
+                        ? SizedBox(
+                            height: 170,
+                            child: AppBarcodeScannerView(
+                              config: const BarcodeScanConfig(
+                                autoCloseOnDetect: false,
+                                enableZoom: false,
+                                allowGalleryPick: false,
+                              ),
+                              onDetect: (result) {
+                                HapticFeedback.mediumImpact();
+                                context.read<StockCountDetailBloc>().add(
+                                  StockCountBarcodeScanned(result.rawValue),
+                                );
+                              },
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   );
                 },
-                trailingAction: IconButton.filled(
-                  onPressed: vm.isCompleted
-                      ? null
-                      : () => StockCountScanActions.openSingleScan(context),
-                  tooltip: l10n.stockCountScanSingle,
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size(44, 36),
-                    padding: EdgeInsets.zero,
-                    shape: const StadiumBorder(),
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                  ),
-                  icon: const FaIcon(
-                    FontAwesomeIcons.barcode,
-                    size: AppIconSize.sm,
-                  ),
-                ),
-                filters: buildStockCountFilterChips(
-                  context,
-                  visibleTotalItems: vm.positiveExpectedItems,
-                  countedItems: vm.countedItems,
-                  surplusItems: vm.surplusItems,
-                  shortageItems: vm.shortageItems,
-                  matchedItems: vm.matchedItems,
-                  zeroExpectedItems: vm.zeroExpectedItems,
-                  negativeExpectedItems: vm.negativeExpectedItems,
-                  isBlindCount: vm.isBlindCount,
-                ),
-                selectedFilter: vm.filter,
-                defaultFilter: StockCountFilter.all,
-                onFilterChanged: (f) => context
-                    .read<StockCountDetailBloc>()
-                    .add(StockCountFilterChanged(f)),
-                sortOptions: buildStockCountSortOptions(
-                  context,
-                  isBlindCount: vm.isBlindCount,
-                ),
-                selectedSort: vm.sort,
-                defaultSort: StockItemsSort.nameAsc,
-                onSortChanged: (s) => context.read<StockCountDetailBloc>().add(
-                  StockCountSortChanged(s),
-                ),
-                resultsCountText: l10n.stockCountResultsCount(vm.totalMatching),
-                onResetAll: _resetFilters,
-              );
-            },
-          ),
+              ),
+        ),
+        SliverToBoxAdapter(
+          child:
+              BlocSelector<
+                StockCountDetailBloc,
+                StockCountDetailState,
+                _QuickFilterBarSlice?
+              >(
+                selector: (state) {
+                  if (state is! StockCountDetailLoaded) return null;
+                  return (
+                    searchQuery: state.searchQuery,
+                    filter: state.filter,
+                    sort: state.sort,
+                    totalItems: state.session.totalItems,
+                    countedItems: state.session.countedItems,
+                    surplusItems: state.session.surplusItems,
+                    shortageItems: state.session.shortageItems,
+                    matchedItems: state.session.matchedItems,
+                    discrepancyItems: state.session.discrepancyItems,
+                    totalMatching: state.totalMatching,
+                    isCompleted: state.session.isCompleted,
+                    positiveExpectedItems: state.session.visibleTotalItems,
+                    zeroExpectedItems: state.session.zeroExpectedItems,
+                    negativeExpectedItems: state.session.negativeExpectedItems,
+                    isBlindCount: state.session.isBlindCount,
+                  );
+                },
+                builder: (context, vm) {
+                  if (vm == null) return const SizedBox.shrink();
+                  final detailBloc = context.read<StockCountDetailBloc>();
+                  return StockSearchFilterBar<StockCountFilter, StockItemsSort>(
+                    searchController: _searchCtrl,
+                    searchFocusNode: _searchFocusNode,
+                    searchHint: l10n.stockCountSearchHint,
+                    collapsibleSearch: true,
+                    collapseSearchListenable: _collapseSearchNotifier,
+                    searchScope: detailBloc.searchScope,
+                    onSearchScopeChanged: (scope) {
+                      setState(() {});
+                      detailBloc.add(StockCountSearchScopeChanged(scope));
+                    },
+                    onSearchChanged: (v) =>
+                        detailBloc.add(StockCountSearchChanged(v)),
+                    onSearchClear: () {
+                      _searchCtrl.clear();
+                      context.read<StockCountDetailBloc>().add(
+                        const StockCountSearchChanged(''),
+                      );
+                    },
+                    trailingAction: IconButton.filled(
+                      onPressed: vm.isCompleted
+                          ? null
+                          : () => StockCountScanActions.openSingleScan(context),
+                      tooltip: l10n.stockCountScanSingle,
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size(44, 36),
+                        padding: EdgeInsets.zero,
+                        shape: const StadiumBorder(),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      icon: const FaIcon(
+                        FontAwesomeIcons.barcode,
+                        size: AppIconSize.sm,
+                      ),
+                    ),
+                    filters: buildStockCountFilterChips(
+                      context,
+                      visibleTotalItems: vm.positiveExpectedItems,
+                      countedItems: vm.countedItems,
+                      surplusItems: vm.surplusItems,
+                      shortageItems: vm.shortageItems,
+                      matchedItems: vm.matchedItems,
+                      zeroExpectedItems: vm.zeroExpectedItems,
+                      negativeExpectedItems: vm.negativeExpectedItems,
+                      isBlindCount: vm.isBlindCount,
+                    ),
+                    selectedFilter: vm.filter,
+                    defaultFilter: StockCountFilter.all,
+                    onFilterChanged: (f) => context
+                        .read<StockCountDetailBloc>()
+                        .add(StockCountFilterChanged(f)),
+                    sortOptions: buildStockCountSortOptions(
+                      context,
+                      isBlindCount: vm.isBlindCount,
+                    ),
+                    selectedSort: vm.sort,
+                    defaultSort: StockItemsSort.nameAsc,
+                    onSortChanged: (s) =>
+                        context.read<StockCountDetailBloc>().add(
+                          StockCountSortChanged(s),
+                        ),
+                    resultsCountText: l10n.stockCountResultsCount(
+                      vm.totalMatching,
+                    ),
+                    onResetAll: _resetFilters,
+                  );
+                },
+              ),
         ),
         SliverToBoxAdapter(
           child:
@@ -607,113 +615,115 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
               ),
         ),
         SliverToBoxAdapter(
-          child: BlocSelector<
-            StockCountDetailBloc,
-            StockCountDetailState,
-            ({StockCountUnitLevel activeUnit, bool isCompleted})
-          >(
-            selector: (state) => state is StockCountDetailLoaded
-                ? (
-                    activeUnit: state.activeUnit,
-                    isCompleted: state.session.isCompleted,
-                  )
-                : (
-                    activeUnit: StockCountUnitLevel.main,
-                    isCompleted: true,
-                  ),
-            builder: (context, vm) {
-              if (vm.isCompleted) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    StockUnitTierSelector(
-                      activeUnit: vm.activeUnit,
-                      onChanged: (unit) =>
-                          context.read<StockCountDetailBloc>().add(
-                            StockCountActiveUnitChanged(unit),
-                          ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.stockCountTapToCountHint,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+          child:
+              BlocSelector<
+                StockCountDetailBloc,
+                StockCountDetailState,
+                ({StockCountUnitLevel activeUnit, bool isCompleted})
+              >(
+                selector: (state) => state is StockCountDetailLoaded
+                    ? (
+                        activeUnit: state.activeUnit,
+                        isCompleted: state.session.isCompleted,
+                      )
+                    : (
+                        activeUnit: StockCountUnitLevel.main,
+                        isCompleted: true,
                       ),
+                builder: (context, vm) {
+                  if (vm.isCompleted) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.xs,
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        StockUnitTierSelector(
+                          activeUnit: vm.activeUnit,
+                          onChanged: (unit) =>
+                              context.read<StockCountDetailBloc>().add(
+                                StockCountActiveUnitChanged(unit),
+                              ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          l10n.stockCountTapToCountHint,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
         ),
         if (showMobileSpotlight)
           SliverToBoxAdapter(
-            child: BlocSelector<
-              StockCountDetailBloc,
-              StockCountDetailState,
-              _QuickSpotlightSlice?
-            >(
-              selector: (state) {
-                if (state is! StockCountDetailLoaded) return null;
-                return (
-                  spotlightItem: _resolveSpotlight(state),
-                  activeUnit: state.activeUnit,
-                  isCompleted: state.session.isCompleted,
-                  isBlindCount: state.session.isBlindCount,
-                );
-              },
-              builder: (context, vm) {
-                if (vm == null || vm.spotlightItem == null) {
-                  return const SizedBox.shrink();
-                }
-                final spotlightItem = vm.spotlightItem!;
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.xs,
-                    AppSpacing.lg,
-                    AppSpacing.xs,
-                  ),
-                  child: QuickCountSpotlightCard(
-                    item: spotlightItem,
-                    activeUnit: vm.activeUnit,
-                    isBlindMode: vm.isBlindCount,
-                    onAdjust: vm.isCompleted
-                        ? (_) {}
-                        : (delta) => _adjustItem(
-                            context,
-                            spotlightItem,
-                            vm.activeUnit,
-                            delta,
-                          ),
-                    onMatchExpected:
-                        (vm.isCompleted ||
-                            spotlightItem.expectedBreakdown.main < 0 ||
-                            spotlightItem.expectedBreakdown.sub < 0 ||
-                            spotlightItem.expectedBreakdown.analytical < 0)
-                        ? () {}
-                        : () => context.read<StockCountDetailBloc>().add(
-                            StockCountItemMatchedExpected(spotlightItem.id),
-                          ),
-                    onEdit: vm.isCompleted
-                        ? () {}
-                        : () => _openQuickEdit(
-                            context,
-                            spotlightItem,
-                            vm.activeUnit,
-                            isBlindMode: vm.isBlindCount,
-                          ),
-                  ),
-                );
-              },
-            ),
+            child:
+                BlocSelector<
+                  StockCountDetailBloc,
+                  StockCountDetailState,
+                  _QuickSpotlightSlice?
+                >(
+                  selector: (state) {
+                    if (state is! StockCountDetailLoaded) return null;
+                    return (
+                      spotlightItem: _resolveSpotlight(state),
+                      activeUnit: state.activeUnit,
+                      isCompleted: state.session.isCompleted,
+                      isBlindCount: state.session.isBlindCount,
+                    );
+                  },
+                  builder: (context, vm) {
+                    if (vm == null || vm.spotlightItem == null) {
+                      return const SizedBox.shrink();
+                    }
+                    final spotlightItem = vm.spotlightItem!;
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                      ),
+                      child: QuickCountSpotlightCard(
+                        item: spotlightItem,
+                        activeUnit: vm.activeUnit,
+                        isBlindMode: vm.isBlindCount,
+                        onAdjust: vm.isCompleted
+                            ? (_) {}
+                            : (delta) => _adjustItem(
+                                context,
+                                spotlightItem,
+                                vm.activeUnit,
+                                delta,
+                              ),
+                        onMatchExpected:
+                            (vm.isCompleted ||
+                                spotlightItem.expectedBreakdown.main < 0 ||
+                                spotlightItem.expectedBreakdown.sub < 0 ||
+                                spotlightItem.expectedBreakdown.analytical < 0)
+                            ? () {}
+                            : () => context.read<StockCountDetailBloc>().add(
+                                StockCountItemMatchedExpected(spotlightItem.id),
+                              ),
+                        onEdit: vm.isCompleted
+                            ? () {}
+                            : () => _openQuickEdit(
+                                context,
+                                spotlightItem,
+                                vm.activeUnit,
+                                isBlindMode: vm.isBlindCount,
+                              ),
+                      ),
+                    );
+                  },
+                ),
           ),
         BlocSelector<
           StockCountDetailBloc,
@@ -788,7 +798,8 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
                         isBlindMode: vm.isBlindCount,
                         onTapIncrement: vm.isCompleted
                             ? () {}
-                            : () => _adjustItem(context, item, vm.activeUnit, 1),
+                            : () =>
+                                  _adjustItem(context, item, vm.activeUnit, 1),
                         onEdit: vm.isCompleted
                             ? () {}
                             : () {
@@ -1087,8 +1098,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
         return StockBottomDock(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isCompact =
-                  constraints.maxWidth < 340 || textScale > 1.2;
+              final isCompact = constraints.maxWidth < 340 || textScale > 1.2;
 
               final batchButton = AppButton(
                 label: l10n.stockCountScanBatch,

@@ -16,8 +16,7 @@ abstract interface class CompanyLocalDataSource
 @LazySingleton(as: CompanyLocalDataSource)
 class ObjectBoxCompanyDataSource implements CompanyLocalDataSource {
   /// Creates an [ObjectBoxCompanyDataSource].
-  ObjectBoxCompanyDataSource(Store store)
-    : _box = store.box<CompanyEntity>();
+  ObjectBoxCompanyDataSource(Store store) : _box = store.box<CompanyEntity>();
 
   final Box<CompanyEntity> _box;
 

@@ -201,8 +201,9 @@ class _CompanyCard extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         code,
-                        style: AppTypography.caption(context.textTheme)
-                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        style: AppTypography.caption(
+                          context.textTheme,
+                        )?.copyWith(color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ],
@@ -275,7 +276,10 @@ class _CompanyCard extends StatelessWidget {
                         ),
                 ),
               ActionChip(
-                avatar: const FaIcon(FontAwesomeIcons.plus, size: AppIconSize.xs),
+                avatar: const FaIcon(
+                  FontAwesomeIcons.plus,
+                  size: AppIconSize.xs,
+                ),
                 label: Text(l10n.coreSettingsAddCurrency),
                 onPressed: () => _showAddCurrencyDialog(context, company.id),
               ),

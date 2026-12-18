@@ -4,7 +4,12 @@ import 'package:rev_sync/rev_sync.dart';
 
 enum StockSessionsFilter { all, active, completed }
 
-enum StockSessionsSort { recentFirst, titleAsc, progressDesc, discrepanciesDesc }
+enum StockSessionsSort {
+  recentFirst,
+  titleAsc,
+  progressDesc,
+  discrepanciesDesc,
+}
 
 sealed class StockSessionsEvent {
   const StockSessionsEvent();

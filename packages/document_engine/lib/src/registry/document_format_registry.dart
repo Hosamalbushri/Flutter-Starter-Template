@@ -65,7 +65,9 @@ class DocumentFormatRegistry {
     registry.registerStreamingImportAdapter(const XlsxStreamingImportAdapter());
     registry.registerReportRenderer(const CsvReportRenderer());
     registry.registerReportRenderer(
-      PdfReportRenderer(options: settings.applyToPdfOptions(const PdfReportOptions())),
+      PdfReportRenderer(
+        options: settings.applyToPdfOptions(const PdfReportOptions()),
+      ),
     );
     registry.registerPrintAdapter(
       ThermalReportAdapter(paperWidth: settings.thermalPaperWidth),

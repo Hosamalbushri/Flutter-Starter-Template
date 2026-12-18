@@ -240,9 +240,12 @@ void main() {
         limit: any(named: 'limit'),
       ),
     ).thenAnswer((inv) async {
-      final query = (inv.namedArguments[#query] as String? ?? '').trim().toLowerCase();
+      final query = (inv.namedArguments[#query] as String? ?? '')
+          .trim()
+          .toLowerCase();
       final filter =
-          inv.namedArguments[#filter] as StockItemsFilter? ?? StockItemsFilter.all;
+          inv.namedArguments[#filter] as StockItemsFilter? ??
+          StockItemsFilter.all;
       final all = [uncountedItem, varianceItem, matchedItem];
       final filtered = all.where((item) {
         final matchesFilter = switch (filter) {
@@ -274,9 +277,13 @@ void main() {
     });
 
     getIt
-      ..registerFactory<StockSessionsBloc>(() => _createSessionsBloc(repo, sync))
+      ..registerFactory<StockSessionsBloc>(
+        () => _createSessionsBloc(repo, sync),
+      )
       ..registerFactory<StockCountDetailBloc>(() => _createDetailBloc(repo))
-      ..registerFactory<StockComparisonCubit>(() => _createComparisonCubit(repo));
+      ..registerFactory<StockComparisonCubit>(
+        () => _createComparisonCubit(repo),
+      );
   });
 
   tearDown(() async {
@@ -312,7 +319,9 @@ void main() {
 
         // Select non-default filter -> summary strip + results count + Reset appear.
         await tester.tap(
-          find.byKey(const ValueKey<StockSessionsFilter>(StockSessionsFilter.completed)),
+          find.byKey(
+            const ValueKey<StockSessionsFilter>(StockSessionsFilter.completed),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -339,7 +348,10 @@ void main() {
         expect(find.text('Warehouse Main Audit'), findsOneWidget);
         expect(find.text('Completed Cycle'), findsOneWidget);
         expect(
-          tester.widget<TextFormField>(find.byType(TextFormField)).controller?.text,
+          tester
+              .widget<TextFormField>(find.byType(TextFormField))
+              .controller
+              ?.text,
           isEmpty,
         );
         expect(
@@ -407,7 +419,10 @@ void main() {
 
         expect(find.text('Mineral Water 500ml'), findsOneWidget);
         expect(
-          tester.widget<TextFormField>(find.byType(TextFormField)).controller?.text,
+          tester
+              .widget<TextFormField>(find.byType(TextFormField))
+              .controller
+              ?.text,
           isEmpty,
         );
         expect(
@@ -477,7 +492,10 @@ void main() {
 
         await _pumpScreen(
           tester,
-          child: const StockComparisonScreen(sessionIdA: 's1', sessionIdB: 's2'),
+          child: const StockComparisonScreen(
+            sessionIdA: 's1',
+            sessionIdB: 's2',
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -495,7 +513,9 @@ void main() {
         );
 
         final conflictsChip = find.byKey(
-          const ValueKey<StockComparisonFilter>(StockComparisonFilter.conflicts),
+          const ValueKey<StockComparisonFilter>(
+            StockComparisonFilter.conflicts,
+          ),
         );
         await tester.ensureVisible(conflictsChip);
         await tester.pumpAndSettle();
@@ -616,7 +636,9 @@ void main() {
         await tester.pumpAndSettle();
 
         final chipInkWell = find.descendant(
-          of: find.byKey(const ValueKey<StockCountFilter>(StockCountFilter.all)),
+          of: find.byKey(
+            const ValueKey<StockCountFilter>(StockCountFilter.all),
+          ),
           matching: find.byType(InkWell),
         );
         expect(tester.getSize(chipInkWell).height, greaterThanOrEqualTo(48));
@@ -635,7 +657,11 @@ void main() {
           final finder = find.byTooltip(tooltip).first;
           final sz = tester.getSize(finder);
           expect(sz.width, greaterThanOrEqualTo(48), reason: '$tooltip width');
-          expect(sz.height, greaterThanOrEqualTo(48), reason: '$tooltip height');
+          expect(
+            sz.height,
+            greaterThanOrEqualTo(48),
+            reason: '$tooltip height',
+          );
         }
 
         // B) QuickCountGridTile edit button & QuickCountSpotlightCard controls
@@ -762,8 +788,10 @@ void main() {
         final barFinder = find.byType(
           StockSearchFilterBar<StockCountFilter, StockItemsSort>,
         );
-        final barBefore = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barBefore = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
 
         // Focus search field and type 'Milk' (wait < 180ms so debounce hasn't fired yet).
         await tester.tap(find.byType(TextFormField));
@@ -784,26 +812,35 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 20));
 
-        final barAfterUpdate = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barAfterUpdate = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
         expect(identical(barAfterUpdate, barBefore), isTrue);
 
         // Search text typed by user must NOT be clobbered.
         expect(
-          tester.widget<TextFormField>(find.byType(TextFormField)).controller?.text,
+          tester
+              .widget<TextFormField>(find.byType(TextFormField))
+              .controller
+              ?.text,
           'Milk',
         );
 
         // Wait for debounce to settle and verify scrolling does not rebuild StockSearchFilterBar.
         await tester.pump(const Duration(milliseconds: 220));
         await tester.pumpAndSettle();
-        final barAfterSearch = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barAfterSearch = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
 
         await tester.drag(find.byType(ListView), const Offset(0, -100));
         await tester.pump();
-        final barAfterScroll = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barAfterScroll = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
         expect(identical(barAfterScroll, barAfterSearch), isTrue);
       },
     );
@@ -842,8 +879,10 @@ void main() {
         final barFinder = find.byType(
           StockSearchFilterBar<StockCountFilter, StockItemsSort>,
         );
-        final barBefore = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barBefore = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
 
         await tester.tap(find.byType(TextFormField));
         await tester.pump();
@@ -854,11 +893,16 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 20));
 
-        final barAfter = tester.widget<
-            StockSearchFilterBar<StockCountFilter, StockItemsSort>>(barFinder);
+        final barAfter = tester
+            .widget<StockSearchFilterBar<StockCountFilter, StockItemsSort>>(
+              barFinder,
+            );
         expect(identical(barAfter, barBefore), isTrue);
         expect(
-          tester.widget<TextFormField>(find.byType(TextFormField)).controller?.text,
+          tester
+              .widget<TextFormField>(find.byType(TextFormField))
+              .controller
+              ?.text,
           'Whole',
         );
 
@@ -889,18 +933,22 @@ void main() {
         final barFinder = find.byType(
           StockSearchFilterBar<StockSessionsFilter, StockSessionsSort>,
         );
-        final barBefore = tester.widget<
-            StockSearchFilterBar<StockSessionsFilter, StockSessionsSort>>(
-          barFinder,
-        );
+        final barBefore = tester
+            .widget<
+              StockSearchFilterBar<StockSessionsFilter, StockSessionsSort>
+            >(
+              barFinder,
+            );
 
         // Long-press session to toggle selection mode -> StockSearchFilterBar must NOT rebuild.
         await tester.longPress(find.text('Warehouse Main Audit'));
         await tester.pumpAndSettle();
-        final barAfterSelect = tester.widget<
-            StockSearchFilterBar<StockSessionsFilter, StockSessionsSort>>(
-          barFinder,
-        );
+        final barAfterSelect = tester
+            .widget<
+              StockSearchFilterBar<StockSessionsFilter, StockSessionsSort>
+            >(
+              barFinder,
+            );
         expect(identical(barAfterSelect, barBefore), isTrue);
 
         // Exit selection mode and verify wide-mode tap embeds StockCountSessionScreen.
@@ -947,17 +995,22 @@ void main() {
 
         await _pumpScreen(
           tester,
-          child: const StockComparisonScreen(sessionIdA: 's1', sessionIdB: 's2'),
+          child: const StockComparisonScreen(
+            sessionIdA: 's1',
+            sessionIdB: 's2',
+          ),
         );
         await tester.pumpAndSettle();
 
         final barFinder = find.byType(
           StockSearchFilterBar<StockComparisonFilter, StockComparisonSort>,
         );
-        final barBefore = tester.widget<
-            StockSearchFilterBar<StockComparisonFilter, StockComparisonSort>>(
-          barFinder,
-        );
+        final barBefore = tester
+            .widget<
+              StockSearchFilterBar<StockComparisonFilter, StockComparisonSort>
+            >(
+              barFinder,
+            );
 
         final cubit = tester.element(barFinder).read<StockComparisonCubit>();
         final stateBefore = cubit.state as StockComparisonLoaded;
@@ -971,10 +1024,12 @@ void main() {
         expect(stateResolving.isResolving, isTrue);
         expect(identical(stateResolving.filteredRows, rowsBefore), isTrue);
 
-        final barDuringResolve = tester.widget<
-            StockSearchFilterBar<StockComparisonFilter, StockComparisonSort>>(
-          barFinder,
-        );
+        final barDuringResolve = tester
+            .widget<
+              StockSearchFilterBar<StockComparisonFilter, StockComparisonSort>
+            >(
+              barFinder,
+            );
         expect(identical(barDuringResolve, barBefore), isTrue);
 
         updateGate.complete(
@@ -1165,10 +1220,12 @@ void main() {
         await tester.pumpAndSettle();
 
         final inlineScannerBtn = tester.widget<IconButton>(
-          find.ancestor(
-            of: find.byTooltip(l10n.stockCountInlineScanner),
-            matching: find.byType(IconButton),
-          ).first,
+          find
+              .ancestor(
+                of: find.byTooltip(l10n.stockCountInlineScanner),
+                matching: find.byType(IconButton),
+              )
+              .first,
         );
         expect(inlineScannerBtn.onPressed, isNull);
         expect(find.text(l10n.stockCountScanBatch), findsNothing);

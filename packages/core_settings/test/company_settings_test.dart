@@ -47,47 +47,50 @@ void main() {
       expect((result as Err<Company>).failure, isA<ValidationFailure>());
     });
 
-    test('adds currencies, prevents duplicates, and switches default', () async {
-      final created =
-          (await repository.createCompany(name: 'Acme Corp') as Ok<Company>)
-              .value;
+    test(
+      'adds currencies, prevents duplicates, and switches default',
+      () async {
+        final created =
+            (await repository.createCompany(name: 'Acme Corp') as Ok<Company>)
+                .value;
 
-      final firstAdd = await repository.addCurrencyToCompany(
-        companyId: created.id,
-        code: 'usd',
-        name: 'US Dollar',
-        symbol: r'$',
-      );
-      expect(firstAdd, isA<Ok<Company>>());
-      final withUsd = (firstAdd as Ok<Company>).value;
-      expect(withUsd.currencies.single.isDefault, isTrue);
+        final firstAdd = await repository.addCurrencyToCompany(
+          companyId: created.id,
+          code: 'usd',
+          name: 'US Dollar',
+          symbol: r'$',
+        );
+        expect(firstAdd, isA<Ok<Company>>());
+        final withUsd = (firstAdd as Ok<Company>).value;
+        expect(withUsd.currencies.single.isDefault, isTrue);
 
-      final duplicate = await repository.addCurrencyToCompany(
-        companyId: created.id,
-        code: 'USD',
-        name: 'Dollar',
-        symbol: r'$',
-      );
-      expect(duplicate, isA<Err<Company>>());
-      expect((duplicate as Err<Company>).failure, isA<ValidationFailure>());
+        final duplicate = await repository.addCurrencyToCompany(
+          companyId: created.id,
+          code: 'USD',
+          name: 'Dollar',
+          symbol: r'$',
+        );
+        expect(duplicate, isA<Err<Company>>());
+        expect((duplicate as Err<Company>).failure, isA<ValidationFailure>());
 
-      final secondAdd = await repository.addCurrencyToCompany(
-        companyId: created.id,
-        code: 'EUR',
-        name: 'Euro',
-        symbol: '€',
-        exchangeRate: 0.92,
-        isDefault: true,
-      );
-      expect(secondAdd, isA<Ok<Company>>());
-      final withEur = (secondAdd as Ok<Company>).value;
-      expect(withEur.currencies, hasLength(2));
-      expect(withEur.defaultCurrency?.code, 'EUR');
-      expect(
-        withEur.currencies.firstWhere((c) => c.code == 'USD').isDefault,
-        isFalse,
-      );
-    });
+        final secondAdd = await repository.addCurrencyToCompany(
+          companyId: created.id,
+          code: 'EUR',
+          name: 'Euro',
+          symbol: '€',
+          exchangeRate: 0.92,
+          isDefault: true,
+        );
+        expect(secondAdd, isA<Ok<Company>>());
+        final withEur = (secondAdd as Ok<Company>).value;
+        expect(withEur.currencies, hasLength(2));
+        expect(withEur.defaultCurrency?.code, 'EUR');
+        expect(
+          withEur.currencies.firstWhere((c) => c.code == 'USD').isDefault,
+          isFalse,
+        );
+      },
+    );
 
     test('updates and removes currency with default fallback', () async {
       final created =
@@ -141,33 +144,39 @@ void main() {
       final listResult = reloadedRepo.listCompanies();
 
       expect(listResult, isA<Ok<List<Company>>>());
-      expect((listResult as Ok<List<Company>>).value.single.name, 'Persisted Co');
-    });
-
-    test('isolates companies and active company across account scopes', () async {
-      repository.setAccountScope('user_a');
-      await repository.createCompany(name: 'Company A');
-
-      repository.setAccountScope('user_b');
-      final listB = (repository.listCompanies() as Ok<List<Company>>).value;
-      final activeB = (repository.getActiveCompany() as Ok<Company?>).value;
-      expect(listB, isEmpty);
-      expect(activeB, isNull);
-
-      await repository.createCompany(name: 'Company B');
       expect(
-        (repository.getActiveCompany() as Ok<Company?>).value?.name,
-        'Company B',
-      );
-
-      repository.setAccountScope('user_a');
-      final listA = (repository.listCompanies() as Ok<List<Company>>).value;
-      expect(listA.single.name, 'Company A');
-      expect(
-        (repository.getActiveCompany() as Ok<Company?>).value?.name,
-        'Company A',
+        (listResult as Ok<List<Company>>).value.single.name,
+        'Persisted Co',
       );
     });
+
+    test(
+      'isolates companies and active company across account scopes',
+      () async {
+        repository.setAccountScope('user_a');
+        await repository.createCompany(name: 'Company A');
+
+        repository.setAccountScope('user_b');
+        final listB = (repository.listCompanies() as Ok<List<Company>>).value;
+        final activeB = (repository.getActiveCompany() as Ok<Company?>).value;
+        expect(listB, isEmpty);
+        expect(activeB, isNull);
+
+        await repository.createCompany(name: 'Company B');
+        expect(
+          (repository.getActiveCompany() as Ok<Company?>).value?.name,
+          'Company B',
+        );
+
+        repository.setAccountScope('user_a');
+        final listA = (repository.listCompanies() as Ok<List<Company>>).value;
+        expect(listA.single.name, 'Company A');
+        expect(
+          (repository.getActiveCompany() as Ok<Company?>).value?.name,
+          'Company A',
+        );
+      },
+    );
   });
 
   test('CoreSettingsService builds shared data for active company', () {

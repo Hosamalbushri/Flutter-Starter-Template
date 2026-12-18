@@ -21,8 +21,10 @@ enum StockUnknownBarcodeBehavior {
   static StockUnknownBarcodeBehavior fromName(Object? raw) {
     final value = raw?.toString().trim();
     return switch (value) {
-      'ignore_toast' || 'ignoreToast' => StockUnknownBarcodeBehavior.ignoreToast,
-      'ignore_silent' || 'ignoreSilent' => StockUnknownBarcodeBehavior.ignoreSilent,
+      'ignore_toast' ||
+      'ignoreToast' => StockUnknownBarcodeBehavior.ignoreToast,
+      'ignore_silent' ||
+      'ignoreSilent' => StockUnknownBarcodeBehavior.ignoreSilent,
       'open_add' || 'openAdd' => StockUnknownBarcodeBehavior.openAdd,
       _ => StockUnknownBarcodeBehavior.ask,
     };
@@ -47,7 +49,8 @@ enum StockMatchedBarcodeBehavior {
   static StockMatchedBarcodeBehavior fromName(Object? raw) {
     final value = raw?.toString().trim();
     return switch (value) {
-      'open_details' || 'openDetails' => StockMatchedBarcodeBehavior.openDetails,
+      'open_details' ||
+      'openDetails' => StockMatchedBarcodeBehavior.openDetails,
       _ => StockMatchedBarcodeBehavior.incrementByOne,
     };
   }

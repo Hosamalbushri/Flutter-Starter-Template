@@ -8,8 +8,7 @@ import '../model/document_value.dart';
 import '../progress/cancellation_token.dart';
 import '../progress/document_progress.dart';
 import 'xlsx_options.dart';
-import 'xlsx_zlib_stub.dart'
-    if (dart.library.io) 'xlsx_zlib_native.dart';
+import 'xlsx_zlib_stub.dart' if (dart.library.io) 'xlsx_zlib_native.dart';
 
 /// High-speed streaming OOXML (.xlsx) writer using inline strings (`t="inlineStr"`)
 /// and native `zlib` raw DEFLATE compression, avoiding DOM & shared-strings maps.
@@ -43,7 +42,10 @@ abstract final class XlsxStreamingWriter {
         name: 'xl/workbook.xml',
         bytes: utf8.encode(_workbookXml(sheetName)),
       ),
-      (name: 'xl/_rels/workbook.xml.rels', bytes: utf8.encode(_workbookRelsXml)),
+      (
+        name: 'xl/_rels/workbook.xml.rels',
+        bytes: utf8.encode(_workbookRelsXml),
+      ),
       (name: 'xl/styles.xml', bytes: utf8.encode(_stylesXml)),
       (name: 'xl/worksheets/sheet1.xml', bytes: sheetXmlBytes),
     ];
@@ -226,7 +228,10 @@ abstract final class XlsxStreamingWriter {
     }
   }
 
-  static final List<String> _colCache = List<String>.generate(64, _computeColName);
+  static final List<String> _colCache = List<String>.generate(
+    64,
+    _computeColName,
+  );
 
   static String _colName(int index) =>
       index < _colCache.length ? _colCache[index] : _computeColName(index);

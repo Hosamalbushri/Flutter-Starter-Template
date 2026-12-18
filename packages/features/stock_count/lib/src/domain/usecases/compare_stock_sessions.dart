@@ -154,18 +154,19 @@ class CompareStockSessionsUseCase
       mapB.clear();
 
       // Conflicts first, then single-sided, then matched, then uncounted.
-      final keyedRows = [
-        for (final row in rows)
-          (
-            row: row,
-            priority: _statusPriority(row.status),
-            nameKey: row.name.toLowerCase(),
-          ),
-      ]..sort((x, y) {
-          final orderCompare = x.priority.compareTo(y.priority);
-          if (orderCompare != 0) return orderCompare;
-          return x.nameKey.compareTo(y.nameKey);
-        });
+      final keyedRows =
+          [
+            for (final row in rows)
+              (
+                row: row,
+                priority: _statusPriority(row.status),
+                nameKey: row.name.toLowerCase(),
+              ),
+          ]..sort((x, y) {
+            final orderCompare = x.priority.compareTo(y.priority);
+            if (orderCompare != 0) return orderCompare;
+            return x.nameKey.compareTo(y.nameKey);
+          });
       final sortedRows = [for (final entry in keyedRows) entry.row];
 
       return StockComparisonReport(

@@ -95,10 +95,11 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
 
   @override
   Future<List<StockCountSessionEntity>> listVisibleSessions() async {
-    final visible = _sessions.values
-        .where((s) => s.syncState != SyncState.pendingDelete)
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final visible =
+        _sessions.values
+            .where((s) => s.syncState != SyncState.pendingDelete)
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return visible;
   }
 
@@ -151,9 +152,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
   Future<List<StockCountItemEntity>> listItemsForSession(
     String sessionUuid,
   ) async {
-    return _items.values
-        .where((i) => i.sessionUuid == sessionUuid)
-        .toList()
+    return _items.values.where((i) => i.sessionUuid == sessionUuid).toList()
       ..sort((a, b) => a.name.compareTo(b.name));
   }
 
@@ -218,7 +217,8 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
         return false;
       }
       if (q.isNotEmpty) {
-        final match = i.name.toLowerCase().contains(q) ||
+        final match =
+            i.name.toLowerCase().contains(q) ||
             i.sku.toLowerCase().contains(q) ||
             i.barcode.toLowerCase().contains(q);
         if (!match) return false;
@@ -232,9 +232,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
       case StockItemsSort.varianceDesc:
         filtered.sort((a, b) {
           final cmp = b.absVarianceUnits.compareTo(a.absVarianceUnits);
-          return cmp != 0
-              ? cmp
-              : a.nameNormalized.compareTo(b.nameNormalized);
+          return cmp != 0 ? cmp : a.nameNormalized.compareTo(b.nameNormalized);
         });
       case StockItemsSort.updatedDesc:
         filtered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -296,10 +294,11 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
   Future<StockCountItemEntity?> findFirstUncountedItem(
     String sessionUuid,
   ) async {
-    final uncounted = _items.values
-        .where((i) => i.sessionUuid == sessionUuid && !i.isCounted)
-        .toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final uncounted =
+        _items.values
+            .where((i) => i.sessionUuid == sessionUuid && !i.isCounted)
+            .toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
     return uncounted.isEmpty ? null : uncounted.first;
   }
 
@@ -357,8 +356,7 @@ class _FakeLocalDataSource implements StockCountLocalDataSource {
   ) async {
     final target = sku.toLowerCase();
     for (final item in _items.values) {
-      if (item.sessionUuid == sessionUuid &&
-          item.sku.toLowerCase() == target) {
+      if (item.sessionUuid == sessionUuid && item.sku.toLowerCase() == target) {
         return item;
       }
     }
@@ -911,15 +909,24 @@ void main() {
         final allAfterBatch = await repo.listItems(session.id);
         expect(allAfterBatch.length, 3);
         expect(
-          allAfterBatch.firstWhere((i) => i.sku == 'SKU-1').countedBreakdown.main,
+          allAfterBatch
+              .firstWhere((i) => i.sku == 'SKU-1')
+              .countedBreakdown
+              .main,
           2,
         );
         expect(
-          allAfterBatch.firstWhere((i) => i.sku == 'SKU-2').countedBreakdown.main,
+          allAfterBatch
+              .firstWhere((i) => i.sku == 'SKU-2')
+              .countedBreakdown
+              .main,
           3,
         );
         expect(
-          allAfterBatch.firstWhere((i) => i.sku == 'NEW-999').countedBreakdown.main,
+          allAfterBatch
+              .firstWhere((i) => i.sku == 'NEW-999')
+              .countedBreakdown
+              .main,
           4,
         );
       },
@@ -1499,7 +1506,9 @@ void main() {
         bloc.add(const StockSessionsLoadRequested());
         await Future<void>.delayed(const Duration(milliseconds: 20));
 
-        bloc.add(const StockSessionsFilterChanged(StockSessionsFilter.completed));
+        bloc.add(
+          const StockSessionsFilterChanged(StockSessionsFilter.completed),
+        );
         bloc.add(const StockSessionsSortChanged(StockSessionsSort.titleAsc));
         bloc.add(const StockSessionsSearchChanged('alpha'));
         await Future<void>.delayed(const Duration(milliseconds: 220));
@@ -1555,7 +1564,9 @@ void main() {
         expect(loaded.sort, StockSessionsSort.recentFirst);
 
         // Also verify reset when filter was non-default cancels pending debounced search.
-        bloc.add(const StockSessionsFilterChanged(StockSessionsFilter.completed));
+        bloc.add(
+          const StockSessionsFilterChanged(StockSessionsFilter.completed),
+        );
         await Future<void>.delayed(const Duration(milliseconds: 20));
         bloc.add(const StockSessionsSearchChanged('alpha'));
         await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -2264,8 +2275,12 @@ void main() {
       repo = _MockRepo();
       when(() => repo.getSession('sa')).thenAnswer((_) async => sessionA);
       when(() => repo.getSession('sb')).thenAnswer((_) async => sessionB);
-      when(() => repo.listItems('sa')).thenAnswer((_) async => [itemA1, itemA2]);
-      when(() => repo.listItems('sb')).thenAnswer((_) async => [itemB1, itemB2]);
+      when(
+        () => repo.listItems('sa'),
+      ).thenAnswer((_) async => [itemA1, itemA2]);
+      when(
+        () => repo.listItems('sb'),
+      ).thenAnswer((_) async => [itemB1, itemB2]);
     });
 
     StockComparisonCubit buildCubit() => StockComparisonCubit(
@@ -2418,140 +2433,152 @@ void main() {
   });
 
   group('High-speed barcode lookup, incremental KPI & delta queue', () {
-    test('StockCountDeltaQueue deduplicates idempotency keys and survives retry', () async {
-      final queue = StockCountDeltaQueue();
-      final now = DateTime(2026, 12, 16);
-      final e1 = StockCountDeltaEntry(
-        idempotencyKey: 'k1',
-        sessionId: 's1',
-        itemId: 'i1',
-        barcode: '123456',
-        deltaUnits: 1,
-        unitLevel: StockCountUnitLevel.main,
-        scannedAt: now,
-      );
-      expect(queue.enqueue(e1), isTrue);
-      expect(queue.enqueue(e1), isFalse);
-      expect(queue.pending.length, 1);
+    test(
+      'StockCountDeltaQueue deduplicates idempotency keys and survives retry',
+      () async {
+        final queue = StockCountDeltaQueue();
+        final now = DateTime(2026, 12, 16);
+        final e1 = StockCountDeltaEntry(
+          idempotencyKey: 'k1',
+          sessionId: 's1',
+          itemId: 'i1',
+          barcode: '123456',
+          deltaUnits: 1,
+          unitLevel: StockCountUnitLevel.main,
+          scannedAt: now,
+        );
+        expect(queue.enqueue(e1), isTrue);
+        expect(queue.enqueue(e1), isFalse);
+        expect(queue.pending.length, 1);
 
-      var attempts = 0;
-      await expectLater(
-        () => queue.flush((sessionId, batch, key) async {
-          attempts++;
-          throw Exception('offline');
-        }),
-        throwsException,
-      );
-      expect(attempts, 1);
-      expect(queue.pending.length, 1);
+        var attempts = 0;
+        await expectLater(
+          () => queue.flush((sessionId, batch, key) async {
+            attempts++;
+            throw Exception('offline');
+          }),
+          throwsException,
+        );
+        expect(attempts, 1);
+        expect(queue.pending.length, 1);
 
-      final flushed = await queue.flush((sessionId, batch, key) async {
-        expect(sessionId, 's1');
-        expect(batch.length, 1);
-        expect(key, 'k1');
-      });
-      expect(flushed, 1);
-      expect(queue.pending, isEmpty);
-    });
+        final flushed = await queue.flush((sessionId, batch, key) async {
+          expect(sessionId, 's1');
+          expect(batch.length, 1);
+          expect(key, 'k1');
+        });
+        expect(flushed, 1);
+        expect(queue.pending, isEmpty);
+      },
+    );
 
-    test('StockCountEntityMapper handles zero/negative/overflow and O(1) v2 counters', () {
-      final now = DateTime.utc(2026, 12, 17);
-      final negativeItem = StockCountItemEntity(
-        uuid: 'neg-1',
-        sessionUuid: 'sess-1',
-        sku: 'SKU-01',
-        barcode: '٠١٢٣٤٥',
-        name: '  صنف سالب ١  ',
-        subUnitFactor: 999999, // clamped to maxPackagingFactor (10000)
-        analyticalUnitFactor: 1,
-        expectedMainQty: -5,
-        countedMainQty: 2,
-        isCounted: true,
-        updatedAt: now,
-      );
-      StockCountEntityMapper.populateComputedFields(negativeItem);
-      expect(negativeItem.subUnitFactor, StockCountEntityMapper.maxPackagingFactor);
-      expect(negativeItem.sessionSkuKey, 'sess-1|sku-01');
-      expect(negativeItem.sessionBarcodeKey, 'sess-1|012345');
-      expect(negativeItem.nameNormalized, 'صنف سالب 1');
-      expect(negativeItem.expectedTotalUnits, -50000);
-      expect(negativeItem.varianceKindCode, 2); // surplus (20000 - (-50000))
-      expect(negativeItem.absVarianceUnits, 70000);
+    test(
+      'StockCountEntityMapper handles zero/negative/overflow and O(1) v2 counters',
+      () {
+        final now = DateTime.utc(2026, 12, 17);
+        final negativeItem = StockCountItemEntity(
+          uuid: 'neg-1',
+          sessionUuid: 'sess-1',
+          sku: 'SKU-01',
+          barcode: '٠١٢٣٤٥',
+          name: '  صنف سالب ١  ',
+          subUnitFactor: 999999, // clamped to maxPackagingFactor (10000)
+          analyticalUnitFactor: 1,
+          expectedMainQty: -5,
+          countedMainQty: 2,
+          isCounted: true,
+          updatedAt: now,
+        );
+        StockCountEntityMapper.populateComputedFields(negativeItem);
+        expect(
+          negativeItem.subUnitFactor,
+          StockCountEntityMapper.maxPackagingFactor,
+        );
+        expect(negativeItem.sessionSkuKey, 'sess-1|sku-01');
+        expect(negativeItem.sessionBarcodeKey, 'sess-1|012345');
+        expect(negativeItem.nameNormalized, 'صنف سالب 1');
+        expect(negativeItem.expectedTotalUnits, -50000);
+        expect(negativeItem.varianceKindCode, 2); // surplus (20000 - (-50000))
+        expect(negativeItem.absVarianceUnits, 70000);
 
-      final zeroItem = StockCountItemEntity(
-        uuid: 'zero-1',
-        sessionUuid: 'sess-1',
-        sku: 'ZERO',
-        barcode: '000',
-        name: 'Zero Stock',
-        expectedMainQty: 0,
-        isCounted: false,
-        updatedAt: now,
-      );
-      StockCountEntityMapper.populateComputedFields(zeroItem);
-      expect(zeroItem.expectedTotalUnits, 0);
-      expect(zeroItem.varianceKindCode, 0);
+        final zeroItem = StockCountItemEntity(
+          uuid: 'zero-1',
+          sessionUuid: 'sess-1',
+          sku: 'ZERO',
+          barcode: '000',
+          name: 'Zero Stock',
+          expectedMainQty: 0,
+          isCounted: false,
+          updatedAt: now,
+        );
+        StockCountEntityMapper.populateComputedFields(zeroItem);
+        expect(zeroItem.expectedTotalUnits, 0);
+        expect(zeroItem.varianceKindCode, 0);
 
-      final sessionV2 = StockCountSessionEntity(
-        uuid: 'sess-1',
-        title: '500K Session',
-        warehouseName: 'WH-1',
-        createdAt: now,
-        updatedAt: now,
-        totalItemsCount: 500000,
-        countedItemsCount: 120000,
-        matchedItemsCount: 100000,
-        surplusItemsCount: 15000,
-        shortageItemsCount: 5000,
-        countersVersion: 2,
-      );
-      final domain = StockCountEntityMapper.sessionToDomain(sessionV2);
-      expect(domain.totalItems, 500000);
-      expect(domain.countedItems, 120000);
-      expect(domain.matchedItems, 100000);
-      expect(domain.surplusItems, 15000);
-      expect(domain.shortageItems, 5000);
-      expect(domain.discrepancyItems, 20000);
-    });
+        final sessionV2 = StockCountSessionEntity(
+          uuid: 'sess-1',
+          title: '500K Session',
+          warehouseName: 'WH-1',
+          createdAt: now,
+          updatedAt: now,
+          totalItemsCount: 500000,
+          countedItemsCount: 120000,
+          matchedItemsCount: 100000,
+          surplusItemsCount: 15000,
+          shortageItemsCount: 5000,
+          countersVersion: 2,
+        );
+        final domain = StockCountEntityMapper.sessionToDomain(sessionV2);
+        expect(domain.totalItems, 500000);
+        expect(domain.countedItems, 120000);
+        expect(domain.matchedItems, 100000);
+        expect(domain.surplusItems, 15000);
+        expect(domain.shortageItems, 5000);
+        expect(domain.discrepancyItems, 20000);
+      },
+    );
 
-    test('StockCountImportRowMapper preserves signed negative & zero quantities', () {
-      final def = createStockCountImportDefinition();
-      expect(def.maxRows, isNull);
-      expect(def.maxFileBytes, isNull);
+    test(
+      'StockCountImportRowMapper preserves signed negative & zero quantities',
+      () {
+        final def = createStockCountImportDefinition();
+        expect(def.maxRows, isNull);
+        expect(def.maxFileBytes, isNull);
 
-      final negRow = DocumentRow(
-        index: 0,
-        cells: {
-          'sku': const TextDocumentValue('NEG-1'),
-          'barcode': const TextDocumentValue('111222'),
-          'name': const TextDocumentValue('Negative Stock'),
-          'expected_main_qty': const IntDocumentValue(-30),
-          'expected_sub_qty': const IntDocumentValue(-2),
-        },
-      );
-      final negInput = StockCountImportRowMapper.toItemInput(
-        negRow,
-        sessionId: 's1',
-      );
-      expect(negInput, isNotNull);
-      expect(negInput!.expectedMainQty, -30);
-      expect(negInput.expectedSubQty, -2);
+        final negRow = DocumentRow(
+          index: 0,
+          cells: {
+            'sku': const TextDocumentValue('NEG-1'),
+            'barcode': const TextDocumentValue('111222'),
+            'name': const TextDocumentValue('Negative Stock'),
+            'expected_main_qty': const IntDocumentValue(-30),
+            'expected_sub_qty': const IntDocumentValue(-2),
+          },
+        );
+        final negInput = StockCountImportRowMapper.toItemInput(
+          negRow,
+          sessionId: 's1',
+        );
+        expect(negInput, isNotNull);
+        expect(negInput!.expectedMainQty, -30);
+        expect(negInput.expectedSubQty, -2);
 
-      final zeroRow = DocumentRow(
-        index: 1,
-        cells: {
-          'sku': const TextDocumentValue('ZERO-1'),
-          'name': const TextDocumentValue('Zero Stock'),
-          'expected_main_qty': const IntDocumentValue(0),
-        },
-      );
-      final zeroInput = StockCountImportRowMapper.toItemInput(
-        zeroRow,
-        sessionId: 's1',
-      );
-      expect(zeroInput, isNotNull);
-      expect(zeroInput!.expectedMainQty, 0);
-    });
+        final zeroRow = DocumentRow(
+          index: 1,
+          cells: {
+            'sku': const TextDocumentValue('ZERO-1'),
+            'name': const TextDocumentValue('Zero Stock'),
+            'expected_main_qty': const IntDocumentValue(0),
+          },
+        );
+        final zeroInput = StockCountImportRowMapper.toItemInput(
+          zeroRow,
+          sessionId: 's1',
+        );
+        expect(zeroInput, isNotNull);
+        expect(zeroInput!.expectedMainQty, 0);
+      },
+    );
 
     test(
       'expandBarcodeLookupCandidates + StockCountRepositoryImpl scan zero & negative expected items via GTIN-14 -> EAN-13',
@@ -2834,7 +2861,9 @@ void main() {
         );
 
         final repo = _MockRepo();
-        when(() => repo.getSession(session.id)).thenAnswer((_) async => session);
+        when(
+          () => repo.getSession(session.id),
+        ).thenAnswer((_) async => session);
         when(
           () => repo.listItemsPage(
             sessionId: session.id,
@@ -2920,7 +2949,8 @@ void main() {
         when(() => repo.listItems(any())).thenAnswer((_) async => const []);
         when(() => repo.createSession(any())).thenAnswer(
           (inv) async {
-            final input = inv.positionalArguments.first as CreateStockSessionInput;
+            final input =
+                inv.positionalArguments.first as CreateStockSessionInput;
             return StockCountSession(
               id: 'merged-1',
               title: input.title,
@@ -2964,7 +2994,8 @@ void main() {
           ),
         );
         expect(mergeRes, isA<Ok<StockCountMergeResult>>());
-        final merged = (mergeRes as Ok<StockCountMergeResult>).value.mergedSession;
+        final merged =
+            (mergeRes as Ok<StockCountMergeResult>).value.mergedSession;
         expect(merged.isBlindCount, isTrue);
         expect(merged.lockPinHash, 'hash-123');
       },

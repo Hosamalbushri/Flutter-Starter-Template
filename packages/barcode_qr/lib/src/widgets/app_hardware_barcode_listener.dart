@@ -43,7 +43,8 @@ class _AppHardwareBarcodeListenerState
   bool _shiftDown = false;
 
   bool get _isEnabled =>
-      widget.enabled ?? BarcodeScannerHelper.currentSettings.enableHardwareScanner;
+      widget.enabled ??
+      BarcodeScannerHelper.currentSettings.enableHardwareScanner;
 
   @override
   void initState() {
@@ -135,8 +136,8 @@ class _AppHardwareBarcodeListenerState
       PhysicalKeyboardKey.digit7 || PhysicalKeyboardKey.numpad7 => '7',
       PhysicalKeyboardKey.digit8 || PhysicalKeyboardKey.numpad8 => '8',
       PhysicalKeyboardKey.digit9 || PhysicalKeyboardKey.numpad9 => '9',
-      PhysicalKeyboardKey.minus || PhysicalKeyboardKey.numpadSubtract =>
-        shift ? '_' : '-',
+      PhysicalKeyboardKey.minus ||
+      PhysicalKeyboardKey.numpadSubtract => shift ? '_' : '-',
       PhysicalKeyboardKey.period || PhysicalKeyboardKey.numpadDecimal => '.',
       PhysicalKeyboardKey.slash || PhysicalKeyboardKey.numpadDivide => '/',
       PhysicalKeyboardKey.equal => shift ? '+' : '=',

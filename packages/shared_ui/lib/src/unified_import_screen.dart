@@ -93,8 +93,7 @@ class UnifiedImportTaskManager extends ChangeNotifier {
         cancellationToken: token,
         onProgress: (progress) {
           final current = _tasks[taskKey];
-          if (current == null ||
-              !identical(current.cancellationToken, token)) {
+          if (current == null || !identical(current.cancellationToken, token)) {
             return;
           }
           _tasks[taskKey] = current.copyWith(progress: progress);

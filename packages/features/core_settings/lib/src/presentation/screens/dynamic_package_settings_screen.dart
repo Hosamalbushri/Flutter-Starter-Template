@@ -147,7 +147,11 @@ class _DynamicPackageSettingsViewState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < textAndSelectFields.length; i++) ...[
+                        for (
+                          var i = 0;
+                          i < textAndSelectFields.length;
+                          i++
+                        ) ...[
                           if (i > 0) const SizedBox(height: AppSpacing.md),
                           _buildField(textAndSelectFields[i]),
                         ],
@@ -197,9 +201,9 @@ class _DynamicPackageSettingsViewState
                     icon: FontAwesomeIcons.rotateLeft,
                     variant: AppButtonVariant.outlined,
                     expand: true,
-                    onPressed: () => context
-                        .read<PackageSettingsCubit>()
-                        .reset(widget.packageId),
+                    onPressed: () => context.read<PackageSettingsCubit>().reset(
+                      widget.packageId,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -345,10 +349,11 @@ class _DynamicPackageSettingsViewState
                     ),
                     child: Text(
                       'Aa',
-                      style: AppTypography.cardTitle(context.textTheme)?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppTypography.cardTitle(context.textTheme)
+                          ?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -371,9 +376,10 @@ class _DynamicPackageSettingsViewState
                               : 'Browse built-in & Google Fonts',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption(context.textTheme)?.copyWith(
-                            color: context.semanticColors.mutedForeground,
-                          ),
+                          style: AppTypography.caption(context.textTheme)
+                              ?.copyWith(
+                                color: context.semanticColors.mutedForeground,
+                              ),
                         ),
                       ],
                     ),

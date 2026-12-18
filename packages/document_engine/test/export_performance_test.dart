@@ -38,43 +38,49 @@ DocumentDataset _buildBenchmarkDataset(int rowCount) {
 
 void main() {
   group('Large-scale export performance & validity', () {
-    test('exports 50,000 rows to CSV (with BOM), JSON, and valid XLSX fast', () async {
-      final dataset = _buildBenchmarkDataset(50000);
-      const exportDef = ExportDefinition(
-        sheetName: 'StockCount',
-        protectFormulas: true,
-      );
+    test(
+      'exports 50,000 rows to CSV (with BOM), JSON, and valid XLSX fast',
+      () async {
+        final dataset = _buildBenchmarkDataset(50000);
+        const exportDef = ExportDefinition(
+          sheetName: 'StockCount',
+          protectFormulas: true,
+        );
 
-      final csvSw = Stopwatch()..start();
-      final csvBytes = await const CsvExportAdapter(
-        options: CsvExportOptions(addUtf8Bom: true),
-      ).export(dataset, exportDef);
-      csvSw.stop();
-      expect(csvBytes, isA<Uint8List>());
-      expect(csvBytes.sublist(0, 3), equals(const [0xEF, 0xBB, 0xBF]));
-      expect(csvSw.elapsedMilliseconds, lessThan(10000));
+        final csvSw = Stopwatch()..start();
+        final csvBytes = await const CsvExportAdapter(
+          options: CsvExportOptions(addUtf8Bom: true),
+        ).export(dataset, exportDef);
+        csvSw.stop();
+        expect(csvBytes, isA<Uint8List>());
+        expect(csvBytes.sublist(0, 3), equals(const [0xEF, 0xBB, 0xBF]));
+        expect(csvSw.elapsedMilliseconds, lessThan(10000));
 
-      final jsonSw = Stopwatch()..start();
-      final jsonBytes = await const JsonExportAdapter().export(dataset, exportDef);
-      jsonSw.stop();
-      final decodedJson = jsonDecode(utf8.decode(jsonBytes)) as List<dynamic>;
-      expect(decodedJson, hasLength(50000));
-      expect(jsonSw.elapsedMilliseconds, lessThan(10000));
+        final jsonSw = Stopwatch()..start();
+        final jsonBytes = await const JsonExportAdapter().export(
+          dataset,
+          exportDef,
+        );
+        jsonSw.stop();
+        final decodedJson = jsonDecode(utf8.decode(jsonBytes)) as List<dynamic>;
+        expect(decodedJson, hasLength(50000));
+        expect(jsonSw.elapsedMilliseconds, lessThan(10000));
 
-      final xlsxSw = Stopwatch()..start();
-      final xlsxBytes = await const XlsxExportAdapter(
-        options: XlsxExportOptions(isRtl: true),
-      ).export(dataset, exportDef);
-      xlsxSw.stop();
-      expect(xlsxBytes.length, greaterThan(100000));
-      expect(xlsxSw.elapsedMilliseconds, lessThan(20000));
+        final xlsxSw = Stopwatch()..start();
+        final xlsxBytes = await const XlsxExportAdapter(
+          options: XlsxExportOptions(isRtl: true),
+        ).export(dataset, exportDef);
+        xlsxSw.stop();
+        expect(xlsxBytes.length, greaterThan(100000));
+        expect(xlsxSw.elapsedMilliseconds, lessThan(20000));
 
-      // Verify OOXML round-trip compatibility via excel_plus parser
-      final parsedExcel = Excel.decodeBytes(xlsxBytes);
-      expect(parsedExcel.tables.containsKey('StockCount'), isTrue);
-      final sheet = parsedExcel.tables['StockCount']!;
-      expect(sheet.maxRows, 50001); // header + 50,000 rows
-      expect(sheet.row(1)[0]?.value.toString(), 'SKU-0');
-    });
+        // Verify OOXML round-trip compatibility via excel_plus parser
+        final parsedExcel = Excel.decodeBytes(xlsxBytes);
+        expect(parsedExcel.tables.containsKey('StockCount'), isTrue);
+        final sheet = parsedExcel.tables['StockCount']!;
+        expect(sheet.maxRows, 50001); // header + 50,000 rows
+        expect(sheet.row(1)[0]?.value.toString(), 'SKU-0');
+      },
+    );
   });
 }

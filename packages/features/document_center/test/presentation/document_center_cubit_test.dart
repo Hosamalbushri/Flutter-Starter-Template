@@ -141,12 +141,14 @@ void main() {
         expect(completed.generatedPdfBytes, isNotNull);
       });
 
-      test('closing cubit during generatePdfReport does not throw StateError',
-          () async {
-        final future = cubit.generatePdfReport(consumeQuota: false);
-        await cubit.close();
-        await expectLater(future, completes);
-      });
+      test(
+        'closing cubit during generatePdfReport does not throw StateError',
+        () async {
+          final future = cubit.generatePdfReport(consumeQuota: false);
+          await cubit.close();
+          await expectLater(future, completes);
+        },
+      );
 
       test(
         'printThermalReceipt generates ESC/POS bytes and logs notice',

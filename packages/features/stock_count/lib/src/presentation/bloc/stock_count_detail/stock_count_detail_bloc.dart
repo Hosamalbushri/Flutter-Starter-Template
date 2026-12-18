@@ -190,24 +190,24 @@ class StockCountDetailBloc
         StockCountFilter.negativeExpected => session.negativeExpectedItems,
       };
 
-  bool _matchesFilter(StockCountItem item, StockCountFilter filter) =>
-      switch (filter) {
-        StockCountFilter.all => true,
-        StockCountFilter.matched =>
-          item.varianceKind == StockVarianceKind.matched,
-        StockCountFilter.surplus =>
-          item.varianceKind == StockVarianceKind.surplus,
-        StockCountFilter.shortage =>
+  bool _matchesFilter(
+    StockCountItem item,
+    StockCountFilter filter,
+  ) => switch (filter) {
+    StockCountFilter.all => true,
+    StockCountFilter.matched => item.varianceKind == StockVarianceKind.matched,
+    StockCountFilter.surplus => item.varianceKind == StockVarianceKind.surplus,
+    StockCountFilter.shortage =>
+      item.varianceKind == StockVarianceKind.shortage,
+    StockCountFilter.variance =>
+      item.varianceKind == StockVarianceKind.surplus ||
           item.varianceKind == StockVarianceKind.shortage,
-        StockCountFilter.variance =>
-          item.varianceKind == StockVarianceKind.surplus ||
-              item.varianceKind == StockVarianceKind.shortage,
-        StockCountFilter.counted => item.isCounted,
-        StockCountFilter.uncounted =>
-          item.varianceKind == StockVarianceKind.uncounted,
-        StockCountFilter.zeroExpected => item.expectedTotalUnits == 0,
-        StockCountFilter.negativeExpected => item.expectedTotalUnits < 0,
-      };
+    StockCountFilter.counted => item.isCounted,
+    StockCountFilter.uncounted =>
+      item.varianceKind == StockVarianceKind.uncounted,
+    StockCountFilter.zeroExpected => item.expectedTotalUnits == 0,
+    StockCountFilter.negativeExpected => item.expectedTotalUnits < 0,
+  };
 
   StockCountItem? _findTargetItem(StockCountDetailLoaded current, String id) {
     for (final item in current.items) {
@@ -273,7 +273,8 @@ class StockCountDetailBloc
         : StockCountUnitLevel.main;
     final inlineScannerOpen =
         prev is StockCountDetailLoaded && prev.inlineScannerOpen;
-    final prevSpotlight = spotlightItem ??
+    final prevSpotlight =
+        spotlightItem ??
         (prev is StockCountDetailLoaded ? prev.spotlightItem : null);
 
     final effectiveQueryEpoch = queryEpoch ?? ++_queryEpoch;
@@ -358,8 +359,8 @@ class StockCountDetailBloc
     final index = current.items.indexWhere((i) => i.id == updated.id);
     final nextItems = List<StockCountItem>.of(current.items);
     var nextTotalMatching = current.totalMatching;
-    final previous = oldItem ??
-        (index != -1 ? current.items[index] : current.spotlightItem);
+    final previous =
+        oldItem ?? (index != -1 ? current.items[index] : current.spotlightItem);
     if (index != -1) {
       if (_matchesFilter(updated, current.filter)) {
         nextItems[index] = updated;
@@ -991,14 +992,15 @@ class StockCountDetailBloc
         originalFilter = current.filter;
         originalQuery = current.searchQuery;
         originalSort = current.sort;
-        final normalized = StockQuantityBreakdown(
-          main: event.mainQty,
-          sub: event.subQty,
-          analytical: event.analyticalQty,
-        ).normalize(
-          subFactor: target.subUnitFactor,
-          analyticalFactor: target.analyticalUnitFactor,
-        );
+        final normalized =
+            StockQuantityBreakdown(
+              main: event.mainQty,
+              sub: event.subQty,
+              analytical: event.analyticalQty,
+            ).normalize(
+              subFactor: target.subUnitFactor,
+              analyticalFactor: target.analyticalUnitFactor,
+            );
         final optimistic = target.copyWith(
           countedBreakdown: normalized,
           countedQty: normalized.toMainEquivalent(

@@ -98,9 +98,9 @@ class CompanySyncAdapter implements SyncRemoteAdapter<CompanyEntity> {
 
   CompanyRequest _requestFor(CompanyEntity row, {required bool includeId}) {
     final decoded = jsonDecode(row.currenciesJson) as List<Object?>;
-    final currencies = decoded
-        .whereType<Map<String, Object?>>()
-        .toList(growable: false);
+    final currencies = decoded.whereType<Map<String, Object?>>().toList(
+      growable: false,
+    );
     return CompanyRequest(
       id: includeId ? row.uuid : null,
       name: row.name,

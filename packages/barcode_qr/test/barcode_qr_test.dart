@@ -754,7 +754,9 @@ void main() {
         sw.stop();
         expect(sw.elapsedMilliseconds, lessThan(250));
 
-        final gs1 = BarcodePayloadParser.parse('010628100650012410LOT99\x1D305');
+        final gs1 = BarcodePayloadParser.parse(
+          '010628100650012410LOT99\x1D305',
+        );
         expect(gs1, isA<Gs1Payload>());
         expect((gs1 as Gs1Payload).gtin, '06281006500124');
         expect(gs1.quantity, 5);

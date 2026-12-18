@@ -65,8 +65,7 @@ class StockCountDeltaQueue {
   List<StockCountDeltaEntry> get pending => List.unmodifiable(_pending);
 
   bool enqueue(StockCountDeltaEntry entry) {
-    if (entry.idempotencyKey.isEmpty ||
-        !_seenKeys.add(entry.idempotencyKey)) {
+    if (entry.idempotencyKey.isEmpty || !_seenKeys.add(entry.idempotencyKey)) {
       return false;
     }
     _pending.add(entry);

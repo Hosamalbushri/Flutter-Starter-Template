@@ -92,9 +92,7 @@ Future<void> _pumpHarness(
 
   await tester.pumpWidget(
     MaterialApp(
-      theme: brightness == Brightness.dark
-          ? AppTheme.dark()
-          : AppTheme.light(),
+      theme: brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light(),
       home: Directionality(
         textDirection: direction,
         child: MediaQuery(

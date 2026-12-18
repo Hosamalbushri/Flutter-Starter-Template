@@ -161,7 +161,9 @@ class PdfReportRenderer implements ReportRenderer {
         : pw.TextDirection.ltr;
 
     final logoBytes = _decodeLogo(options.headerCenterLogoBase64);
-    final sharedLogoImage = logoBytes != null ? pw.MemoryImage(logoBytes) : null;
+    final sharedLogoImage = logoBytes != null
+        ? pw.MemoryImage(logoBytes)
+        : null;
 
     doc.addPage(
       pw.MultiPage(
@@ -455,10 +457,9 @@ class PdfReportRenderer implements ReportRenderer {
         : options.bodyFontSize;
     final chunkSize = options.tableChunkSize < 1 ? 50 : options.tableChunkSize;
 
-    final displayColumns = (definition.isRtl
-            ? definition.columns.reversed
-            : definition.columns)
-        .toList(growable: false);
+    final displayColumns =
+        (definition.isRtl ? definition.columns.reversed : definition.columns)
+            .toList(growable: false);
 
     // Group consecutive columns that share a non-null [DocumentColumn.groupLabel].
     final columnGroups = <({String? groupLabel, List<DocumentColumn> cols})>[];
@@ -473,8 +474,8 @@ class PdfReportRenderer implements ReportRenderer {
       }
     }
 
-    final headerBg = options.headerBackgroundColor ==
-            const PdfColor.fromInt(0xFFF5F5F5)
+    final headerBg =
+        options.headerBackgroundColor == const PdfColor.fromInt(0xFFF5F5F5)
         ? const PdfColor.fromInt(0xFFE8EBEF)
         : options.headerBackgroundColor;
 
@@ -494,7 +495,8 @@ class PdfReportRenderer implements ReportRenderer {
           vertical: verticalPad,
         ),
         alignment:
-            overrideAlignment ?? _resolveAlignment(col.alignment, textDirection),
+            overrideAlignment ??
+            _resolveAlignment(col.alignment, textDirection),
         child: pw.Text(
           text,
           textDirection: textDirection,
@@ -516,8 +518,9 @@ class PdfReportRenderer implements ReportRenderer {
       required bool isBold,
       double? fontSize,
     }) {
-      final innerBorderColor =
-          options.showGridLines ? PdfColors.black : PdfColors.grey400;
+      final innerBorderColor = options.showGridLines
+          ? PdfColors.black
+          : PdfColors.grey400;
       final innerBorderWidth = options.showGridLines ? 0.6 : 0.5;
       final borderSide = pw.BorderSide(
         color: innerBorderColor,
@@ -962,7 +965,7 @@ class PdfReportRenderer implements ReportRenderer {
     while (start < len && text.codeUnitAt(start) <= 0x20) {
       start++;
     }
-    if (start >= len || text.codeUnitAt(start) != 0x2D /* '-' */) {
+    if (start >= len || text.codeUnitAt(start) != 0x2D /* '-' */ ) {
       return false;
     }
     var end = len - 1;
@@ -975,7 +978,7 @@ class PdfReportRenderer implements ReportRenderer {
       final cu = text.codeUnitAt(i);
       if (cu >= 0x31 && cu <= 0x39) {
         hasNonZeroDigit = true;
-      } else if (cu == 0x30 || cu == 0x2C /* ',' */) {
+      } else if (cu == 0x30 || cu == 0x2C /* ',' */ ) {
         continue;
       } else if (cu == 0x2E /* '.' */ && !hasDot) {
         hasDot = true;

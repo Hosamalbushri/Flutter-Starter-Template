@@ -93,19 +93,17 @@ List<StockCountSession> computeVisibleStockSessions({
   required StockSessionsSort sort,
 }) {
   final q = searchQuery.trim().toLowerCase();
-  final filtered = sessions
-      .where((s) {
-        final matchesFilter = switch (filter) {
-          StockSessionsFilter.all => true,
-          StockSessionsFilter.active => !s.isCompleted,
-          StockSessionsFilter.completed => s.isCompleted,
-        };
-        if (!matchesFilter) return false;
-        if (q.isEmpty) return true;
-        return s.title.toLowerCase().contains(q) ||
-            s.warehouseName.toLowerCase().contains(q);
-      })
-      .toList();
+  final filtered = sessions.where((s) {
+    final matchesFilter = switch (filter) {
+      StockSessionsFilter.all => true,
+      StockSessionsFilter.active => !s.isCompleted,
+      StockSessionsFilter.completed => s.isCompleted,
+    };
+    if (!matchesFilter) return false;
+    if (q.isEmpty) return true;
+    return s.title.toLowerCase().contains(q) ||
+        s.warehouseName.toLowerCase().contains(q);
+  }).toList();
 
   switch (sort) {
     case StockSessionsSort.recentFirst:

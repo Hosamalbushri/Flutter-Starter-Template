@@ -68,8 +68,7 @@ final class StockComparisonLoaded extends StockComparisonState {
   final List<StockComparisonRow>? _cachedFilteredRows;
 
   List<StockComparisonRow> get filteredRows =>
-      _cachedFilteredRows ??
-      _computeFilteredRows(report, filter, sort, query);
+      _cachedFilteredRows ?? _computeFilteredRows(report, filter, sort, query);
 
   StockComparisonLoaded copyWith({
     StockComparisonReport? report,
@@ -143,25 +142,23 @@ List<StockComparisonRow> _computeFilteredRows(
   String query,
 ) {
   final q = query.trim().toLowerCase();
-  final rows = report.rows
-      .where((row) {
-        final matchesFilter = switch (filter) {
-          StockComparisonFilter.all => true,
-          StockComparisonFilter.conflicts =>
-            row.status == StockComparisonStatus.conflict,
-          StockComparisonFilter.matched =>
-            row.status == StockComparisonStatus.matched,
-          StockComparisonFilter.singleSided =>
-            row.status == StockComparisonStatus.onlyInA ||
-                row.status == StockComparisonStatus.onlyInB,
-        };
-        if (!matchesFilter) return false;
-        if (q.isEmpty) return true;
-        return row.name.toLowerCase().contains(q) ||
-            row.sku.toLowerCase().contains(q) ||
-            row.barcode.toLowerCase().contains(q);
-      })
-      .toList();
+  final rows = report.rows.where((row) {
+    final matchesFilter = switch (filter) {
+      StockComparisonFilter.all => true,
+      StockComparisonFilter.conflicts =>
+        row.status == StockComparisonStatus.conflict,
+      StockComparisonFilter.matched =>
+        row.status == StockComparisonStatus.matched,
+      StockComparisonFilter.singleSided =>
+        row.status == StockComparisonStatus.onlyInA ||
+            row.status == StockComparisonStatus.onlyInB,
+    };
+    if (!matchesFilter) return false;
+    if (q.isEmpty) return true;
+    return row.name.toLowerCase().contains(q) ||
+        row.sku.toLowerCase().contains(q) ||
+        row.barcode.toLowerCase().contains(q);
+  }).toList();
 
   switch (sort) {
     case StockComparisonSort.conflictsFirst:

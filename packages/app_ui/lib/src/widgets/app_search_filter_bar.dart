@@ -88,7 +88,9 @@ class _AppSearchFilterBarState<F, S> extends State<AppSearchFilterBar<F, S>> {
   void didUpdateWidget(covariant AppSearchFilterBar<F, S> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.collapseSearchListenable != widget.collapseSearchListenable) {
-      oldWidget.collapseSearchListenable?.removeListener(_handleExternalCollapse);
+      oldWidget.collapseSearchListenable?.removeListener(
+        _handleExternalCollapse,
+      );
       widget.collapseSearchListenable?.addListener(_handleExternalCollapse);
     }
   }
@@ -740,7 +742,9 @@ class _CollapsedSearchButton extends StatelessWidget {
                 widthFactor: 1,
                 child: Container(
                   height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   decoration: BoxDecoration(
                     color: colorScheme.primaryContainer.withValues(
                       alpha: isDark ? 0.35 : 0.55,

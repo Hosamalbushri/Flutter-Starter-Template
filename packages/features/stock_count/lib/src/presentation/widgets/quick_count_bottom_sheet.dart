@@ -133,16 +133,17 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
   void _addDelta(int delta) {
     HapticFeedback.lightImpact();
     _replaceOnNextDigit = false;
-    final next = StockQuantityBreakdown(
-      main: _main,
-      sub: _sub,
-      analytical: _analytical,
-    ).addToLevel(
-      delta,
-      _selectedUnit,
-      subFactor: widget.item.subUnitFactor,
-      analyticalFactor: widget.item.analyticalUnitFactor,
-    );
+    final next =
+        StockQuantityBreakdown(
+          main: _main,
+          sub: _sub,
+          analytical: _analytical,
+        ).addToLevel(
+          delta,
+          _selectedUnit,
+          subFactor: widget.item.subUnitFactor,
+          analyticalFactor: widget.item.analyticalUnitFactor,
+        );
     setState(() {
       _main = next.main;
       _sub = next.sub;
@@ -175,14 +176,15 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = context.colorScheme;
-    final normalized = StockQuantityBreakdown(
-      main: _main,
-      sub: _sub,
-      analytical: _analytical,
-    ).normalize(
-      subFactor: widget.item.subUnitFactor,
-      analyticalFactor: widget.item.analyticalUnitFactor,
-    );
+    final normalized =
+        StockQuantityBreakdown(
+          main: _main,
+          sub: _sub,
+          analytical: _analytical,
+        ).normalize(
+          subFactor: widget.item.subUnitFactor,
+          analyticalFactor: widget.item.analyticalUnitFactor,
+        );
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(

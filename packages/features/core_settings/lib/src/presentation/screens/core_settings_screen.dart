@@ -119,8 +119,9 @@ class _SettingsEntryCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     sub,
-                    style: AppTypography.secondaryBody(context.textTheme)
-                        ?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                    style: AppTypography.secondaryBody(
+                      context.textTheme,
+                    )?.copyWith(color: context.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ],

@@ -318,7 +318,9 @@ void main() {
       when(
         () => mockLocal.removeAccount('user-1'),
       ).thenAnswer((_) async => null);
-      when(() => mockLocal.removeAccount('user-1')).thenAnswer((_) async => null);
+      when(
+        () => mockLocal.removeAccount('user-1'),
+      ).thenAnswer((_) async => null);
 
       final result = await repository.restoreSession();
 

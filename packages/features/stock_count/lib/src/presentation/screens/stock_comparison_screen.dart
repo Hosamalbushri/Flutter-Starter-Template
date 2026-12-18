@@ -137,8 +137,9 @@ class _StockComparisonViewState extends State<_StockComparisonView> {
                         ),
                         tooltip: l10n.stockCountExportPdf,
                         onPressed: () {
-                          final state =
-                              context.read<StockComparisonCubit>().state;
+                          final state = context
+                              .read<StockComparisonCubit>()
+                              .state;
                           if (state is StockComparisonLoaded) {
                             StockCountExportHelper.openComparisonPreview(
                               context,
@@ -176,8 +177,8 @@ class _ComparisonPhaseBody extends StatelessWidget {
       },
       builder: (context, state) {
         return switch (state) {
-          StockComparisonInitial() || StockComparisonLoading() =>
-            const AppSkeletonList(hasLeading: false),
+          StockComparisonInitial() ||
+          StockComparisonLoading() => const AppSkeletonList(hasLeading: false),
           StockComparisonFailure(:final message) => AppErrorView(
             title: l10n.stockCountComparisonTitle,
             message: message,
@@ -234,9 +235,7 @@ class _ComparisonLoadedBodyState extends State<_ComparisonLoadedBody> {
     final state = cubit.state;
     if (state is! StockComparisonLoaded) return;
     final report = state.report;
-    final targetItem = !report.sessionB.isCompleted
-        ? row.itemB!
-        : row.itemA!;
+    final targetItem = !report.sessionB.isCompleted ? row.itemB! : row.itemA!;
     final result = await QuickCountBottomSheet.show(
       context,
       item: targetItem,
@@ -378,84 +377,87 @@ class _ComparisonLoadedBodyState extends State<_ComparisonLoadedBody> {
             },
           ),
           Expanded(
-            child: BlocSelector<
-              StockComparisonCubit,
-              StockComparisonState,
-              _ComparisonListSlice?
-            >(
-              selector: (state) {
-                if (state is! StockComparisonLoaded) return null;
-                return (
-                  filteredRows: state.filteredRows,
-                  canEditA: !state.report.sessionA.isCompleted,
-                  canEditB: !state.report.sessionB.isCompleted,
-                  isResolving: state.isResolving,
-                  totalUniqueItems: state.report.totalUniqueItems,
-                );
-              },
-              builder: (context, vm) {
-                if (vm == null) return const SizedBox.shrink();
-
-                if (vm.filteredRows.isEmpty) {
-                  if (vm.totalUniqueItems > 0) {
-                    return AppEmptyView(
-                      icon: FontAwesomeIcons.magnifyingGlass,
-                      title: l10n.stockCountNoMatchingResults,
-                      message: l10n.stockCountNoMatchingHint,
-                      action: AppButton(
-                        label: l10n.stockCountResetFilters,
-                        onPressed: _resetFilters,
-                      ),
-                    );
-                  }
-                  return AppEmptyView(
-                    icon: FontAwesomeIcons.scaleBalanced,
-                    title: l10n.stockCountEmptyItems,
-                    message: l10n.stockCountComparisonTitle,
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.xs,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                  ),
-                  itemCount: vm.filteredRows.length,
-                  itemBuilder: (context, index) {
-                    final row = vm.filteredRows[index];
-                    return RepaintBoundary(
-                      key: ValueKey(
-                        '${row.itemA?.id ?? ''}_${row.itemB?.id ?? ''}_${row.sku}',
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: _ComparisonRowCard(
-                          row: row,
-                          canEditA: vm.canEditA,
-                          canEditB: vm.canEditB,
-                          isResolving: vm.isResolving,
-                          onAcceptA: () => context
-                              .read<StockComparisonCubit>()
-                              .resolveConflict(
-                                row: row,
-                                choice: ComparisonResolution.acceptA,
-                              ),
-                          onAcceptB: () => context
-                              .read<StockComparisonCubit>()
-                              .resolveConflict(
-                                row: row,
-                                choice: ComparisonResolution.acceptB,
-                              ),
-                          onCustom: () => _openCustomResolve(context, row),
-                        ),
-                      ),
+            child:
+                BlocSelector<
+                  StockComparisonCubit,
+                  StockComparisonState,
+                  _ComparisonListSlice?
+                >(
+                  selector: (state) {
+                    if (state is! StockComparisonLoaded) return null;
+                    return (
+                      filteredRows: state.filteredRows,
+                      canEditA: !state.report.sessionA.isCompleted,
+                      canEditB: !state.report.sessionB.isCompleted,
+                      isResolving: state.isResolving,
+                      totalUniqueItems: state.report.totalUniqueItems,
                     );
                   },
-                );
-              },
-            ),
+                  builder: (context, vm) {
+                    if (vm == null) return const SizedBox.shrink();
+
+                    if (vm.filteredRows.isEmpty) {
+                      if (vm.totalUniqueItems > 0) {
+                        return AppEmptyView(
+                          icon: FontAwesomeIcons.magnifyingGlass,
+                          title: l10n.stockCountNoMatchingResults,
+                          message: l10n.stockCountNoMatchingHint,
+                          action: AppButton(
+                            label: l10n.stockCountResetFilters,
+                            onPressed: _resetFilters,
+                          ),
+                        );
+                      }
+                      return AppEmptyView(
+                        icon: FontAwesomeIcons.scaleBalanced,
+                        title: l10n.stockCountEmptyItems,
+                        message: l10n.stockCountComparisonTitle,
+                      );
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.xl,
+                      ),
+                      itemCount: vm.filteredRows.length,
+                      itemBuilder: (context, index) {
+                        final row = vm.filteredRows[index];
+                        return RepaintBoundary(
+                          key: ValueKey(
+                            '${row.itemA?.id ?? ''}_${row.itemB?.id ?? ''}_${row.sku}',
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: _ComparisonRowCard(
+                              row: row,
+                              canEditA: vm.canEditA,
+                              canEditB: vm.canEditB,
+                              isResolving: vm.isResolving,
+                              onAcceptA: () => context
+                                  .read<StockComparisonCubit>()
+                                  .resolveConflict(
+                                    row: row,
+                                    choice: ComparisonResolution.acceptA,
+                                  ),
+                              onAcceptB: () => context
+                                  .read<StockComparisonCubit>()
+                                  .resolveConflict(
+                                    row: row,
+                                    choice: ComparisonResolution.acceptB,
+                                  ),
+                              onCustom: () => _openCustomResolve(context, row),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
           ),
         ],
       ),

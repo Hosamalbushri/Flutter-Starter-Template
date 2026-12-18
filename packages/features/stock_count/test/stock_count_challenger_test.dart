@@ -315,11 +315,14 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
   Future<StockCountItemEntity?> findFirstUncountedItem(
     String sessionUuid,
   ) async {
-    final uncounted = items.values
-        .where((i) => i.sessionUuid == sessionUuid && !i.isCounted)
-        .map(_cloneItem)
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final uncounted =
+        items.values
+            .where((i) => i.sessionUuid == sessionUuid && !i.isCounted)
+            .map(_cloneItem)
+            .toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
     return uncounted.isEmpty ? null : uncounted.first;
   }
 
@@ -380,8 +383,7 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
   ) async {
     final target = sku.toLowerCase();
     for (final item in items.values) {
-      if (item.sessionUuid == sessionUuid &&
-          item.sku.toLowerCase() == target) {
+      if (item.sessionUuid == sessionUuid && item.sku.toLowerCase() == target) {
         return _cloneItem(item);
       }
     }
@@ -1256,8 +1258,9 @@ void main() {
         );
 
         final finalizeCompleter = Completer<StockCountSession>();
-        when(() => repo.finalizeSession('s1'))
-            .thenAnswer((_) => finalizeCompleter.future);
+        when(
+          () => repo.finalizeSession('s1'),
+        ).thenAnswer((_) => finalizeCompleter.future);
 
         final allFailures = <String>[];
         for (final size in viewports) {

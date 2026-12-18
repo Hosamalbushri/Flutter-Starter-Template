@@ -79,9 +79,7 @@ class ObjectBoxPackageSettingsDataSource
 
   @override
   Future<PackageSettingsEntity?> getByUuid(String uuid) async {
-    final query = _box
-        .query(PackageSettingsEntity_.uuid.equals(uuid))
-        .build();
+    final query = _box.query(PackageSettingsEntity_.uuid.equals(uuid)).build();
     try {
       return query.findFirst();
     } finally {

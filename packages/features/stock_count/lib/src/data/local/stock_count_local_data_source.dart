@@ -267,12 +267,13 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
     if (q.isNotEmpty) {
       final qNorm = normalizeStockSearchText(q);
       final queryCondition = switch (searchScope) {
-        StockSearchScope.all => StockCountItemEntity_.nameNormalized
-            .contains(qNorm)
-            .or(StockCountItemEntity_.sku.contains(q, caseSensitive: false))
-            .or(
-              StockCountItemEntity_.barcode.contains(q, caseSensitive: false),
-            ),
+        StockSearchScope.all =>
+          StockCountItemEntity_.nameNormalized
+              .contains(qNorm)
+              .or(StockCountItemEntity_.sku.contains(q, caseSensitive: false))
+              .or(
+                StockCountItemEntity_.barcode.contains(q, caseSensitive: false),
+              ),
         StockSearchScope.name => StockCountItemEntity_.nameNormalized.contains(
           qNorm,
         ),

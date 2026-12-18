@@ -70,7 +70,9 @@ class PackageSettingsCubit extends Cubit<PackageSettingsState> {
 
   /// Loads all registered package sections.
   Future<void> loadSections() async {
-    emit(state.copyWith(status: PackageSettingsStatus.loading, clearError: true));
+    emit(
+      state.copyWith(status: PackageSettingsStatus.loading, clearError: true),
+    );
     final result = await _listSections(noParams);
     switch (result) {
       case Err<List<PackageSettingsSection>>(:final failure):
@@ -92,7 +94,9 @@ class PackageSettingsCubit extends Cubit<PackageSettingsState> {
 
   /// Loads the section and current values for [packageId].
   Future<void> loadPackage(String packageId) async {
-    emit(state.copyWith(status: PackageSettingsStatus.loading, clearError: true));
+    emit(
+      state.copyWith(status: PackageSettingsStatus.loading, clearError: true),
+    );
     final sectionsResult = await _listSections(noParams);
     final sections = switch (sectionsResult) {
       Ok<List<PackageSettingsSection>>(:final value) => value,
@@ -134,7 +138,9 @@ class PackageSettingsCubit extends Cubit<PackageSettingsState> {
 
   /// Persists [values] for [packageId].
   Future<void> save(String packageId, Map<String, Object?> values) async {
-    emit(state.copyWith(status: PackageSettingsStatus.saving, clearError: true));
+    emit(
+      state.copyWith(status: PackageSettingsStatus.saving, clearError: true),
+    );
     final result = await _saveRawSettings(
       SaveRawPackageSettingsParams(packageId: packageId, values: values),
     );

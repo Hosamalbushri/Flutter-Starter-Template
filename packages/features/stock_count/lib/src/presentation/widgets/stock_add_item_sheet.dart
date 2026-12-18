@@ -88,8 +88,10 @@ class _StockAddItemSheetState extends State<StockAddItemSheet> {
     final unit = _unitCtrl.text.trim().isEmpty ? 'pcs' : _unitCtrl.text.trim();
     final subFactor = _subFactor;
     final analyticalFactor = _analyticalFactor;
-    final countedMain =
-        (int.tryParse(_countedMainCtrl.text.trim()) ?? 0).clamp(0, 1 << 30);
+    final countedMain = (int.tryParse(_countedMainCtrl.text.trim()) ?? 0).clamp(
+      0,
+      1 << 30,
+    );
     final countedSub = subFactor > 1
         ? (int.tryParse(_countedSubCtrl.text.trim()) ?? 0).clamp(0, 1 << 30)
         : 0;
@@ -99,8 +101,7 @@ class _StockAddItemSheetState extends State<StockAddItemSheet> {
             1 << 30,
           )
         : 0;
-    final hasCount =
-        countedMain > 0 || countedSub > 0 || countedAnalytical > 0;
+    final hasCount = countedMain > 0 || countedSub > 0 || countedAnalytical > 0;
 
     Navigator.of(context).pop(
       StockCountItemInput(

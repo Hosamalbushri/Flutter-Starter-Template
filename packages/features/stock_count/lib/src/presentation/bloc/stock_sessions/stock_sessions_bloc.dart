@@ -177,9 +177,7 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
   ) {
     final pendingId = _pendingDelete?.session.id;
     if (pendingId == null) return sessions;
-    return sessions
-        .where((s) => s.id != pendingId)
-        .toList(growable: false);
+    return sessions.where((s) => s.id != pendingId).toList(growable: false);
   }
 
   Set<String> _pruneSelection(

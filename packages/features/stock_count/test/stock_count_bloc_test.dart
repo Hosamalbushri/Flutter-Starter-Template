@@ -88,7 +88,9 @@ void main() {
       syncStreamCtrl = StreamController<SyncStatus>.broadcast();
       when(() => sync.statusStream).thenAnswer((_) => syncStreamCtrl.stream);
       when(() => sync.statusNow).thenReturn(SyncStatus.idle);
-      when(() => repo.listSessions()).thenAnswer((_) async => [session1, session2]);
+      when(
+        () => repo.listSessions(),
+      ).thenAnswer((_) async => [session1, session2]);
       when(() => repo.deleteSession(any())).thenAnswer((_) async {});
     });
 
@@ -104,25 +106,32 @@ void main() {
       sync,
     );
 
-    test('excludes pending-deleted session during reload and flushes on close', () async {
-      final bloc = buildBloc();
-      bloc.add(const StockSessionsLoadRequested());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect((bloc.state as StockSessionsLoaded).sessions.length, 2);
+    test(
+      'excludes pending-deleted session during reload and flushes on close',
+      () async {
+        final bloc = buildBloc();
+        bloc.add(const StockSessionsLoadRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect((bloc.state as StockSessionsLoaded).sessions.length, 2);
 
-      bloc.add(const StockSessionDeleted('s1'));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect((bloc.state as StockSessionsLoaded).sessions.map((s) => s.id), ['s2']);
+        bloc.add(const StockSessionDeleted('s1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect((bloc.state as StockSessionsLoaded).sessions.map((s) => s.id), [
+          's2',
+        ]);
 
-      // Reload while undo window is open must not resurrect 's1'
-      bloc.add(const StockSessionsLoadRequested());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect((bloc.state as StockSessionsLoaded).sessions.map((s) => s.id), ['s2']);
+        // Reload while undo window is open must not resurrect 's1'
+        bloc.add(const StockSessionsLoadRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect((bloc.state as StockSessionsLoaded).sessions.map((s) => s.id), [
+          's2',
+        ]);
 
-      verifyNever(() => repo.deleteSession('s1'));
-      await bloc.close();
-      verify(() => repo.deleteSession('s1')).called(1);
-    });
+        verifyNever(() => repo.deleteSession('s1'));
+        await bloc.close();
+        verify(() => repo.deleteSession('s1')).called(1);
+      },
+    );
 
     test('restores session on StockSessionDeleteUndone', () async {
       final bloc = buildBloc();
@@ -309,49 +318,54 @@ void main() {
   });
 
   group('StockComparisonCubit', () {
-    test('rejects conflict resolution when target session is finalized', () async {
-      final repo = _MockRepo();
-      final finalizedB = session2.copyWith(status: StockCountStatus.completed);
-      final itemA = item1.copyWith(
-        countedBreakdown: const StockQuantityBreakdown(main: 5),
-        isCounted: true,
-      );
-      final itemB = item1.copyWith(
-        id: 'i2',
-        sessionId: 's2',
-        countedBreakdown: const StockQuantityBreakdown(main: 3),
-        isCounted: true,
-      );
+    test(
+      'rejects conflict resolution when target session is finalized',
+      () async {
+        final repo = _MockRepo();
+        final finalizedB = session2.copyWith(
+          status: StockCountStatus.completed,
+        );
+        final itemA = item1.copyWith(
+          countedBreakdown: const StockQuantityBreakdown(main: 5),
+          isCounted: true,
+        );
+        final itemB = item1.copyWith(
+          id: 'i2',
+          sessionId: 's2',
+          countedBreakdown: const StockQuantityBreakdown(main: 3),
+          isCounted: true,
+        );
 
-      when(() => repo.getSession('s1')).thenAnswer((_) async => session1);
-      when(() => repo.getSession('s2')).thenAnswer((_) async => finalizedB);
-      when(() => repo.listItems('s1')).thenAnswer((_) async => [itemA]);
-      when(() => repo.listItems('s2')).thenAnswer((_) async => [itemB]);
+        when(() => repo.getSession('s1')).thenAnswer((_) async => session1);
+        when(() => repo.getSession('s2')).thenAnswer((_) async => finalizedB);
+        when(() => repo.listItems('s1')).thenAnswer((_) async => [itemA]);
+        when(() => repo.listItems('s2')).thenAnswer((_) async => [itemB]);
 
-      final cubit = StockComparisonCubit(
-        CompareStockSessionsUseCase(repo),
-        SetItemCountedQtyUseCase(repo),
-      );
-      await cubit.load('s1', 's2');
-      final loaded = cubit.state as StockComparisonLoaded;
-      await cubit.resolveConflict(
-        row: loaded.report.rows.first,
-        choice: ComparisonResolution.acceptA,
-      );
+        final cubit = StockComparisonCubit(
+          CompareStockSessionsUseCase(repo),
+          SetItemCountedQtyUseCase(repo),
+        );
+        await cubit.load('s1', 's2');
+        final loaded = cubit.state as StockComparisonLoaded;
+        await cubit.resolveConflict(
+          row: loaded.report.rows.first,
+          choice: ComparisonResolution.acceptA,
+        );
 
-      final after = cubit.state as StockComparisonLoaded;
-      expect(after.effect, isA<StockComparisonErrorEffect>());
-      verifyNever(
-        () => repo.setItemCountedBreakdown(
-          itemId: any(named: 'itemId'),
-          mainQty: any(named: 'mainQty'),
-          subQty: any(named: 'subQty'),
-          analyticalQty: any(named: 'analyticalQty'),
-          notes: any(named: 'notes'),
-          markUncounted: any(named: 'markUncounted'),
-        ),
-      );
-      await cubit.close();
-    });
+        final after = cubit.state as StockComparisonLoaded;
+        expect(after.effect, isA<StockComparisonErrorEffect>());
+        verifyNever(
+          () => repo.setItemCountedBreakdown(
+            itemId: any(named: 'itemId'),
+            mainQty: any(named: 'mainQty'),
+            subQty: any(named: 'subQty'),
+            analyticalQty: any(named: 'analyticalQty'),
+            notes: any(named: 'notes'),
+            markUncounted: any(named: 'markUncounted'),
+          ),
+        );
+        await cubit.close();
+      },
+    );
   });
 }

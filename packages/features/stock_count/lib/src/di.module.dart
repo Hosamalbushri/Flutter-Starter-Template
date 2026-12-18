@@ -58,80 +58,106 @@ import 'package:rev_sync/rev_sync.dart' as _i520;
 import 'package:uuid/uuid.dart' as _i706;
 
 class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
-// initializes the registration of main-scope dependencies inside of GetIt
+  // initializes the registration of main-scope dependencies inside of GetIt
   @override
   _i687.FutureOr<void> init(_i526.GetItHelper gh) {
     final stockCountRemoteModule = _$StockCountRemoteModule();
     gh.lazySingleton<_i306.StockCountLocalDataSource>(
-        () => _i306.ObjectBoxStockCountDataSource(gh<_i252.Store>()));
-    gh.lazySingleton<_i153.StockCountRemoteDataSource>(() =>
-        stockCountRemoteModule
-            .provideStockCountRemoteDataSource(gh<_i372.Dio>()));
+      () => _i306.ObjectBoxStockCountDataSource(gh<_i252.Store>()),
+    );
+    gh.lazySingleton<_i153.StockCountRemoteDataSource>(
+      () => stockCountRemoteModule.provideStockCountRemoteDataSource(
+        gh<_i372.Dio>(),
+      ),
+    );
     gh.lazySingleton<_i368.StockCountRepository>(
-        () => _i714.StockCountRepositoryImpl(
-              gh<_i306.StockCountLocalDataSource>(),
-              gh<_i252.AtomicWriteCoordinator>(),
-              gh<_i706.Uuid>(),
-            ));
+      () => _i714.StockCountRepositoryImpl(
+        gh<_i306.StockCountLocalDataSource>(),
+        gh<_i252.AtomicWriteCoordinator>(),
+        gh<_i706.Uuid>(),
+      ),
+    );
     gh.lazySingleton<_i86.StockCountSyncController>(
-        () => _i340.StockCountSyncService(
-              gh<_i306.StockCountLocalDataSource>(),
-              gh<_i153.StockCountRemoteDataSource>(),
-              gh<_i520.ConnectivitySource>(),
-              gh<_i520.SyncCursorStore>(),
-            ));
+      () => _i340.StockCountSyncService(
+        gh<_i306.StockCountLocalDataSource>(),
+        gh<_i153.StockCountRemoteDataSource>(),
+        gh<_i520.ConnectivitySource>(),
+        gh<_i520.SyncCursorStore>(),
+      ),
+    );
     gh.factory<_i487.ApplyBatchCountsUseCase>(
-        () => _i487.ApplyBatchCountsUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i392.CompareStockSessionsUseCase>(() =>
-        _i392.CompareStockSessionsUseCase(gh<_i368.StockCountRepository>()));
+      () => _i487.ApplyBatchCountsUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i392.CompareStockSessionsUseCase>(
+      () => _i392.CompareStockSessionsUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i94.CreateStockSessionUseCase>(
-        () => _i94.CreateStockSessionUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i968.DeleteStockSessionUseCase>(() =>
-        _i968.DeleteStockSessionUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i419.FinalizeStockSessionUseCase>(() =>
-        _i419.FinalizeStockSessionUseCase(gh<_i368.StockCountRepository>()));
+      () => _i94.CreateStockSessionUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i968.DeleteStockSessionUseCase>(
+      () => _i968.DeleteStockSessionUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i419.FinalizeStockSessionUseCase>(
+      () => _i419.FinalizeStockSessionUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i992.GetStockSessionUseCase>(
-        () => _i992.GetStockSessionUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i1067.LinkBarcodeToItemUseCase>(() =>
-        _i1067.LinkBarcodeToItemUseCase(gh<_i368.StockCountRepository>()));
+      () => _i992.GetStockSessionUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i1067.LinkBarcodeToItemUseCase>(
+      () => _i1067.LinkBarcodeToItemUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i176.ListSessionItemsUseCase>(
-        () => _i176.ListSessionItemsUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i176.ListSessionItemsPageUseCase>(() =>
-        _i176.ListSessionItemsPageUseCase(gh<_i368.StockCountRepository>()));
+      () => _i176.ListSessionItemsUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i176.ListSessionItemsPageUseCase>(
+      () => _i176.ListSessionItemsPageUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i952.ListStockSessionsUseCase>(
-        () => _i952.ListStockSessionsUseCase(gh<_i368.StockCountRepository>()));
-    gh.factory<_i885.MergeStockSessionsUseCase>(() =>
-        _i885.MergeStockSessionsUseCase(gh<_i368.StockCountRepository>()));
+      () => _i952.ListStockSessionsUseCase(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i885.MergeStockSessionsUseCase>(
+      () => _i885.MergeStockSessionsUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i948.RecordItemCountUseCase>(
-        () => _i948.RecordItemCountUseCase(gh<_i368.StockCountRepository>()));
+      () => _i948.RecordItemCountUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i948.SetItemCountedQtyUseCase>(
-        () => _i948.SetItemCountedQtyUseCase(gh<_i368.StockCountRepository>()));
+      () => _i948.SetItemCountedQtyUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.factory<_i300.UpsertStockItemUseCase>(
-        () => _i300.UpsertStockItemUseCase(gh<_i368.StockCountRepository>()));
+      () => _i300.UpsertStockItemUseCase(gh<_i368.StockCountRepository>()),
+    );
     gh.lazySingleton<_i510.StockCountImportDelegate>(
-        () => _i510.StockCountImportDelegate(gh<_i368.StockCountRepository>()));
-    gh.factory<_i436.StockComparisonCubit>(() => _i436.StockComparisonCubit(
-          gh<_i392.CompareStockSessionsUseCase>(),
-          gh<_i948.SetItemCountedQtyUseCase>(),
-        ));
-    gh.factory<_i391.StockSessionsBloc>(() => _i391.StockSessionsBloc(
-          gh<_i952.ListStockSessionsUseCase>(),
-          gh<_i94.CreateStockSessionUseCase>(),
-          gh<_i968.DeleteStockSessionUseCase>(),
-          gh<_i885.MergeStockSessionsUseCase>(),
-          gh<_i86.StockCountSyncController>(),
-        ));
-    gh.factory<_i222.StockCountDetailBloc>(() => _i222.StockCountDetailBloc(
-          gh<_i992.GetStockSessionUseCase>(),
-          gh<_i176.ListSessionItemsPageUseCase>(),
-          gh<_i176.ListSessionItemsUseCase>(),
-          gh<_i948.RecordItemCountUseCase>(),
-          gh<_i948.SetItemCountedQtyUseCase>(),
-          gh<_i487.ApplyBatchCountsUseCase>(),
-          gh<_i300.UpsertStockItemUseCase>(),
-          gh<_i1067.LinkBarcodeToItemUseCase>(),
-          gh<_i419.FinalizeStockSessionUseCase>(),
-        ));
+      () => _i510.StockCountImportDelegate(gh<_i368.StockCountRepository>()),
+    );
+    gh.factory<_i436.StockComparisonCubit>(
+      () => _i436.StockComparisonCubit(
+        gh<_i392.CompareStockSessionsUseCase>(),
+        gh<_i948.SetItemCountedQtyUseCase>(),
+      ),
+    );
+    gh.factory<_i391.StockSessionsBloc>(
+      () => _i391.StockSessionsBloc(
+        gh<_i952.ListStockSessionsUseCase>(),
+        gh<_i94.CreateStockSessionUseCase>(),
+        gh<_i968.DeleteStockSessionUseCase>(),
+        gh<_i885.MergeStockSessionsUseCase>(),
+        gh<_i86.StockCountSyncController>(),
+      ),
+    );
+    gh.factory<_i222.StockCountDetailBloc>(
+      () => _i222.StockCountDetailBloc(
+        gh<_i992.GetStockSessionUseCase>(),
+        gh<_i176.ListSessionItemsPageUseCase>(),
+        gh<_i176.ListSessionItemsUseCase>(),
+        gh<_i948.RecordItemCountUseCase>(),
+        gh<_i948.SetItemCountedQtyUseCase>(),
+        gh<_i487.ApplyBatchCountsUseCase>(),
+        gh<_i300.UpsertStockItemUseCase>(),
+        gh<_i1067.LinkBarcodeToItemUseCase>(),
+        gh<_i419.FinalizeStockSessionUseCase>(),
+      ),
+    );
   }
 }
 

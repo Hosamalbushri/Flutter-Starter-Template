@@ -92,8 +92,10 @@ class _AppFontPickerSheetState extends State<AppFontPickerSheet> {
     if (position.pixels >= position.maxScrollExtent - 240 &&
         _visibleGoogleCount < _filteredGoogleFonts.length) {
       setState(() {
-        _visibleGoogleCount =
-            (_visibleGoogleCount + _pageSize).clamp(0, _filteredGoogleFonts.length);
+        _visibleGoogleCount = (_visibleGoogleCount + _pageSize).clamp(
+          0,
+          _filteredGoogleFonts.length,
+        );
       });
     }
   }
@@ -123,8 +125,7 @@ class _AppFontPickerSheetState extends State<AppFontPickerSheet> {
                 (query.isEmpty || font.toLowerCase().contains(query)),
           )
           .toList(growable: false);
-      _visibleGoogleCount =
-          _pageSize.clamp(0, _filteredGoogleFonts.length);
+      _visibleGoogleCount = _pageSize.clamp(0, _filteredGoogleFonts.length);
     });
   }
 
@@ -158,7 +159,8 @@ class _AppFontPickerSheetState extends State<AppFontPickerSheet> {
               const SizedBox(height: AppSpacing.sm),
               AppSearchField(
                 controller: _searchController,
-                hint: widget.searchHint ??
+                hint:
+                    widget.searchHint ??
                     (isRtl
                         ? 'ابحث عن أي خط (مثل Cairo, Tajawal, Roboto)...'
                         : 'Search any font (e.g. Cairo, Tajawal, Roboto)...'),
@@ -181,11 +183,12 @@ class _AppFontPickerSheetState extends State<AppFontPickerSheet> {
                       isRtl
                           ? 'لم يتم العثور على خطوط مطابقة'
                           : 'No matching fonts found',
-                      style: AppTypography.secondaryBody(
-                        context.textTheme,
-                      )?.copyWith(
-                        color: context.semanticColors.mutedForeground,
-                      ),
+                      style:
+                          AppTypography.secondaryBody(
+                            context.textTheme,
+                          )?.copyWith(
+                            color: context.semanticColors.mutedForeground,
+                          ),
                     ),
                   ),
                 )
@@ -196,7 +199,8 @@ class _AppFontPickerSheetState extends State<AppFontPickerSheet> {
                     vertical: AppSpacing.sm,
                   ),
                   itemCount: totalCount,
-                  separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.xs),
                   itemBuilder: (context, index) {
                     final isPreset = index < _filteredPresets.length;
                     final family = isPreset
@@ -298,13 +302,14 @@ class _FontOptionTile extends StatelessWidget {
                             family,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.cardTitle(
-                              context.textTheme,
-                            )?.copyWith(
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurface,
-                            ),
+                            style:
+                                AppTypography.cardTitle(
+                                  context.textTheme,
+                                )?.copyWith(
+                                  color: isSelected
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurface,
+                                ),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -315,20 +320,23 @@ class _FontOptionTile extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: isPreset
-                                ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
+                                ? colorScheme.secondaryContainer.withValues(
+                                    alpha: 0.7,
+                                  )
                                 : colorScheme.surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(AppRadius.full),
                           ),
                           child: Text(
                             badgeLabel,
-                            style: AppTypography.caption(
-                              context.textTheme,
-                            )?.copyWith(
-                              color: isPreset
-                                  ? colorScheme.onSecondaryContainer
-                                  : context.semanticColors.mutedForeground,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style:
+                                AppTypography.caption(
+                                  context.textTheme,
+                                )?.copyWith(
+                                  color: isPreset
+                                      ? colorScheme.onSecondaryContainer
+                                      : context.semanticColors.mutedForeground,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                         ),
                       ],

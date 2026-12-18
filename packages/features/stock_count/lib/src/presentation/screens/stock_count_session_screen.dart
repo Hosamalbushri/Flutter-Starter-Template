@@ -131,7 +131,8 @@ class _SessionActionsScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_SessionActionsScope oldWidget) =>
-      sessionId != oldWidget.sessionId || embeddedMode != oldWidget.embeddedMode;
+      sessionId != oldWidget.sessionId ||
+      embeddedMode != oldWidget.embeddedMode;
 }
 
 class _StockCountSessionView extends StatefulWidget {
@@ -376,9 +377,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final effectivePinHash =
         lockPinHash ?? StockCountSettings.current.supervisorPinHash;
-    if (!nextBlind &&
-        effectivePinHash != null &&
-        effectivePinHash.isNotEmpty) {
+    if (!nextBlind && effectivePinHash != null && effectivePinHash.isNotEmpty) {
       final pinCtrl = TextEditingController();
       final entered = await showDialog<String>(
         context: context,
@@ -451,9 +450,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
           (
             filter: StockCountFilter.all,
             label: session.isBlindCount
-                ? (isRtl
-                      ? 'كشف الجرد الفعلي (أعمى)'
-                      : 'Blind Count Statement')
+                ? (isRtl ? 'كشف الجرد الفعلي (أعمى)' : 'Blind Count Statement')
                 : (isRtl ? 'كشف الجرد الشامل' : 'Full Stock Count Statement'),
             count: session.isBlindCount
                 ? session.countedItems
@@ -489,9 +486,7 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
           if (session.isBlindCount)
             (
               filter: StockCountFilter.counted,
-              label: isRtl
-                  ? 'كشف الأصناف المجرودة'
-                  : 'Counted Items Statement',
+              label: isRtl ? 'كشف الأصناف المجرودة' : 'Counted Items Statement',
               count: session.countedItems,
               icon: FontAwesomeIcons.clipboardCheck,
             ),
@@ -759,167 +754,172 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
         child: AppHardwareBarcodeListener(
           onBarcodeScanned: (code) =>
               StockCountScanActions.dispatchScannedCode(context, code),
-          child: BlocSelector<
-            StockCountDetailBloc,
-            StockCountDetailState,
-            _SessionScaffoldSlice
-          >(
-          selector: (state) {
-            return switch (state) {
-              StockCountDetailInitial() || StockCountDetailLoading() => (
-                phase: _DetailPhase.loading,
-                title: null,
-                warehouseName: '',
-                countedItems: 0,
-                totalItems: 0,
-                isCompleted: false,
-                isFinalizing: false,
-                isBlindCount: false,
-                inlineScannerOpen: false,
-                lockPinHash: null,
+          child:
+              BlocSelector<
+                StockCountDetailBloc,
+                StockCountDetailState,
+                _SessionScaffoldSlice
+              >(
+                selector: (state) {
+                  return switch (state) {
+                    StockCountDetailInitial() || StockCountDetailLoading() => (
+                      phase: _DetailPhase.loading,
+                      title: null,
+                      warehouseName: '',
+                      countedItems: 0,
+                      totalItems: 0,
+                      isCompleted: false,
+                      isFinalizing: false,
+                      isBlindCount: false,
+                      inlineScannerOpen: false,
+                      lockPinHash: null,
+                    ),
+                    StockCountDetailFailure() => (
+                      phase: _DetailPhase.failure,
+                      title: null,
+                      warehouseName: '',
+                      countedItems: 0,
+                      totalItems: 0,
+                      isCompleted: false,
+                      isFinalizing: false,
+                      isBlindCount: false,
+                      inlineScannerOpen: false,
+                      lockPinHash: null,
+                    ),
+                    StockCountDetailLoaded() => (
+                      phase: _DetailPhase.loaded,
+                      title: state.session.title,
+                      warehouseName: state.session.warehouseName,
+                      countedItems: state.session.countedItems,
+                      totalItems: state.session.visibleTotalItems,
+                      isCompleted: state.session.isCompleted,
+                      isFinalizing: state.isFinalizing,
+                      isBlindCount: state.session.isBlindCount,
+                      inlineScannerOpen: state.inlineScannerOpen,
+                      lockPinHash: state.session.lockPinHash,
+                    ),
+                  };
+                },
+                builder: (context, vm) {
+                  final isLoaded = vm.phase == _DetailPhase.loaded;
+                  final isRtl = Directionality.of(context) == TextDirection.rtl;
+                  return AppScaffold(
+                    title: vm.title ?? l10n.stockCountTitle,
+                    subtitle: isLoaded
+                        ? '${vm.warehouseName} · ${vm.countedItems}/${vm.totalItems}'
+                              '${vm.isBlindCount ? (isRtl ? ' · جرد أعمى' : ' · Blind') : ''}'
+                        : null,
+                    leading: widget.embeddedMode
+                        ? const SizedBox.shrink()
+                        : null,
+                    padding: EdgeInsets.zero,
+                    actions: isLoaded
+                        ? [
+                            if (vm.isFinalizing)
+                              const SizedBox(
+                                width: kMinInteractiveDimension,
+                                height: kMinInteractiveDimension,
+                                child: Center(
+                                  child: AppLoading(size: AppIconSize.md),
+                                ),
+                              )
+                            else
+                              PopupMenuButton<String>(
+                                icon: const FaIcon(
+                                  FontAwesomeIcons.ellipsisVertical,
+                                  size: AppIconSize.md,
+                                ),
+                                onSelected: (action) {
+                                  switch (action) {
+                                    case 'add_item':
+                                      _showAddItemSheet(context);
+                                    case 'import':
+                                      _openImport(context);
+                                    case 'export':
+                                      _openExportByTabSheet(context);
+                                    case 'export_blind_package':
+                                      _exportBlindPackage(context);
+                                    case 'toggle_blind_mode':
+                                      _toggleBlindMode(
+                                        context,
+                                        nextBlind: !vm.isBlindCount,
+                                        lockPinHash: vm.lockPinHash,
+                                      );
+                                    case 'finalize':
+                                      StockCountSessionActions.confirmFinalize(
+                                        context,
+                                      );
+                                  }
+                                },
+                                itemBuilder: (menuCtx) => [
+                                  if (!vm.isCompleted)
+                                    _sessionMenuItem(
+                                      'add_item',
+                                      FontAwesomeIcons.plus,
+                                      l10n.stockCountAddItem,
+                                    ),
+                                  if (!vm.isCompleted)
+                                    _sessionMenuItem(
+                                      'import',
+                                      FontAwesomeIcons.fileImport,
+                                      l10n.stockCountImportItems,
+                                    ),
+                                  _sessionMenuItem(
+                                    'export',
+                                    FontAwesomeIcons.print,
+                                    l10n.stockCountExportPdf,
+                                  ),
+                                  if (!vm.isBlindCount)
+                                    _sessionMenuItem(
+                                      'export_blind_package',
+                                      FontAwesomeIcons.userShield,
+                                      isRtl
+                                          ? 'تصدير حزمة جرد أعمى للمندوب'
+                                          : 'Export Blind Count Package',
+                                    ),
+                                  _sessionMenuItem(
+                                    'toggle_blind_mode',
+                                    vm.isBlindCount
+                                        ? FontAwesomeIcons.lockOpen
+                                        : FontAwesomeIcons.eyeSlash,
+                                    vm.isBlindCount
+                                        ? (isRtl
+                                              ? 'فتح وضع الإشراف (إظهار الدفتري)'
+                                              : 'Unlock Supervisor View')
+                                        : (isRtl
+                                              ? 'تفعيل الجرد الأعمى (إخفاء الدفتري)'
+                                              : 'Enable Blind Count Mode'),
+                                  ),
+                                  if (!vm.isCompleted)
+                                    _sessionMenuItem(
+                                      'finalize',
+                                      FontAwesomeIcons.circleCheck,
+                                      l10n.stockCountFinalize,
+                                    ),
+                                ],
+                              ),
+                          ]
+                        : null,
+                    floatingActionButton: isLoaded && !vm.isCompleted
+                        ? StockScanSpeedDialFab(
+                            showJumpNotifier: _showJumpNotifier,
+                            isInlineScannerOpen: vm.inlineScannerOpen,
+                            onToggleInlineScanner: () => context
+                                .read<StockCountDetailBloc>()
+                                .add(const StockCountInlineScannerToggled()),
+                            onJumpUncounted: () =>
+                                _jumpToNextUncounted(context),
+                          )
+                        : null,
+                    body: const _SessionPhaseBody(),
+                  );
+                },
               ),
-              StockCountDetailFailure() => (
-                phase: _DetailPhase.failure,
-                title: null,
-                warehouseName: '',
-                countedItems: 0,
-                totalItems: 0,
-                isCompleted: false,
-                isFinalizing: false,
-                isBlindCount: false,
-                inlineScannerOpen: false,
-                lockPinHash: null,
-              ),
-              StockCountDetailLoaded() => (
-                phase: _DetailPhase.loaded,
-                title: state.session.title,
-                warehouseName: state.session.warehouseName,
-                countedItems: state.session.countedItems,
-                totalItems: state.session.visibleTotalItems,
-                isCompleted: state.session.isCompleted,
-                isFinalizing: state.isFinalizing,
-                isBlindCount: state.session.isBlindCount,
-                inlineScannerOpen: state.inlineScannerOpen,
-                lockPinHash: state.session.lockPinHash,
-              ),
-            };
-          },
-          builder: (context, vm) {
-            final isLoaded = vm.phase == _DetailPhase.loaded;
-            final isRtl = Directionality.of(context) == TextDirection.rtl;
-            return AppScaffold(
-              title: vm.title ?? l10n.stockCountTitle,
-              subtitle: isLoaded
-                  ? '${vm.warehouseName} · ${vm.countedItems}/${vm.totalItems}'
-                        '${vm.isBlindCount ? (isRtl ? ' · جرد أعمى' : ' · Blind') : ''}'
-                  : null,
-              leading: widget.embeddedMode ? const SizedBox.shrink() : null,
-              padding: EdgeInsets.zero,
-              actions: isLoaded
-                  ? [
-                      if (vm.isFinalizing)
-                        const SizedBox(
-                          width: kMinInteractiveDimension,
-                          height: kMinInteractiveDimension,
-                          child: Center(
-                            child: AppLoading(size: AppIconSize.md),
-                          ),
-                        )
-                      else
-                        PopupMenuButton<String>(
-                          icon: const FaIcon(
-                            FontAwesomeIcons.ellipsisVertical,
-                            size: AppIconSize.md,
-                          ),
-                          onSelected: (action) {
-                            switch (action) {
-                              case 'add_item':
-                                _showAddItemSheet(context);
-                              case 'import':
-                                _openImport(context);
-                              case 'export':
-                                _openExportByTabSheet(context);
-                              case 'export_blind_package':
-                                _exportBlindPackage(context);
-                              case 'toggle_blind_mode':
-                                _toggleBlindMode(
-                                  context,
-                                  nextBlind: !vm.isBlindCount,
-                                  lockPinHash: vm.lockPinHash,
-                                );
-                              case 'finalize':
-                                StockCountSessionActions.confirmFinalize(
-                                  context,
-                                );
-                            }
-                          },
-                          itemBuilder: (menuCtx) => [
-                            if (!vm.isCompleted)
-                              _sessionMenuItem(
-                                'add_item',
-                                FontAwesomeIcons.plus,
-                                l10n.stockCountAddItem,
-                              ),
-                            if (!vm.isCompleted)
-                              _sessionMenuItem(
-                                'import',
-                                FontAwesomeIcons.fileImport,
-                                l10n.stockCountImportItems,
-                              ),
-                            _sessionMenuItem(
-                              'export',
-                              FontAwesomeIcons.print,
-                              l10n.stockCountExportPdf,
-                            ),
-                            if (!vm.isBlindCount)
-                              _sessionMenuItem(
-                                'export_blind_package',
-                                FontAwesomeIcons.userShield,
-                                isRtl
-                                    ? 'تصدير حزمة جرد أعمى للمندوب'
-                                    : 'Export Blind Count Package',
-                              ),
-                            _sessionMenuItem(
-                              'toggle_blind_mode',
-                              vm.isBlindCount
-                                  ? FontAwesomeIcons.lockOpen
-                                  : FontAwesomeIcons.eyeSlash,
-                              vm.isBlindCount
-                                  ? (isRtl
-                                        ? 'فتح وضع الإشراف (إظهار الدفتري)'
-                                        : 'Unlock Supervisor View')
-                                  : (isRtl
-                                        ? 'تفعيل الجرد الأعمى (إخفاء الدفتري)'
-                                        : 'Enable Blind Count Mode'),
-                            ),
-                            if (!vm.isCompleted)
-                              _sessionMenuItem(
-                                'finalize',
-                                FontAwesomeIcons.circleCheck,
-                                l10n.stockCountFinalize,
-                              ),
-                          ],
-                        ),
-                    ]
-                  : null,
-              floatingActionButton: isLoaded && !vm.isCompleted
-                  ? StockScanSpeedDialFab(
-                      showJumpNotifier: _showJumpNotifier,
-                      isInlineScannerOpen: vm.inlineScannerOpen,
-                      onToggleInlineScanner: () => context
-                          .read<StockCountDetailBloc>()
-                          .add(const StockCountInlineScannerToggled()),
-                      onJumpUncounted: () => _jumpToNextUncounted(context),
-                    )
-                  : null,
-              body: const _SessionPhaseBody(),
-            );
-          },
-        ),
         ),
       ),
     );
   }
+
   PopupMenuItem<String> _sessionMenuItem(
     String value,
     FaIconData icon,
@@ -947,15 +947,16 @@ class _SessionPhaseBody extends StatelessWidget {
     return BlocBuilder<StockCountDetailBloc, StockCountDetailState>(
       buildWhen: (prev, curr) {
         if (prev.runtimeType != curr.runtimeType) return true;
-        if (prev is StockCountDetailFailure && curr is StockCountDetailFailure) {
+        if (prev is StockCountDetailFailure &&
+            curr is StockCountDetailFailure) {
           return prev.message != curr.message;
         }
         return false;
       },
       builder: (context, state) {
         return switch (state) {
-          StockCountDetailInitial() || StockCountDetailLoading() =>
-            const AppSkeletonList(hasLeading: false),
+          StockCountDetailInitial() ||
+          StockCountDetailLoading() => const AppSkeletonList(hasLeading: false),
           StockCountDetailFailure(:final message) => AppErrorView(
             title: l10n.stockCountTitle,
             message: message,
@@ -1355,153 +1356,168 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
             },
           ),
           Expanded(
-            child: BlocSelector<
-              StockCountDetailBloc,
-              StockCountDetailState,
-              _SessionItemsSlice?
-            >(
-              selector: (state) {
-                if (state is! StockCountDetailLoaded) return null;
-                return (
-                  items: state.items,
-                  isLoadingMore: state.isLoadingMore,
-                  lastScannedItemId: state.lastScannedItemId,
-                  pendingItemIds: state.pendingItemIds,
-                  isCompleted: state.session.isCompleted,
-                  isBlindCount: state.session.isBlindCount,
-                  activeUnit: state.activeUnit,
-                  totalItems: state.session.totalItems,
-                );
-              },
-              builder: (context, vm) {
-                if (vm == null) return const SizedBox.shrink();
-
-                if (vm.items.isEmpty) {
-                  if (vm.totalItems > 0) {
-                    return AppEmptyView(
-                      icon: FontAwesomeIcons.magnifyingGlass,
-                      title: l10n.stockCountNoMatchingResults,
-                      message: l10n.stockCountNoMatchingHint,
-                      action: AppButton(
-                        label: l10n.stockCountResetFilters,
-                        onPressed: _resetFilters,
-                      ),
+            child:
+                BlocSelector<
+                  StockCountDetailBloc,
+                  StockCountDetailState,
+                  _SessionItemsSlice?
+                >(
+                  selector: (state) {
+                    if (state is! StockCountDetailLoaded) return null;
+                    return (
+                      items: state.items,
+                      isLoadingMore: state.isLoadingMore,
+                      lastScannedItemId: state.lastScannedItemId,
+                      pendingItemIds: state.pendingItemIds,
+                      isCompleted: state.session.isCompleted,
+                      isBlindCount: state.session.isBlindCount,
+                      activeUnit: state.activeUnit,
+                      totalItems: state.session.totalItems,
                     );
-                  }
-                  return AppEmptyView(
-                    icon: FontAwesomeIcons.barcode,
-                    title: l10n.stockCountEmptyItems,
-                    message: l10n.stockCountTapToCountHint,
-                    action: vm.isCompleted
-                        ? null
-                        : AppButton(
-                            label: l10n.stockCountImportItems,
-                            onPressed: scope.onImport,
-                          ),
-                  );
-                }
+                  },
+                  builder: (context, vm) {
+                    if (vm == null) return const SizedBox.shrink();
 
-                return ListView.separated(
-                  controller: _scrollCtrl,
-                  addAutomaticKeepAlives: false,
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.xxxl,
-                  ),
-                  itemCount: vm.items.length + (vm.isLoadingMore ? 1 : 0),
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.sm),
-                  itemBuilder: (context, index) {
-                    if (index >= vm.items.length) {
-                      return const Padding(
-                        padding: EdgeInsets.all(AppSpacing.md),
-                        child: AppLoading(size: AppIconSize.lg),
+                    if (vm.items.isEmpty) {
+                      if (vm.totalItems > 0) {
+                        return AppEmptyView(
+                          icon: FontAwesomeIcons.magnifyingGlass,
+                          title: l10n.stockCountNoMatchingResults,
+                          message: l10n.stockCountNoMatchingHint,
+                          action: AppButton(
+                            label: l10n.stockCountResetFilters,
+                            onPressed: _resetFilters,
+                          ),
+                        );
+                      }
+                      return AppEmptyView(
+                        icon: FontAwesomeIcons.barcode,
+                        title: l10n.stockCountEmptyItems,
+                        message: l10n.stockCountTapToCountHint,
+                        action: vm.isCompleted
+                            ? null
+                            : AppButton(
+                                label: l10n.stockCountImportItems,
+                                onPressed: scope.onImport,
+                              ),
                       );
                     }
-                    final item = vm.items[index];
-                    final isHighlighted = item.id == vm.lastScannedItemId;
-                    final isPending = vm.pendingItemIds.contains(item.id);
-                    final canSwipeMatch =
-                        !vm.isBlindCount &&
-                        item.expectedBreakdown.main >= 0 &&
-                        item.expectedBreakdown.sub >= 0 &&
-                        item.expectedBreakdown.analytical >= 0 &&
-                        item.varianceKind != StockVarianceKind.matched;
-                    final canSwipeReset = item.isCounted;
 
-                    Widget tile = StockCountItemTile(
-                      item: item,
-                      isReadOnly: vm.isCompleted,
-                      isHighlighted: isHighlighted,
-                      isBlindMode: vm.isBlindCount,
-                      onIncrement: () => StockCountSessionActions.adjustItem(
-                        context,
-                        item,
-                        vm.activeUnit,
-                        1,
+                    return ListView.separated(
+                      controller: _scrollCtrl,
+                      addAutomaticKeepAlives: false,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                        AppSpacing.xxxl,
                       ),
-                      onDecrement: () => StockCountSessionActions.adjustItem(
-                        context,
-                        item,
-                        vm.activeUnit,
-                        -1,
-                      ),
-                      onMatchExpected: canSwipeMatch
-                          ? () {
-                              context.read<StockCountDetailBloc>().add(
-                                StockCountItemMatchedExpected(item.id),
-                              );
-                            }
-                          : null,
-                      onEdit: () {
-                        _collapseSearchNotifier.value++;
-                        scope.onOpenEditSheet(context, item);
+                      itemCount: vm.items.length + (vm.isLoadingMore ? 1 : 0),
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.sm),
+                      itemBuilder: (context, index) {
+                        if (index >= vm.items.length) {
+                          return const Padding(
+                            padding: EdgeInsets.all(AppSpacing.md),
+                            child: AppLoading(size: AppIconSize.lg),
+                          );
+                        }
+                        final item = vm.items[index];
+                        final isHighlighted = item.id == vm.lastScannedItemId;
+                        final isPending = vm.pendingItemIds.contains(item.id);
+                        final canSwipeMatch =
+                            !vm.isBlindCount &&
+                            item.expectedBreakdown.main >= 0 &&
+                            item.expectedBreakdown.sub >= 0 &&
+                            item.expectedBreakdown.analytical >= 0 &&
+                            item.varianceKind != StockVarianceKind.matched;
+                        final canSwipeReset = item.isCounted;
+
+                        Widget tile = StockCountItemTile(
+                          item: item,
+                          isReadOnly: vm.isCompleted,
+                          isHighlighted: isHighlighted,
+                          isBlindMode: vm.isBlindCount,
+                          onIncrement: () =>
+                              StockCountSessionActions.adjustItem(
+                                context,
+                                item,
+                                vm.activeUnit,
+                                1,
+                              ),
+                          onDecrement: () =>
+                              StockCountSessionActions.adjustItem(
+                                context,
+                                item,
+                                vm.activeUnit,
+                                -1,
+                              ),
+                          onMatchExpected: canSwipeMatch
+                              ? () {
+                                  context.read<StockCountDetailBloc>().add(
+                                    StockCountItemMatchedExpected(item.id),
+                                  );
+                                }
+                              : null,
+                          onEdit: () {
+                            _collapseSearchNotifier.value++;
+                            scope.onOpenEditSheet(context, item);
+                          },
+                        );
+
+                        if (!vm.isCompleted &&
+                            (canSwipeMatch || canSwipeReset)) {
+                          tile = AppSlidable(
+                            startActions: canSwipeMatch
+                                ? [
+                                    AppSlidableAction.primary(
+                                      label: l10n.stockCountSwipeMatch,
+                                      icon: FontAwesomeIcons.check,
+                                      onPressed: (_) {
+                                        context
+                                            .read<StockCountDetailBloc>()
+                                            .add(
+                                              StockCountItemMatchedExpected(
+                                                item.id,
+                                              ),
+                                            );
+                                      },
+                                    ),
+                                  ]
+                                : const [],
+                            endActions: canSwipeReset
+                                ? [
+                                    AppSlidableAction.delete(
+                                      label: l10n.stockCountSwipeReset,
+                                      icon: FontAwesomeIcons.rotateLeft,
+                                      onPressed: (_) {
+                                        context
+                                            .read<StockCountDetailBloc>()
+                                            .add(
+                                              StockCountItemResetToUncounted(
+                                                item.id,
+                                              ),
+                                            );
+                                      },
+                                    ),
+                                  ]
+                                : const [],
+                            child: tile,
+                          );
+                        }
+
+                        if (isPending) {
+                          tile = Opacity(opacity: 0.72, child: tile);
+                        }
+
+                        return RepaintBoundary(
+                          key: ValueKey(item.id),
+                          child: tile,
+                        );
                       },
                     );
-
-                    if (!vm.isCompleted && (canSwipeMatch || canSwipeReset)) {
-                      tile = AppSlidable(
-                        startActions: canSwipeMatch
-                            ? [
-                                AppSlidableAction.primary(
-                                  label: l10n.stockCountSwipeMatch,
-                                  icon: FontAwesomeIcons.check,
-                                  onPressed: (_) {
-                                    context.read<StockCountDetailBloc>().add(
-                                      StockCountItemMatchedExpected(item.id),
-                                    );
-                                  },
-                                ),
-                              ]
-                            : const [],
-                        endActions: canSwipeReset
-                            ? [
-                                AppSlidableAction.delete(
-                                  label: l10n.stockCountSwipeReset,
-                                  icon: FontAwesomeIcons.rotateLeft,
-                                  onPressed: (_) {
-                                    context.read<StockCountDetailBloc>().add(
-                                      StockCountItemResetToUncounted(item.id),
-                                    );
-                                  },
-                                ),
-                              ]
-                            : const [],
-                        child: tile,
-                      );
-                    }
-
-                    if (isPending) {
-                      tile = Opacity(opacity: 0.72, child: tile);
-                    }
-
-                    return RepaintBoundary(key: ValueKey(item.id), child: tile);
                   },
-                );
-              },
-            ),
+                ),
           ),
           BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
             selector: (state) =>

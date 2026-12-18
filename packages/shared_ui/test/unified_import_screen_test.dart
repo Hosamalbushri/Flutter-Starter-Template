@@ -150,24 +150,25 @@ void main() {
         showQuotaBanner: false,
         initialBytes: 'sku\nA1\n'.codeUnits,
         initialFileName: 'bg.csv',
-        onCommitImport: ({
-          required bytes,
-          required filePath,
-          required format,
-          required duplicatePolicy,
-          required cancellationToken,
-          required onProgress,
-        }) {
-          onProgress(
-            const DocumentProgress(
-              current: 50,
-              total: 100,
-              phase: DocumentPhase.committing,
-              message: 'Halfway imported',
-            ),
-          );
-          return completer.future;
-        },
+        onCommitImport:
+            ({
+              required bytes,
+              required filePath,
+              required format,
+              required duplicatePolicy,
+              required cancellationToken,
+              required onProgress,
+            }) {
+              onProgress(
+                const DocumentProgress(
+                  current: 50,
+                  total: 100,
+                  phase: DocumentPhase.committing,
+                  message: 'Halfway imported',
+                ),
+              );
+              return completer.future;
+            },
       );
 
       await tester.pumpWidget(
@@ -208,10 +209,14 @@ void main() {
         of: find.byType(LinearProgressIndicator),
         matching: find.byType(Card),
       );
-      final continueBtn = find.descendant(
-        of: bgBtn.evaluate().isNotEmpty ? bgBtn : find.byType(UnifiedImportScreen),
-        matching: find.byType(OutlinedButton),
-      ).first;
+      final continueBtn = find
+          .descendant(
+            of: bgBtn.evaluate().isNotEmpty
+                ? bgBtn
+                : find.byType(UnifiedImportScreen),
+            matching: find.byType(OutlinedButton),
+          )
+          .first;
       await tester.ensureVisible(continueBtn);
       await tester.tap(continueBtn);
       await tester.pump();

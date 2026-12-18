@@ -190,139 +190,147 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
             );
         }
       },
-      child: BlocSelector<StockSessionsBloc, StockSessionsState, _SessionsScaffoldSlice>(
-        selector: (state) {
-          return switch (state) {
-            StockSessionsInitial() || StockSessionsLoading() => (
-              phase: _SessionsPhase.loading,
-              isSelectionMode: false,
-              selectedCount: 0,
-              syncStatus: SyncStatus.idle,
-              isSyncing: false,
-              hasVisibleSessions: false,
-            ),
-            StockSessionsFailure() => (
-              phase: _SessionsPhase.failure,
-              isSelectionMode: false,
-              selectedCount: 0,
-              syncStatus: SyncStatus.idle,
-              isSyncing: false,
-              hasVisibleSessions: false,
-            ),
-            StockSessionsLoaded() => (
-              phase: _SessionsPhase.loaded,
-              isSelectionMode: state.isSelectionMode,
-              selectedCount: state.selectedSessionIds.length,
-              syncStatus: state.syncStatus,
-              isSyncing: state.isSyncing,
-              hasVisibleSessions: state.visibleSessions.isNotEmpty,
-            ),
-          };
-        },
-        builder: (context, vm) {
-          final syncSubtitle = vm.phase != _SessionsPhase.loaded
-              ? null
-              : switch (vm.syncStatus) {
-                  SyncStatus.syncing => l10n.stockCountSyncing,
-                  SyncStatus.error => l10n.stockCountSyncError,
-                  SyncStatus.idle => l10n.stockCountSyncedLabel,
-                };
+      child:
+          BlocSelector<
+            StockSessionsBloc,
+            StockSessionsState,
+            _SessionsScaffoldSlice
+          >(
+            selector: (state) {
+              return switch (state) {
+                StockSessionsInitial() || StockSessionsLoading() => (
+                  phase: _SessionsPhase.loading,
+                  isSelectionMode: false,
+                  selectedCount: 0,
+                  syncStatus: SyncStatus.idle,
+                  isSyncing: false,
+                  hasVisibleSessions: false,
+                ),
+                StockSessionsFailure() => (
+                  phase: _SessionsPhase.failure,
+                  isSelectionMode: false,
+                  selectedCount: 0,
+                  syncStatus: SyncStatus.idle,
+                  isSyncing: false,
+                  hasVisibleSessions: false,
+                ),
+                StockSessionsLoaded() => (
+                  phase: _SessionsPhase.loaded,
+                  isSelectionMode: state.isSelectionMode,
+                  selectedCount: state.selectedSessionIds.length,
+                  syncStatus: state.syncStatus,
+                  isSyncing: state.isSyncing,
+                  hasVisibleSessions: state.visibleSessions.isNotEmpty,
+                ),
+              };
+            },
+            builder: (context, vm) {
+              final syncSubtitle = vm.phase != _SessionsPhase.loaded
+                  ? null
+                  : switch (vm.syncStatus) {
+                      SyncStatus.syncing => l10n.stockCountSyncing,
+                      SyncStatus.error => l10n.stockCountSyncError,
+                      SyncStatus.idle => l10n.stockCountSyncedLabel,
+                    };
 
-          return AppScaffold(
-            title: vm.isSelectionMode
-                ? l10n.stockCountSelectedCount(vm.selectedCount)
-                : l10n.stockCountTitle,
-            subtitle: vm.isSelectionMode ? null : syncSubtitle,
-            padding: EdgeInsets.zero,
-            actions: [
-              if (vm.phase == _SessionsPhase.loaded && vm.isSyncing)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: AppLoading(size: AppIconSize.md),
-                )
-              else
-                IconButton(
-                  tooltip: l10n.stockCountSyncNow,
-                  icon: const FaIcon(
-                    FontAwesomeIcons.arrowsRotate,
-                    size: AppIconSize.md,
-                  ),
-                  onPressed: vm.phase == _SessionsPhase.loaded
-                      ? () => context.read<StockSessionsBloc>().add(
-                          const StockSessionsSyncRequested(),
-                        )
-                      : null,
-                ),
-              IconButton(
-                tooltip: vm.isSelectionMode
-                    ? l10n.commonCancel
-                    : l10n.stockCountMergeSessions,
-                icon: FaIcon(
-                  vm.isSelectionMode
-                      ? FontAwesomeIcons.xmark
-                      : FontAwesomeIcons.listCheck,
-                  size: AppIconSize.md,
-                ),
-                onPressed: vm.isSelectionMode
-                    ? () => context.read<StockSessionsBloc>().add(
-                        const StockSessionSelectionCleared(),
-                      )
-                    : vm.hasVisibleSessions
-                    ? () {
-                        final state = context.read<StockSessionsBloc>().state;
-                        if (state is StockSessionsLoaded &&
-                            state.visibleSessions.isNotEmpty) {
-                          context.read<StockSessionsBloc>().add(
-                            StockSessionSelectionToggled(
-                              state.visibleSessions.first.id,
-                            ),
-                          );
-                        }
-                      }
-                    : null,
-              ),
-            ],
-            floatingActionButton: vm.isSelectionMode
-                ? null
-                : FloatingActionButton.extended(
-                    onPressed: () => _openCreateSheet(context),
-                    icon: const FaIcon(
-                      FontAwesomeIcons.plus,
+              return AppScaffold(
+                title: vm.isSelectionMode
+                    ? l10n.stockCountSelectedCount(vm.selectedCount)
+                    : l10n.stockCountTitle,
+                subtitle: vm.isSelectionMode ? null : syncSubtitle,
+                padding: EdgeInsets.zero,
+                actions: [
+                  if (vm.phase == _SessionsPhase.loaded && vm.isSyncing)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: AppLoading(size: AppIconSize.md),
+                    )
+                  else
+                    IconButton(
+                      tooltip: l10n.stockCountSyncNow,
+                      icon: const FaIcon(
+                        FontAwesomeIcons.arrowsRotate,
+                        size: AppIconSize.md,
+                      ),
+                      onPressed: vm.phase == _SessionsPhase.loaded
+                          ? () => context.read<StockSessionsBloc>().add(
+                              const StockSessionsSyncRequested(),
+                            )
+                          : null,
+                    ),
+                  IconButton(
+                    tooltip: vm.isSelectionMode
+                        ? l10n.commonCancel
+                        : l10n.stockCountMergeSessions,
+                    icon: FaIcon(
+                      vm.isSelectionMode
+                          ? FontAwesomeIcons.xmark
+                          : FontAwesomeIcons.listCheck,
                       size: AppIconSize.md,
                     ),
-                    label: Text(l10n.stockCountNewSession),
-                  ),
-            bottomNavigationBar: vm.isSelectionMode
-                ? _ContextualSelectionBar(
-                    selectedCount: vm.selectedCount,
-                    onCompare: vm.selectedCount == 2
+                    onPressed: vm.isSelectionMode
+                        ? () => context.read<StockSessionsBloc>().add(
+                            const StockSessionSelectionCleared(),
+                          )
+                        : vm.hasVisibleSessions
                         ? () {
-                            final state =
-                                context.read<StockSessionsBloc>().state;
-                            if (state is! StockSessionsLoaded) return;
-                            final ids = state.selectedSessionIds.toList();
-                            context.read<StockSessionsBloc>().add(
-                              const StockSessionSelectionCleared(),
-                            );
-                            unawaited(
-                              context.push(
-                                StockCountRoutes.compare(ids[0], ids[1]),
-                              ),
-                            );
+                            final state = context
+                                .read<StockSessionsBloc>()
+                                .state;
+                            if (state is StockSessionsLoaded &&
+                                state.visibleSessions.isNotEmpty) {
+                              context.read<StockSessionsBloc>().add(
+                                StockSessionSelectionToggled(
+                                  state.visibleSessions.first.id,
+                                ),
+                              );
+                            }
                           }
                         : null,
-                    onMerge: vm.selectedCount >= 2
-                        ? () => _openMergeSheet(context)
-                        : null,
-                    onClear: () => context.read<StockSessionsBloc>().add(
-                      const StockSessionSelectionCleared(),
-                    ),
-                  )
-                : null,
-            body: const _SessionsPhaseBody(),
-          );
-        },
-      ),
+                  ),
+                ],
+                floatingActionButton: vm.isSelectionMode
+                    ? null
+                    : FloatingActionButton.extended(
+                        onPressed: () => _openCreateSheet(context),
+                        icon: const FaIcon(
+                          FontAwesomeIcons.plus,
+                          size: AppIconSize.md,
+                        ),
+                        label: Text(l10n.stockCountNewSession),
+                      ),
+                bottomNavigationBar: vm.isSelectionMode
+                    ? _ContextualSelectionBar(
+                        selectedCount: vm.selectedCount,
+                        onCompare: vm.selectedCount == 2
+                            ? () {
+                                final state = context
+                                    .read<StockSessionsBloc>()
+                                    .state;
+                                if (state is! StockSessionsLoaded) return;
+                                final ids = state.selectedSessionIds.toList();
+                                context.read<StockSessionsBloc>().add(
+                                  const StockSessionSelectionCleared(),
+                                );
+                                unawaited(
+                                  context.push(
+                                    StockCountRoutes.compare(ids[0], ids[1]),
+                                  ),
+                                );
+                              }
+                            : null,
+                        onMerge: vm.selectedCount >= 2
+                            ? () => _openMergeSheet(context)
+                            : null,
+                        onClear: () => context.read<StockSessionsBloc>().add(
+                          const StockSessionSelectionCleared(),
+                        ),
+                      )
+                    : null,
+                body: const _SessionsPhaseBody(),
+              );
+            },
+          ),
     );
   }
 }
@@ -343,8 +351,8 @@ class _SessionsPhaseBody extends StatelessWidget {
       },
       builder: (context, state) {
         return switch (state) {
-          StockSessionsInitial() || StockSessionsLoading() =>
-            const AppSkeletonList(hasLeading: true),
+          StockSessionsInitial() ||
+          StockSessionsLoading() => const AppSkeletonList(hasLeading: true),
           StockSessionsFailure(:final message) => AppErrorView(
             title: l10n.stockCountTitle,
             message: message,
@@ -395,22 +403,23 @@ class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
 
   Future<void> _openCreateSheet(BuildContext context) async {
     final l10n = context.l10n;
-    final result = await showModalBottomSheet<({String title, String warehouse})>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetCtx) {
-        return _SessionFormBottomSheet(
-          sheetTitle: l10n.stockCountNewSession,
-          confirmLabel: l10n.stockCountNewSession,
-          titleLabel: l10n.stockCountSessionTitle,
-          warehouseLabel: l10n.stockCountWarehouse,
-          cancelLabel: l10n.commonCancel,
-          titleRequiredError: l10n.stockCountSessionTitleRequired,
-          warehouseRequiredError: l10n.stockCountWarehouseRequired,
+    final result =
+        await showModalBottomSheet<({String title, String warehouse})>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (sheetCtx) {
+            return _SessionFormBottomSheet(
+              sheetTitle: l10n.stockCountNewSession,
+              confirmLabel: l10n.stockCountNewSession,
+              titleLabel: l10n.stockCountSessionTitle,
+              warehouseLabel: l10n.stockCountWarehouse,
+              cancelLabel: l10n.commonCancel,
+              titleRequiredError: l10n.stockCountSessionTitleRequired,
+              warehouseRequiredError: l10n.stockCountWarehouseRequired,
+            );
+          },
         );
-      },
-    );
     if (result != null && context.mounted) {
       context.read<StockSessionsBloc>().add(
         StockSessionCreated(
@@ -540,145 +549,153 @@ class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
                 },
               ),
               Expanded(
-                child: BlocSelector<
-                  StockSessionsBloc,
-                  StockSessionsState,
-                  _SessionsListSlice?
-                >(
-                  selector: (state) {
-                    if (state is! StockSessionsLoaded) return null;
-                    return (
-                      sessions: state.sessions,
-                      visibleSessions: state.visibleSessions,
-                      selectedSessionIds: state.selectedSessionIds,
-                      isSelectionMode: state.isSelectionMode,
-                    );
-                  },
-                  builder: (context, vm) {
-                    if (vm == null) return const SizedBox.shrink();
-
-                    if (vm.sessions.isEmpty) {
-                      return AppEmptyView(
-                        icon: FontAwesomeIcons.boxesStacked,
-                        title: l10n.stockCountEmptySessions,
-                        message: l10n.stockCountEmptySessionsHint,
-                        action: AppButton(
-                          label: l10n.stockCountNewSession,
-                          onPressed: () => _openCreateSheet(context),
-                        ),
-                      );
-                    }
-
-                    if (vm.visibleSessions.isEmpty) {
-                      return AppEmptyView(
-                        icon: FontAwesomeIcons.magnifyingGlass,
-                        title: l10n.stockCountNoMatchingResults,
-                        message: l10n.stockCountNoMatchingHint,
-                        action: AppButton(
-                          label: l10n.stockCountResetFilters,
-                          onPressed: _resetFilters,
-                        ),
-                      );
-                    }
-
-                    final activeSessions = vm.visibleSessions
-                        .where((s) => !s.isCompleted)
-                        .toList(growable: false);
-                    final completedSessions = vm.visibleSessions
-                        .where((s) => s.isCompleted)
-                        .toList(growable: false);
-
-                    return RefreshIndicator(
-                      onRefresh: () {
-                        final completer = Completer<void>();
-                        context.read<StockSessionsBloc>().add(
-                          StockSessionsLoadRequested(completer: completer),
+                child:
+                    BlocSelector<
+                      StockSessionsBloc,
+                      StockSessionsState,
+                      _SessionsListSlice?
+                    >(
+                      selector: (state) {
+                        if (state is! StockSessionsLoaded) return null;
+                        return (
+                          sessions: state.sessions,
+                          visibleSessions: state.visibleSessions,
+                          selectedSessionIds: state.selectedSessionIds,
+                          isSelectionMode: state.isSelectionMode,
                         );
-                        return completer.future;
                       },
-                      child: AppSlidableAutoCloseGroup(
-                        child: CustomScrollView(
-                          slivers: [
-                            SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.lg,
-                                AppSpacing.sm,
-                                AppSpacing.lg,
-                                0,
-                              ),
-                              sliver: SliverMainAxisGroup(
-                                slivers: [
-                                  if (activeSessions.isNotEmpty) ...[
-                                    SliverToBoxAdapter(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: AppSpacing.xs,
-                                        ),
-                                        child: AppSectionHeader(
-                                          title:
-                                              '${l10n.stockCountActiveSessions} (${activeSessions.length})',
-                                        ),
-                                      ),
-                                    ),
-                                    SliverList.builder(
-                                      itemCount: activeSessions.length,
-                                      itemBuilder: (context, index) =>
-                                          _buildSessionRow(
-                                            context,
-                                            activeSessions[index],
-                                            isWide: isWide,
-                                            isSelectionMode: vm.isSelectionMode,
-                                            isSelected: vm.selectedSessionIds
-                                                .contains(
-                                                  activeSessions[index].id,
-                                                ),
-                                          ),
-                                    ),
-                                    const SliverToBoxAdapter(
-                                      child: SizedBox(height: AppSpacing.md),
-                                    ),
-                                  ],
-                                  if (completedSessions.isNotEmpty) ...[
-                                    SliverToBoxAdapter(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: AppSpacing.xs,
-                                        ),
-                                        child: AppSectionHeader(
-                                          title:
-                                              '${l10n.stockCountCompletedSessions} (${completedSessions.length})',
-                                        ),
-                                      ),
-                                    ),
-                                    SliverList.builder(
-                                      itemCount: completedSessions.length,
-                                      itemBuilder: (context, index) =>
-                                          _buildSessionRow(
-                                            context,
-                                            completedSessions[index],
-                                            isWide: isWide,
-                                            isSelectionMode: vm.isSelectionMode,
-                                            isSelected: vm.selectedSessionIds
-                                                .contains(
-                                                  completedSessions[index].id,
-                                                ),
-                                          ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                      builder: (context, vm) {
+                        if (vm == null) return const SizedBox.shrink();
+
+                        if (vm.sessions.isEmpty) {
+                          return AppEmptyView(
+                            icon: FontAwesomeIcons.boxesStacked,
+                            title: l10n.stockCountEmptySessions,
+                            message: l10n.stockCountEmptySessionsHint,
+                            action: AppButton(
+                              label: l10n.stockCountNewSession,
+                              onPressed: () => _openCreateSheet(context),
                             ),
-                            const SliverPadding(
-                              padding: EdgeInsets.only(
-                                bottom: AppSpacing.xxxl * 2,
-                              ),
+                          );
+                        }
+
+                        if (vm.visibleSessions.isEmpty) {
+                          return AppEmptyView(
+                            icon: FontAwesomeIcons.magnifyingGlass,
+                            title: l10n.stockCountNoMatchingResults,
+                            message: l10n.stockCountNoMatchingHint,
+                            action: AppButton(
+                              label: l10n.stockCountResetFilters,
+                              onPressed: _resetFilters,
                             ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                          );
+                        }
+
+                        final activeSessions = vm.visibleSessions
+                            .where((s) => !s.isCompleted)
+                            .toList(growable: false);
+                        final completedSessions = vm.visibleSessions
+                            .where((s) => s.isCompleted)
+                            .toList(growable: false);
+
+                        return RefreshIndicator(
+                          onRefresh: () {
+                            final completer = Completer<void>();
+                            context.read<StockSessionsBloc>().add(
+                              StockSessionsLoadRequested(completer: completer),
+                            );
+                            return completer.future;
+                          },
+                          child: AppSlidableAutoCloseGroup(
+                            child: CustomScrollView(
+                              slivers: [
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.lg,
+                                    AppSpacing.sm,
+                                    AppSpacing.lg,
+                                    0,
+                                  ),
+                                  sliver: SliverMainAxisGroup(
+                                    slivers: [
+                                      if (activeSessions.isNotEmpty) ...[
+                                        SliverToBoxAdapter(
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: AppSpacing.xs,
+                                            ),
+                                            child: AppSectionHeader(
+                                              title:
+                                                  '${l10n.stockCountActiveSessions} (${activeSessions.length})',
+                                            ),
+                                          ),
+                                        ),
+                                        SliverList.builder(
+                                          itemCount: activeSessions.length,
+                                          itemBuilder: (context, index) =>
+                                              _buildSessionRow(
+                                                context,
+                                                activeSessions[index],
+                                                isWide: isWide,
+                                                isSelectionMode:
+                                                    vm.isSelectionMode,
+                                                isSelected: vm
+                                                    .selectedSessionIds
+                                                    .contains(
+                                                      activeSessions[index].id,
+                                                    ),
+                                              ),
+                                        ),
+                                        const SliverToBoxAdapter(
+                                          child: SizedBox(
+                                            height: AppSpacing.md,
+                                          ),
+                                        ),
+                                      ],
+                                      if (completedSessions.isNotEmpty) ...[
+                                        SliverToBoxAdapter(
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: AppSpacing.xs,
+                                            ),
+                                            child: AppSectionHeader(
+                                              title:
+                                                  '${l10n.stockCountCompletedSessions} (${completedSessions.length})',
+                                            ),
+                                          ),
+                                        ),
+                                        SliverList.builder(
+                                          itemCount: completedSessions.length,
+                                          itemBuilder: (context, index) =>
+                                              _buildSessionRow(
+                                                context,
+                                                completedSessions[index],
+                                                isWide: isWide,
+                                                isSelectionMode:
+                                                    vm.isSelectionMode,
+                                                isSelected: vm
+                                                    .selectedSessionIds
+                                                    .contains(
+                                                      completedSessions[index]
+                                                          .id,
+                                                    ),
+                                              ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SliverPadding(
+                                  padding: EdgeInsets.only(
+                                    bottom: AppSpacing.xxxl * 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
               ),
             ],
           );

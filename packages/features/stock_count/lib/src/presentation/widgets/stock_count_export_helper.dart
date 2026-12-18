@@ -28,10 +28,8 @@ abstract final class StockCountExportHelper {
         isRtl ? 'كشف الجرد الشامل' : 'Full Stock Count Statement',
       StockCountFilter.matched =>
         isRtl ? 'كشف المطابقة' : 'Matched Items Statement',
-      StockCountFilter.surplus =>
-        isRtl ? 'كشف الزيادة' : 'Surplus Statement',
-      StockCountFilter.shortage =>
-        isRtl ? 'كشف العجز' : 'Shortage Statement',
+      StockCountFilter.surplus => isRtl ? 'كشف الزيادة' : 'Surplus Statement',
+      StockCountFilter.shortage => isRtl ? 'كشف العجز' : 'Shortage Statement',
       StockCountFilter.variance =>
         isRtl ? 'كشف الفروقات' : 'Variance Statement',
       StockCountFilter.counted =>
@@ -39,9 +37,13 @@ abstract final class StockCountExportHelper {
       StockCountFilter.uncounted =>
         isRtl ? 'كشف الأصناف غير المجرودة' : 'Uncounted Items Statement',
       StockCountFilter.zeroExpected =>
-        isRtl ? 'كشف الأصناف ذات الرصيد الصفري' : 'Zero Balance Items Statement',
+        isRtl
+            ? 'كشف الأصناف ذات الرصيد الصفري'
+            : 'Zero Balance Items Statement',
       StockCountFilter.negativeExpected =>
-        isRtl ? 'كشف الأصناف ذات الرصيد السالب' : 'Negative Balance Items Statement',
+        isRtl
+            ? 'كشف الأصناف ذات الرصيد السالب'
+            : 'Negative Balance Items Statement',
     };
     return '$prefix — ${session.title} (${session.warehouseName})';
   }
@@ -408,7 +410,10 @@ abstract final class StockCountExportHelper {
       StockCountFilter.variance => session.discrepancyItems,
       StockCountFilter.counted => session.countedItems,
       StockCountFilter.uncounted =>
-        (session.totalItems - session.countedItems).clamp(0, session.totalItems),
+        (session.totalItems - session.countedItems).clamp(
+          0,
+          session.totalItems,
+        ),
       StockCountFilter.zeroExpected => session.zeroExpectedItems,
       StockCountFilter.negativeExpected => session.negativeExpectedItems,
     };
@@ -805,7 +810,9 @@ final class _StockCountReportDataSource implements DocumentDataSource {
   }
 
   @override
-  Stream<DocumentRow> openStream({CancellationToken? cancellationToken}) async* {
+  Stream<DocumentRow> openStream({
+    CancellationToken? cancellationToken,
+  }) async* {
     const chunkSize = 2000;
     var offset = 0;
     while (true) {

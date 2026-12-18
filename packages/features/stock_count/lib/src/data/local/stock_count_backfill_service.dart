@@ -61,11 +61,12 @@ class StockCountBackfillService {
 
     var offset = 0;
     while (true) {
-      final pageQuery = itemBox
-          .query(StockCountItemEntity_.sessionUuid.equals(session.uuid))
-          .build()
-        ..offset = offset
-        ..limit = batchSize;
+      final pageQuery =
+          itemBox
+              .query(StockCountItemEntity_.sessionUuid.equals(session.uuid))
+              .build()
+            ..offset = offset
+            ..limit = batchSize;
       final chunk = pageQuery.find();
       pageQuery.close();
       if (chunk.isEmpty) break;

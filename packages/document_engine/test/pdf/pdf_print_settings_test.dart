@@ -20,52 +20,54 @@ void main() {
       expect(roundTrip.hasHeaderColumns, isTrue);
     });
 
-    test('DocumentEngineSettings round-trips all 23 options and builds adapters',
-        () async {
-      const settings = DocumentEngineSettings(
-        headerRightText: 'Right',
-        headerCenterText: 'Center',
-        headerLeftText: 'Left',
-        footerText: 'Footer',
-        fontFamily: 'courier',
-        titleFontSize: 20,
-        bodyFontSize: 11,
-        pageSize: PdfPageSize.letter,
-        orientation: PdfOrientation.landscape,
-        layoutStyle: ReportLayoutStyle.compactTable,
-        margin: 24,
-        stripedRows: true,
-        csvFieldDelimiter: ';',
-        csvAddUtf8Bom: true,
-        xlsxDefaultSheetName: 'CustomSheet',
-        jsonPrettyPrint: false,
-        thermalPaperWidth: ThermalPaperWidth.mm58,
-      );
+    test(
+      'DocumentEngineSettings round-trips all 23 options and builds adapters',
+      () async {
+        const settings = DocumentEngineSettings(
+          headerRightText: 'Right',
+          headerCenterText: 'Center',
+          headerLeftText: 'Left',
+          footerText: 'Footer',
+          fontFamily: 'courier',
+          titleFontSize: 20,
+          bodyFontSize: 11,
+          pageSize: PdfPageSize.letter,
+          orientation: PdfOrientation.landscape,
+          layoutStyle: ReportLayoutStyle.compactTable,
+          margin: 24,
+          stripedRows: true,
+          csvFieldDelimiter: ';',
+          csvAddUtf8Bom: true,
+          xlsxDefaultSheetName: 'CustomSheet',
+          jsonPrettyPrint: false,
+          thermalPaperWidth: ThermalPaperWidth.mm58,
+        );
 
-      final decoded = DocumentEngineSettings.fromJson(settings.toJson());
-      expect(decoded, settings);
+        final decoded = DocumentEngineSettings.fromJson(settings.toJson());
+        expect(decoded, settings);
 
-      final pdfOptions = decoded.applyToPdfOptions(const PdfReportOptions());
-      expect(pdfOptions.fontFamily, 'courier');
-      expect(pdfOptions.pageSize, PdfPageSize.letter);
-      expect(pdfOptions.orientation, PdfOrientation.landscape);
-      expect(pdfOptions.layoutStyle, ReportLayoutStyle.compactTable);
-      expect(pdfOptions.stripedRows, isTrue);
+        final pdfOptions = decoded.applyToPdfOptions(const PdfReportOptions());
+        expect(pdfOptions.fontFamily, 'courier');
+        expect(pdfOptions.pageSize, PdfPageSize.letter);
+        expect(pdfOptions.orientation, PdfOrientation.landscape);
+        expect(pdfOptions.layoutStyle, ReportLayoutStyle.compactTable);
+        expect(pdfOptions.stripedRows, isTrue);
 
-      final (_, dataset) = ReferenceReportFixtures.createSalesReport();
-      final registry = DocumentFormatRegistry.withSettings(decoded);
-      final csvBytes = await registry
-          .getExportAdapter('csv')
-          .export(dataset, const ExportDefinition());
-      final csvText = utf8.decode(csvBytes);
-      expect(csvText.contains(';'), isTrue);
+        final (_, dataset) = ReferenceReportFixtures.createSalesReport();
+        final registry = DocumentFormatRegistry.withSettings(decoded);
+        final csvBytes = await registry
+            .getExportAdapter('csv')
+            .export(dataset, const ExportDefinition());
+        final csvText = utf8.decode(csvBytes);
+        expect(csvText.contains(';'), isTrue);
 
-      final jsonBytes = await registry
-          .getExportAdapter('json')
-          .export(dataset, const ExportDefinition());
-      final jsonText = utf8.decode(jsonBytes);
-      expect(jsonText.contains('\n'), isFalse);
-    });
+        final jsonBytes = await registry
+            .getExportAdapter('json')
+            .export(dataset, const ExportDefinition());
+        final jsonText = utf8.decode(jsonBytes);
+        expect(jsonText.contains('\n'), isFalse);
+      },
+    );
 
     test(
       'renders PDF bytes with custom 3-column header, logo, repeat toggle, and font',
