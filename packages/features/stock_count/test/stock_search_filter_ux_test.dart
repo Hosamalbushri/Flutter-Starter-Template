@@ -250,6 +250,7 @@ void main() {
       final filtered = all.where((item) {
         final matchesFilter = switch (filter) {
           StockItemsFilter.all => true,
+          StockItemsFilter.counted => item.isCounted,
           StockItemsFilter.uncounted => !item.isCounted,
           StockItemsFilter.zeroExpected => item.expectedTotalUnits == 0,
           StockItemsFilter.negativeExpected => item.expectedTotalUnits < 0,

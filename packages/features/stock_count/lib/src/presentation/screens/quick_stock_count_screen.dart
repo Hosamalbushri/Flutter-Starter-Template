@@ -90,8 +90,9 @@ class _QuickStockCountScreenState extends State<QuickStockCountScreen> {
     return BlocListener<StockCountDetailBloc, StockCountDetailState>(
       listenWhen: (prev, curr) {
         if (ModalRoute.of(context)?.isCurrent != true) return false;
-        if (curr is! StockCountDetailLoaded || curr.effect == null)
+        if (curr is! StockCountDetailLoaded || curr.effect == null) {
           return false;
+        }
         return curr.effect!.id != _lastHandledEffectId;
       },
       listener: (context, state) {

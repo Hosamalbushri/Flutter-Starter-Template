@@ -5,15 +5,15 @@ import 'package:architecture/architecture.dart';
 import 'package:database/database.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:feature_stock_count/feature_stock_count.dart';
-import 'package:feature_stock_count/src/domain/services/stock_count_import_definition.dart';
-import 'package:feature_stock_count/src/domain/services/stock_count_import_row_mapper.dart';
-import 'package:feature_stock_count/src/domain/services/stock_count_streaming_persistence_adapter.dart';
 import 'package:feature_stock_count/src/data/local/stock_count_entity_mapper.dart';
 import 'package:feature_stock_count/src/data/local/stock_count_local_data_source.dart';
 import 'package:feature_stock_count/src/data/repositories/stock_count_repository_impl.dart';
 import 'package:feature_stock_count/src/data/sync/stock_count_delta_queue.dart';
 import 'package:feature_stock_count/src/domain/entities/stock_merge_compare.dart';
 import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
+import 'package:feature_stock_count/src/domain/services/stock_count_import_definition.dart';
+import 'package:feature_stock_count/src/domain/services/stock_count_import_row_mapper.dart';
+import 'package:feature_stock_count/src/domain/services/stock_count_streaming_persistence_adapter.dart';
 import 'package:feature_stock_count/src/domain/usecases/apply_batch_counts.dart';
 import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart';
 import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart';
@@ -2547,12 +2547,12 @@ void main() {
 
         final negRow = DocumentRow(
           index: 0,
-          cells: {
-            'sku': const TextDocumentValue('NEG-1'),
-            'barcode': const TextDocumentValue('111222'),
-            'name': const TextDocumentValue('Negative Stock'),
-            'expected_main_qty': const IntDocumentValue(-30),
-            'expected_sub_qty': const IntDocumentValue(-2),
+          cells: const {
+            'sku': TextDocumentValue('NEG-1'),
+            'barcode': TextDocumentValue('111222'),
+            'name': TextDocumentValue('Negative Stock'),
+            'expected_main_qty': IntDocumentValue(-30),
+            'expected_sub_qty': IntDocumentValue(-2),
           },
         );
         final negInput = StockCountImportRowMapper.toItemInput(
@@ -2565,10 +2565,10 @@ void main() {
 
         final zeroRow = DocumentRow(
           index: 1,
-          cells: {
-            'sku': const TextDocumentValue('ZERO-1'),
-            'name': const TextDocumentValue('Zero Stock'),
-            'expected_main_qty': const IntDocumentValue(0),
+          cells: const {
+            'sku': TextDocumentValue('ZERO-1'),
+            'name': TextDocumentValue('Zero Stock'),
+            'expected_main_qty': IntDocumentValue(0),
           },
         );
         final zeroInput = StockCountImportRowMapper.toItemInput(

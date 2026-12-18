@@ -1,13 +1,11 @@
 import 'dart:async';
 
 import 'package:app_ui/app_ui.dart';
-import 'package:architecture/architecture.dart';
 import 'package:database/database.dart';
 import 'package:feature_stock_count/feature_stock_count.dart';
 import 'package:feature_stock_count/src/data/local/stock_count_entity_mapper.dart';
 import 'package:feature_stock_count/src/data/local/stock_count_local_data_source.dart';
 import 'package:feature_stock_count/src/data/repositories/stock_count_repository_impl.dart';
-import 'package:feature_stock_count/src/domain/entities/stock_merge_compare.dart';
 import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
 import 'package:feature_stock_count/src/domain/usecases/apply_batch_counts.dart';
 import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart';
@@ -29,8 +27,6 @@ import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/sto
 import 'package:feature_stock_count/src/presentation/bloc/stock_sessions/stock_sessions_bloc.dart';
 import 'package:feature_stock_count/src/presentation/screens/quick_stock_count_screen.dart';
 import 'package:feature_stock_count/src/presentation/screens/stock_comparison_screen.dart';
-import 'package:feature_stock_count/src/presentation/screens/stock_count_session_screen.dart';
-import 'package:feature_stock_count/src/presentation/screens/stock_sessions_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -207,6 +203,10 @@ class _ControllableLocalDataSource implements StockCountLocalDataSource {
             case StockItemsFilter.variance:
               if (i.varianceKindCode != StockVarianceKind.surplus.index &&
                   i.varianceKindCode != StockVarianceKind.shortage.index) {
+                return false;
+              }
+            case StockItemsFilter.counted:
+              if (!i.isCounted) {
                 return false;
               }
             case StockItemsFilter.uncounted:
@@ -501,8 +501,8 @@ void main() {
             countedMainQty: 0,
             countedSubQty: 23,
             countedAnalyticalQty: 12,
-            expectedQty: 1.0,
-            countedQty: 1.0,
+            expectedQty: 1,
+            countedQty: 1,
             isCounted: true,
             updatedAt: now,
           ),
@@ -517,7 +517,7 @@ void main() {
             expectedMainQty: 5,
             countedMainQty: 5,
             countedAnalyticalQty: 1,
-            expectedQty: 5.0,
+            expectedQty: 5,
             countedQty: 5.0000000001,
             isCounted: true,
             updatedAt: now,
@@ -533,8 +533,8 @@ void main() {
             expectedMainQty: 2,
             expectedSubQty: 1,
             countedMainQty: 3,
-            expectedQty: 3.0,
-            countedQty: 3.0,
+            expectedQty: 3,
+            countedQty: 3,
             isCounted: true,
             updatedAt: now,
           ),
@@ -1164,7 +1164,7 @@ void main() {
             matchedItems: 60,
           ),
         ];
-        when(() => repo.listSessions()).thenAnswer((_) async => longSessions);
+        when(repo.listSessions).thenAnswer((_) async => longSessions);
 
         await getIt.reset();
         addTearDown(getIt.reset);
