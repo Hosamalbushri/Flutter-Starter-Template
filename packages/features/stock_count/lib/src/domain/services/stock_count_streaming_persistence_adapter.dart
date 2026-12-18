@@ -31,10 +31,14 @@ class StockCountStreamingPersistenceAdapter
 
   final List<StockCountItemInput> _staged = [];
   bool _inTransaction = false;
+  bool? _isBlindPackage;
+  int _importedCount = 0;
 
   @override
   Future<void> beginTransaction() async {
     _inTransaction = true;
+    _isBlindPackage = null;
+    _importedCount = 0;
     _staged.clear();
   }
 
@@ -47,6 +51,16 @@ class StockCountStreamingPersistenceAdapter
     if (!_inTransaction) {
       throw StateError('Cannot save chunk outside an active transaction');
     }
+    if (rows.isNotEmpty) {
+      final chunkHasExpected = rows.any(
+        (r) =>
+            !r['expected_main_qty'].isNull ||
+            !r['expected_sub_qty'].isNull ||
+            !r['expected_analytical_qty'].isNull,
+      );
+      _isBlindPackage = (_isBlindPackage ?? true) && !chunkHasExpected;
+    }
+    final isBlindPackage = _isBlindPackage ?? false;
     final settings = StockCountSettings.current;
     var accepted = 0;
     for (final row in rows) {
@@ -61,16 +75,21 @@ class StockCountStreamingPersistenceAdapter
               input.analyticalUnitFactor) +
           (input.expectedSubQty * input.analyticalUnitFactor) +
           input.expectedAnalyticalQty;
-      if (!settings.allowZeroExpectedItems && expTotal == 0) {
+      if (!isBlindPackage &&
+          !settings.allowZeroExpectedItems &&
+          expTotal == 0) {
         accepted++;
         continue;
       }
-      if (!settings.allowNegativeExpectedItems && expTotal < 0) {
+      if (!isBlindPackage &&
+          !settings.allowNegativeExpectedItems &&
+          expTotal < 0) {
         accepted++;
         continue;
       }
 
       _staged.add(input);
+      _importedCount++;
       accepted++;
       if (_staged.length >= _flushBatchSize) {
         await _flushStaged();
@@ -97,6 +116,12 @@ class StockCountStreamingPersistenceAdapter
     }
     try {
       await _flushStaged();
+      if (_isBlindPackage == true && _importedCount > 0) {
+        await _repository.setSessionBlindMode(
+          sessionId: _sessionId,
+          isBlindCount: true,
+        );
+      }
     } finally {
       _staged.clear();
       _inTransaction = false;

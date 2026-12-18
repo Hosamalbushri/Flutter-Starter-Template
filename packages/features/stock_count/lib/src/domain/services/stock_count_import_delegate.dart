@@ -93,6 +93,21 @@ class StockCountImportDelegate implements DocumentImportDelegate {
         items: inputs,
       );
 
+      final isBlindPackage =
+          validRows.isNotEmpty &&
+          !validRows.any(
+            (r) =>
+                !r['expected_main_qty'].isNull ||
+                !r['expected_sub_qty'].isNull ||
+                !r['expected_analytical_qty'].isNull,
+          );
+      if (isBlindPackage && count > 0) {
+        await _repository.setSessionBlindMode(
+          sessionId: sessionId,
+          isBlindCount: true,
+        );
+      }
+
       return ImportResultReport(
         totalRead: validRows.length,
         validCount: inputs.length,

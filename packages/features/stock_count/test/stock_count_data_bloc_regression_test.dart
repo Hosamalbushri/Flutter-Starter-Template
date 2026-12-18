@@ -2969,5 +2969,52 @@ void main() {
         expect(merged.lockPinHash, 'hash-123');
       },
     );
+
+    test(
+      'StockCountStreamingPersistenceAdapter auto-detects blind package without expected columns and activates blind mode on session',
+      () async {
+        final local = _FakeLocalDataSource();
+        final repo = StockCountRepositoryImpl(
+          local,
+          _FakeAtomicWriteCoordinator(),
+        );
+        final session = await repo.createSession(
+          const CreateStockSessionInput(
+            title: 'Auto Blind Session',
+            warehouseName: 'WH',
+            isBlindCount: false,
+          ),
+        );
+        expect(session.isBlindCount, isFalse);
+
+        final adapter = StockCountStreamingPersistenceAdapter(
+          repository: repo,
+          sessionId: session.id,
+          duplicatePolicy: DuplicatePolicy.skip,
+        );
+        await adapter.beginTransaction();
+        await adapter.saveChunk([
+          DocumentRow(
+            index: 0,
+            cells: const {
+              'sku': TextDocumentValue('BLIND-1'),
+              'barcode': TextDocumentValue('628000111'),
+              'name': TextDocumentValue('Blind Auto Item'),
+              'unit': TextDocumentValue('pcs'),
+              'expected_main_qty': NullDocumentValue(ColumnType.integer),
+              'expected_sub_qty': NullDocumentValue(ColumnType.integer),
+              'expected_analytical_qty': NullDocumentValue(ColumnType.integer),
+              'sub_unit_factor': IntDocumentValue(1),
+              'analytical_unit_factor': IntDocumentValue(1),
+            },
+          ),
+        ]);
+        await adapter.commitTransaction();
+
+        final updatedSession = await repo.getSession(session.id);
+        expect(updatedSession?.isBlindCount, isTrue);
+        expect(updatedSession?.totalItems, 1);
+      },
+    );
   });
 }

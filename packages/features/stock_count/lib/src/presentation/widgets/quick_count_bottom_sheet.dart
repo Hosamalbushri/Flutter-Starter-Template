@@ -286,11 +286,8 @@ class _QuickCountBottomSheetState extends State<QuickCountBottomSheet> {
           if (widget.item.hasSubUnit || widget.item.hasAnalyticalUnit) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              l10n.stockCountNormalizedPreview(
-                normalized.main,
-                normalized.sub,
-                normalized.analytical,
-              ),
+              '${Directionality.of(context) == TextDirection.rtl ? 'بعد التحويل: ' : 'Normalized: '}'
+              '${formatLabeledBreakdown(context, widget.item, normalized)}',
               textAlign: TextAlign.center,
               style: context.textTheme.bodySmall?.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
