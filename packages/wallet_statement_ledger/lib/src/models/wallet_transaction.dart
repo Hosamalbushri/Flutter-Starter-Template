@@ -46,8 +46,7 @@ OperationType parseOperationType(String raw) {
     'سحب نقدي' => OperationType.cashWithdrawal,
     'إيداع نقدي' || 'ايداع نقدي' => OperationType.cashDeposit,
     'صرف حوالة الى المحفظة' ||
-    'صرف حوالة إلى المحفظة' =>
-      OperationType.remittancePayout,
+    'صرف حوالة إلى المحفظة' => OperationType.remittancePayout,
     'الشحن والسداد' => OperationType.billAndRecharge,
     'تحويل بين حساباتي' => OperationType.internalFxTransfer,
     _ => OperationType.unknown,
@@ -100,7 +99,8 @@ class RawWalletTransaction {
   ///
   /// Required because FX conversions (`تحويل بين حساباتي`) share the same
   /// reference number across two different currency rows.
-  String get deduplicationKey => '${referenceNumber.trim()}::${currency.trim()}';
+  String get deduplicationKey =>
+      '${referenceNumber.trim()}::${currency.trim()}';
 
   /// Net effect on the wallet (`credit - debit`).
   double get walletNetDelta => credit - debit;
