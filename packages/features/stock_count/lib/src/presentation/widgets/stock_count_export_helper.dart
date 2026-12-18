@@ -11,6 +11,7 @@ import '../../domain/entities/stock_count_item.dart';
 import '../../domain/entities/stock_count_session.dart';
 import '../../domain/entities/stock_merge_compare.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
+import '../../domain/repositories/stock_count_repository.dart';
 import '../bloc/stock_count_detail/stock_count_detail_event.dart';
 
 /// Builds tabular datasets, PDF/CSV/Excel exports, and thermal ESC/POS receipts
@@ -342,6 +343,172 @@ abstract final class StockCountExportHelper {
 
   /// Opens the unified preview, print (including ESC/POS thermal), share, and
   /// PDF/CSV/Excel export screen via `UnifiedPrintHelper`.
+  /// Opens [UnifiedReportPreviewScreen] immediately and streams only the
+  /// items matching [filter] from [repository] in the background so large
+  /// sessions open with zero UI stall and show the multi-stage waiting UI.
+  static Future<void> openPreviewForSession(
+    BuildContext context, {
+    required StockCountSession session,
+    required StockCountRepository repository,
+    StockCountFilter filter = StockCountFilter.all,
+  }) async {
+    final effectiveFilter =
+        session.isBlindCount &&
+            filter != StockCountFilter.all &&
+            filter != StockCountFilter.counted &&
+            filter != StockCountFilter.uncounted
+        ? StockCountFilter.all
+        : filter;
+
+    final l10n = context.l10n;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final skuLabel = l10n.stockCountItemSku;
+    final barcodeLabel = l10n.stockCountItemBarcode;
+    final nameLabel = l10n.stockCountItemName;
+    final expectedLabel = l10n.stockCountExpectedQty;
+    final countedLabel = l10n.stockCountCountedQty;
+    final varianceLabel = l10n.stockCountVariance;
+    final matchedLabel = l10n.stockCountMatchedLabel;
+    final uncountedLabel = l10n.stockCountFilterUncounted;
+    final statementTitle = statementTitleForFilter(
+      effectiveFilter,
+      session: session,
+      isRtl: isRtl,
+    );
+    final columns = buildColumns(
+      skuLabel: skuLabel,
+      barcodeLabel: barcodeLabel,
+      nameLabel: nameLabel,
+      expectedLabel: expectedLabel,
+      countedLabel: countedLabel,
+      varianceLabel: varianceLabel,
+      isRtl: isRtl,
+      isBlindMode: session.isBlindCount,
+    );
+    final shortId = session.id.length > 8
+        ? session.id.substring(0, 8)
+        : session.id;
+    final domainFilter = switch (effectiveFilter) {
+      StockCountFilter.all => StockItemsFilter.all,
+      StockCountFilter.matched => StockItemsFilter.matched,
+      StockCountFilter.surplus => StockItemsFilter.surplus,
+      StockCountFilter.shortage => StockItemsFilter.shortage,
+      StockCountFilter.variance => StockItemsFilter.variance,
+      StockCountFilter.counted => StockItemsFilter.counted,
+      StockCountFilter.uncounted => StockItemsFilter.uncounted,
+      StockCountFilter.zeroExpected => StockItemsFilter.zeroExpected,
+      StockCountFilter.negativeExpected => StockItemsFilter.negativeExpected,
+    };
+
+    final knownCount = switch (effectiveFilter) {
+      StockCountFilter.all => session.totalItems,
+      StockCountFilter.matched => session.matchedItems,
+      StockCountFilter.surplus => session.surplusItems,
+      StockCountFilter.shortage => session.shortageItems,
+      StockCountFilter.variance => session.discrepancyItems,
+      StockCountFilter.counted => session.countedItems,
+      StockCountFilter.uncounted =>
+        (session.totalItems - session.countedItems).clamp(0, session.totalItems),
+      StockCountFilter.zeroExpected => session.zeroExpectedItems,
+      StockCountFilter.negativeExpected => session.negativeExpectedItems,
+    };
+
+    final dataSource = _StockCountReportDataSource(
+      session: session,
+      repository: repository,
+      domainFilter: domainFilter,
+      knownRowCount: knownCount,
+      definition: DocumentDefinition(
+        id: 'stock_count_${effectiveFilter.name}_report',
+        title: statementTitle,
+        columns: columns,
+      ),
+      skuLabel: skuLabel,
+      barcodeLabel: barcodeLabel,
+      nameLabel: nameLabel,
+      expectedLabel: expectedLabel,
+      countedLabel: countedLabel,
+      varianceLabel: varianceLabel,
+      reportTitle: statementTitle,
+      isRtl: isRtl,
+      matchedLabel: matchedLabel,
+      uncountedLabel: uncountedLabel,
+    );
+
+    final config = UnifiedPrintConfig(
+      title: statementTitle,
+      fileNamePrefix: 'stock_count_${effectiveFilter.name}_$shortId',
+      maxPreviewRows: 150,
+      dataSource: dataSource,
+      emptyMessage: l10n.stockCountEmptyItems,
+      reportDefinition: ReportDefinition(
+        id: 'stock_count_${effectiveFilter.name}_report',
+        title: statementTitle,
+        columns: columns,
+        textDirection: isRtl
+            ? DocumentTextDirection.rtl
+            : DocumentTextDirection.ltr,
+      ),
+      pdfOptions: const PdfReportOptions(
+        stripedRows: true,
+        showGridLines: true,
+        tableChunkSize: 1000,
+      ),
+    );
+
+    await UnifiedPrintHelper.openPreview(context, config: config);
+  }
+
+  static Future<DocumentDataset> _buildDatasetAsync({
+    required StockCountSession session,
+    required List<StockCountItem> items,
+    required String skuLabel,
+    required String barcodeLabel,
+    required String nameLabel,
+    required String expectedLabel,
+    required String countedLabel,
+    required String varianceLabel,
+    required String reportTitle,
+    required bool isRtl,
+    required String matchedLabel,
+    required String uncountedLabel,
+  }) {
+    if (kIsWeb) {
+      return Future.value(
+        buildDataset(
+          session: session,
+          items: items,
+          skuLabel: skuLabel,
+          barcodeLabel: barcodeLabel,
+          nameLabel: nameLabel,
+          expectedLabel: expectedLabel,
+          countedLabel: countedLabel,
+          varianceLabel: varianceLabel,
+          reportTitle: reportTitle,
+          isRtl: isRtl,
+          matchedLabel: matchedLabel,
+          uncountedLabel: uncountedLabel,
+        ),
+      );
+    }
+    return Isolate.run(
+      () => buildDataset(
+        session: session,
+        items: items,
+        skuLabel: skuLabel,
+        barcodeLabel: barcodeLabel,
+        nameLabel: nameLabel,
+        expectedLabel: expectedLabel,
+        countedLabel: countedLabel,
+        varianceLabel: varianceLabel,
+        reportTitle: reportTitle,
+        isRtl: isRtl,
+        matchedLabel: matchedLabel,
+        uncountedLabel: uncountedLabel,
+      ),
+    );
+  }
+
   static Future<void> openPreview(
     BuildContext context, {
     required StockCountSession session,
@@ -592,5 +759,157 @@ abstract final class StockCountExportHelper {
     );
 
     await UnifiedPrintHelper.openPreview(context, config: config);
+  }
+}
+
+final class _StockCountReportDataSource implements DocumentDataSource {
+  const _StockCountReportDataSource({
+    required this.session,
+    required this.repository,
+    required this.domainFilter,
+    required this.knownRowCount,
+    required this.definition,
+    required this.skuLabel,
+    required this.barcodeLabel,
+    required this.nameLabel,
+    required this.expectedLabel,
+    required this.countedLabel,
+    required this.varianceLabel,
+    required this.reportTitle,
+    required this.isRtl,
+    required this.matchedLabel,
+    required this.uncountedLabel,
+  });
+
+  final StockCountSession session;
+  final StockCountRepository repository;
+  final StockItemsFilter domainFilter;
+  final int knownRowCount;
+  @override
+  final DocumentDefinition definition;
+  final String skuLabel;
+  final String barcodeLabel;
+  final String nameLabel;
+  final String expectedLabel;
+  final String countedLabel;
+  final String varianceLabel;
+  final String reportTitle;
+  final bool isRtl;
+  final String matchedLabel;
+  final String uncountedLabel;
+
+  @override
+  Future<int?> getRowCount({CancellationToken? cancellationToken}) async {
+    cancellationToken?.throwIfCancelled();
+    return knownRowCount;
+  }
+
+  @override
+  Stream<DocumentRow> openStream({CancellationToken? cancellationToken}) async* {
+    const chunkSize = 2000;
+    var offset = 0;
+    while (true) {
+      cancellationToken?.throwIfCancelled();
+      final page = await repository.listItemsPage(
+        sessionId: session.id,
+        filter: domainFilter,
+        positiveExpectedOnly: false,
+        offset: offset,
+        limit: chunkSize,
+      );
+      if (page.items.isEmpty) break;
+      final chunkDataset = await StockCountExportHelper._buildDatasetAsync(
+        session: session,
+        items: page.items,
+        skuLabel: skuLabel,
+        barcodeLabel: barcodeLabel,
+        nameLabel: nameLabel,
+        expectedLabel: expectedLabel,
+        countedLabel: countedLabel,
+        varianceLabel: varianceLabel,
+        reportTitle: reportTitle,
+        isRtl: isRtl,
+        matchedLabel: matchedLabel,
+        uncountedLabel: uncountedLabel,
+      );
+      for (final row in chunkDataset.rows) {
+        cancellationToken?.throwIfCancelled();
+        yield row;
+      }
+      offset += page.items.length;
+      if (!page.hasMore) break;
+    }
+  }
+
+  @override
+  Future<DocumentDataset> toDataset({
+    int? limit,
+    CancellationToken? cancellationToken,
+    DocumentProgressCallback? onProgress,
+  }) async {
+    cancellationToken?.throwIfCancelled();
+    if (limit != null && limit > 0) {
+      final page = await repository.listItemsPage(
+        sessionId: session.id,
+        filter: domainFilter,
+        positiveExpectedOnly: false,
+        offset: 0,
+        limit: limit,
+      );
+      cancellationToken?.throwIfCancelled();
+      return StockCountExportHelper._buildDatasetAsync(
+        session: session,
+        items: page.items,
+        skuLabel: skuLabel,
+        barcodeLabel: barcodeLabel,
+        nameLabel: nameLabel,
+        expectedLabel: expectedLabel,
+        countedLabel: countedLabel,
+        varianceLabel: varianceLabel,
+        reportTitle: reportTitle,
+        isRtl: isRtl,
+        matchedLabel: matchedLabel,
+        uncountedLabel: uncountedLabel,
+      );
+    }
+
+    final List<StockCountItem> items;
+    if (domainFilter == StockItemsFilter.all) {
+      items = await repository.listItems(session.id);
+    } else {
+      const chunkSize = 5000;
+      final collected = <StockCountItem>[];
+      var offset = 0;
+      while (true) {
+        cancellationToken?.throwIfCancelled();
+        final page = await repository.listItemsPage(
+          sessionId: session.id,
+          filter: domainFilter,
+          positiveExpectedOnly: false,
+          offset: offset,
+          limit: chunkSize,
+        );
+        if (page.items.isEmpty) break;
+        collected.addAll(page.items);
+        offset += page.items.length;
+        if (!page.hasMore) break;
+      }
+      items = collected;
+    }
+    cancellationToken?.throwIfCancelled();
+    return StockCountExportHelper._buildDatasetAsync(
+      session: session,
+      items: items,
+      skuLabel: skuLabel,
+      barcodeLabel: barcodeLabel,
+      nameLabel: nameLabel,
+      expectedLabel: expectedLabel,
+      countedLabel: countedLabel,
+      varianceLabel: varianceLabel,
+      reportTitle: reportTitle,
+      isRtl: isRtl,
+      matchedLabel: matchedLabel,
+      uncountedLabel: uncountedLabel,
+    );
   }
 }

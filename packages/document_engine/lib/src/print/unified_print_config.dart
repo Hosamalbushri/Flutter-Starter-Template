@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../datasource/document_data_source.dart';
 import '../model/document_dataset.dart';
 import '../pdf/pdf_options.dart';
 import '../report/report_definition.dart';
@@ -17,6 +18,8 @@ class UnifiedPrintConfig {
     required this.reportDefinition,
     this.dataset,
     this.datasetBuilder,
+    this.dataSource,
+    this.dataSourceBuilder,
     this.pdfOptions = const PdfReportOptions(),
     this.exportFormats = const <String>['pdf', 'xlsx', 'csv', 'json'],
     this.allowLayoutCustomization = true,
@@ -29,8 +32,11 @@ class UnifiedPrintConfig {
     this.maxPreviewRows = 150,
     this.emptyMessage,
   }) : assert(
-         dataset != null || datasetBuilder != null,
-         'Provide either dataset or datasetBuilder.',
+         dataset != null ||
+             datasetBuilder != null ||
+             dataSource != null ||
+             dataSourceBuilder != null,
+         'Provide dataset, datasetBuilder, dataSource, or dataSourceBuilder.',
        );
 
   /// Screen title shown in the unified preview top bar.
@@ -48,6 +54,19 @@ class UnifiedPrintConfig {
   /// Optional async loader for dynamic or large datasets.
   final Future<DocumentDataset> Function(UnifiedPrintConfig config)?
   datasetBuilder;
+
+  /// Optional lazy [DocumentDataSource] for preview-limit-aware & streaming
+  /// exports without loading full datasets into memory.
+  final DocumentDataSource? dataSource;
+
+  /// Optional factory returning a lazy [DocumentDataSource].
+  final DocumentDataSource Function(UnifiedPrintConfig config)?
+  dataSourceBuilder;
+
+  bool get hasLazyDataSource => dataSource != null || dataSourceBuilder != null;
+
+  DocumentDataSource? resolveDataSource() =>
+      dataSource ?? dataSourceBuilder?.call(this);
 
   /// Default PDF layout, paper, font, and color options.
   final PdfReportOptions pdfOptions;
@@ -93,12 +112,20 @@ class UnifiedPrintConfig {
     return cleaned.isEmpty ? 'report' : cleaned;
   }
 
-  /// Resolves the [DocumentDataset] from [dataset] or [datasetBuilder].
+  /// Resolves the full [DocumentDataset] from [dataset], [datasetBuilder], or
+  /// [resolveDataSource].
   Future<DocumentDataset> resolveDataset() async {
     if (datasetBuilder != null) {
       return datasetBuilder!(this);
     }
-    return dataset!;
+    if (dataset != null) {
+      return dataset!;
+    }
+    final ds = resolveDataSource();
+    if (ds != null) {
+      return ds.toDataset();
+    }
+    throw StateError('UnifiedPrintConfig has no dataset or dataSource.');
   }
 
   /// Returns a copy with overridden fields.
@@ -108,6 +135,8 @@ class UnifiedPrintConfig {
     ReportDefinition? reportDefinition,
     DocumentDataset? dataset,
     Future<DocumentDataset> Function(UnifiedPrintConfig config)? datasetBuilder,
+    DocumentDataSource? dataSource,
+    DocumentDataSource Function(UnifiedPrintConfig config)? dataSourceBuilder,
     PdfReportOptions? pdfOptions,
     List<String>? exportFormats,
     bool? allowLayoutCustomization,
@@ -125,6 +154,8 @@ class UnifiedPrintConfig {
     reportDefinition: reportDefinition ?? this.reportDefinition,
     dataset: dataset ?? this.dataset,
     datasetBuilder: datasetBuilder ?? this.datasetBuilder,
+    dataSource: dataSource ?? this.dataSource,
+    dataSourceBuilder: dataSourceBuilder ?? this.dataSourceBuilder,
     pdfOptions: pdfOptions ?? this.pdfOptions,
     exportFormats: exportFormats ?? this.exportFormats,
     allowLayoutCustomization:

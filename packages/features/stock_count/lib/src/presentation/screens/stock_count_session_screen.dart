@@ -638,7 +638,12 @@ class _StockCountSessionViewState extends State<_StockCountSessionView> {
     );
 
     if (chosen != null && context.mounted) {
-      bloc.add(StockCountExportRequested(filter: chosen));
+      await StockCountExportHelper.openPreviewForSession(
+        context,
+        session: session,
+        repository: getIt<StockCountRepository>(),
+        filter: chosen,
+      );
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:excel_plus/excel_plus.dart';
 
 import '../export/export_adapter.dart';
@@ -10,6 +12,7 @@ import '../numerics/decimal_number.dart';
 import '../progress/cancellation_token.dart';
 import '../progress/document_progress.dart';
 import 'xlsx_options.dart';
+import 'xlsx_streaming_writer.dart';
 
 /// Export adapter that serializes a [DocumentDataset] to an Excel (.xlsx) workbook.
 class XlsxExportAdapter implements ExportAdapter {
@@ -41,6 +44,30 @@ class XlsxExportAdapter implements ExportAdapter {
 
     final targetColumns = _resolveColumns(dataset, definition);
     final totalRows = dataset.length;
+    const isWeb = bool.fromEnvironment('dart.library.js_interop');
+
+    if (totalRows >= 500) {
+      if (!isWeb && onProgress == null) {
+        final bytes = await Isolate.run(
+          () => XlsxStreamingWriter.writeDataset(
+            dataset,
+            definition,
+            targetColumns,
+            options,
+          ),
+        );
+        cancellationToken?.throwIfCancelled();
+        return bytes;
+      }
+      return XlsxStreamingWriter.writeDataset(
+        dataset,
+        definition,
+        targetColumns,
+        options,
+        cancellationToken: cancellationToken,
+        onProgress: onProgress,
+      );
+    }
 
     final excel = Excel.createExcel();
     final sheetName = definition.sheetName.isNotEmpty

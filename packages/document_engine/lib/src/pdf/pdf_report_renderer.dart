@@ -42,10 +42,14 @@ class PdfReportRenderer implements ReportRenderer {
   }) async {
     cancellationToken?.throwIfCancelled();
 
+    final hasSendableColumns = definition.columns.every(
+      (c) => c.validator == null,
+    );
     final canUseIsolate =
         !const bool.fromEnvironment('dart.library.js_interop') &&
         options.baseFont == null &&
-        options.boldFont == null;
+        options.boldFont == null &&
+        hasSendableColumns;
 
     if (canUseIsolate && onProgress == null && definition.filter == null) {
       final bytes = await Isolate.run(
@@ -129,9 +133,12 @@ class PdfReportRenderer implements ReportRenderer {
     PdfReportOptions options,
   ) async {
     final renderer = PdfReportRenderer(options: options);
-    final (resolvedRegular, resolvedBold) = BundledPdfFonts.resolve(
-      options.fontFamily,
-    );
+    final needsBundledFont =
+        (options.baseFont == null && options.baseFontBytes == null) ||
+        (options.boldFont == null && options.boldFontBytes == null);
+    final (resolvedRegular, resolvedBold) = needsBundledFont
+        ? BundledPdfFonts.resolve(options.fontFamily)
+        : (null, null);
     final customRegular = options.baseFontBytes != null
         ? pw.Font.ttf(ByteData.sublistView(options.baseFontBytes!))
         : null;
@@ -153,12 +160,16 @@ class PdfReportRenderer implements ReportRenderer {
         ? pw.TextDirection.rtl
         : pw.TextDirection.ltr;
 
+    final logoBytes = _decodeLogo(options.headerCenterLogoBase64);
+    final sharedLogoImage = logoBytes != null ? pw.MemoryImage(logoBytes) : null;
+
     doc.addPage(
       pw.MultiPage(
         maxPages: options.maxPages,
         pageFormat: pageFormat,
         textDirection: textDirection,
-        header: (context) => renderer._buildPageHeader(context, definition),
+        header: (context) =>
+            renderer._buildPageHeader(context, definition, sharedLogoImage),
         footer: (context) =>
             renderer._buildPageFooter(context, definition, textDirection),
         build: (context) => [
@@ -184,13 +195,13 @@ class PdfReportRenderer implements ReportRenderer {
   pw.Widget _buildPageHeader(
     pw.Context context,
     ReportDefinition definition,
+    pw.MemoryImage? sharedLogoImage,
   ) {
-    final logoBytes = _decodeLogo(options.headerCenterLogoBase64);
     final hasCustomColumns =
         (options.headerLeftText?.trim().isNotEmpty ?? false) ||
         (options.headerCenterText?.trim().isNotEmpty ?? false) ||
         (options.headerRightText?.trim().isNotEmpty ?? false) ||
-        logoBytes != null;
+        sharedLogoImage != null;
 
     if (context.pageNumber > 1 &&
         (!options.repeatHeaderOnAllPages ||
@@ -229,12 +240,12 @@ class PdfReportRenderer implements ReportRenderer {
                   pw.SizedBox(width: 8),
                   pw.Expanded(
                     flex: 2,
-                    child: logoBytes != null
+                    child: sharedLogoImage != null
                         ? pw.Center(
                             child: pw.SizedBox(
                               height: 56,
                               child: pw.Image(
-                                pw.MemoryImage(logoBytes),
+                                sharedLogoImage,
                                 height: 56,
                                 fit: pw.BoxFit.contain,
                               ),
@@ -625,17 +636,16 @@ class PdfReportRenderer implements ReportRenderer {
       defaultVerticalAlignment: hasGroupedColumns
           ? pw.TableCellVerticalAlignment.full
           : pw.TableCellVerticalAlignment.middle,
-      columnWidths: hasGroupedColumns
-          ? {
-              for (var i = 0; i < columnGroups.length; i++)
-                i: pw.FlexColumnWidth(
-                  columnGroups[i].groupLabel != null &&
-                          columnGroups[i].cols.length > 1
-                      ? columnGroups[i].cols.length * 0.85
-                      : (columnGroups[i].cols.first.id == 'name' ? 2.2 : 1.0),
-                ),
-            }
-          : null,
+      columnWidths: {
+        for (var i = 0; i < columnGroups.length; i++)
+          i: pw.FlexColumnWidth(
+            hasGroupedColumns &&
+                    columnGroups[i].groupLabel != null &&
+                    columnGroups[i].cols.length > 1
+                ? columnGroups[i].cols.length * 0.85
+                : (columnGroups[i].cols.first.id == 'name' ? 2.2 : 1.0),
+          ),
+      },
       border: options.showGridLines
           ? pw.TableBorder.all(color: PdfColors.black, width: 0.6)
           : const pw.TableBorder(
@@ -946,10 +956,33 @@ class PdfReportRenderer implements ReportRenderer {
   static const PdfColor _negativeTextColor = PdfColor.fromInt(0xFFB71C1C);
 
   static bool _isNegativeNumberText(String text) {
-    final trimmed = text.trim();
-    if (!trimmed.startsWith('-')) return false;
-    final cleaned = trimmed.replaceAll(',', '');
-    final parsed = num.tryParse(cleaned);
-    return parsed != null && parsed < 0;
+    final len = text.length;
+    if (len == 0) return false;
+    var start = 0;
+    while (start < len && text.codeUnitAt(start) <= 0x20) {
+      start++;
+    }
+    if (start >= len || text.codeUnitAt(start) != 0x2D /* '-' */) {
+      return false;
+    }
+    var end = len - 1;
+    while (end > start && text.codeUnitAt(end) <= 0x20) {
+      end--;
+    }
+    var hasNonZeroDigit = false;
+    var hasDot = false;
+    for (var i = start + 1; i <= end; i++) {
+      final cu = text.codeUnitAt(i);
+      if (cu >= 0x31 && cu <= 0x39) {
+        hasNonZeroDigit = true;
+      } else if (cu == 0x30 || cu == 0x2C /* ',' */) {
+        continue;
+      } else if (cu == 0x2E /* '.' */ && !hasDot) {
+        hasDot = true;
+      } else {
+        return false;
+      }
+    }
+    return hasNonZeroDigit;
   }
 }

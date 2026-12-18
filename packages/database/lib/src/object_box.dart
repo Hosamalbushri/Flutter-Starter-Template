@@ -70,7 +70,16 @@ class ObjectBox {
   }
 
   static Future<ObjectBox> _openFresh(String dirPath) async {
-    final store = await openStore(directory: dirPath);
+    // Default ObjectBox maxDBSizeInKB is 1 GB, which can be exceeded when
+    // building new @Index()es on 100K-500K+ existing rows (OBX_ERROR 10101).
+    // 4 GB only raises the virtual ceiling; data.mdb still grows on demand.
+    const maxDbSize4GbInKb = 4 * 1024 * 1024;
+    final store = Store.isOpen(dirPath)
+        ? Store.attach(getObjectBoxModel(), dirPath)
+        : await openStore(
+            directory: dirPath,
+            maxDBSizeInKB: maxDbSize4GbInKb,
+          );
     // Rows staged by an interrupted import are invisible to feature queries.
     // Drop them before the app exposes repositories; the import's final
     // ObjectBox transaction is all-or-nothing, so no domain rollback is needed.

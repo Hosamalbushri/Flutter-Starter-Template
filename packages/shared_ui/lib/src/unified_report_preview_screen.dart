@@ -1,6 +1,4 @@
 // fst:document:engine:start
-import 'dart:isolate';
-
 import 'package:app_ui/app_ui.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:file_picker/file_picker.dart';
@@ -60,12 +58,18 @@ class UnifiedReportPreviewScreen extends StatefulWidget {
       _UnifiedReportPreviewScreenState();
 }
 
+enum _GenerationStage { loadingData, renderingPdf }
+
 class _UnifiedReportPreviewScreenState
     extends State<UnifiedReportPreviewScreen> {
   DocumentDataset? _dataset;
+  DocumentDataset? _previewDataset;
+  DocumentDataSource? _dataSource;
   late PdfReportOptions _options;
   Uint8List? _pdfBytes;
+  Uint8List? _cachedFullPdfBytes;
   bool _isGenerating = true;
+  _GenerationStage _stage = _GenerationStage.loadingData;
   bool _isExporting = false;
   bool _isPrinting = false;
   bool _hasError = false;
@@ -111,16 +115,47 @@ class _UnifiedReportPreviewScreenState
 
     setState(() {
       _isGenerating = true;
+      _cachedFullPdfBytes = null;
+      _stage = _dataset == null
+          ? _GenerationStage.loadingData
+          : _GenerationStage.renderingPdf;
       _hasError = false;
       _isEmpty = false;
     });
     final l10n = context.l10n;
     try {
-      final dataset = _dataset ?? await widget.config.resolveDataset();
-      if (!mounted || requestId != _requestId || token.isCancelled) return;
-      _dataset = dataset;
+      final maxRows = widget.config.maxPreviewRows;
+      final DocumentDataset previewDataset;
+      final bool isTruncated;
+      final int totalRowCount;
 
-      if (dataset.rows.isEmpty) {
+      if (widget.config.hasLazyDataSource && _dataset == null) {
+        final ds = _dataSource ??= widget.config.resolveDataSource()!;
+        final knownCount = await ds.getRowCount(cancellationToken: token);
+        if (!mounted || requestId != _requestId || token.isCancelled) return;
+        previewDataset =
+            _previewDataset ??= await ds.toDataset(
+              limit: maxRows > 0 ? maxRows : null,
+              cancellationToken: token,
+            );
+        if (!mounted || requestId != _requestId || token.isCancelled) return;
+        totalRowCount = knownCount ?? previewDataset.rows.length;
+        isTruncated = maxRows > 0 && totalRowCount > previewDataset.rows.length;
+      } else {
+        final dataset = _dataset ?? await widget.config.resolveDataset();
+        if (!mounted || requestId != _requestId || token.isCancelled) return;
+        _dataset = dataset;
+        totalRowCount = dataset.rows.length;
+        isTruncated = maxRows > 0 && totalRowCount > maxRows;
+        previewDataset = isTruncated
+            ? DocumentDataset(
+                definition: dataset.definition,
+                rows: dataset.rows.take(maxRows).toList(growable: false),
+              )
+            : dataset;
+      }
+
+      if (previewDataset.rows.isEmpty) {
         setState(() {
           _pdfBytes = null;
           _isEmpty = true;
@@ -129,14 +164,13 @@ class _UnifiedReportPreviewScreenState
         return;
       }
 
-      final maxRows = widget.config.maxPreviewRows;
-      final isTruncated = maxRows > 0 && dataset.rows.length > maxRows;
-      final previewDataset = isTruncated
-          ? DocumentDataset(
-              definition: dataset.definition,
-              rows: dataset.rows.take(maxRows).toList(growable: false),
-            )
-          : dataset;
+      if (_stage != _GenerationStage.renderingPdf ||
+          _totalRows != totalRowCount) {
+        setState(() {
+          _totalRows = totalRowCount;
+          _stage = _GenerationStage.renderingPdf;
+        });
+      }
 
       final resolvedOptions = await PdfFontResolver.resolve(_options);
       if (!mounted || requestId != _requestId || token.isCancelled) return;
@@ -151,12 +185,13 @@ class _UnifiedReportPreviewScreenState
         _pdfBytes = Uint8List.fromList(raw);
         _pdfVersion++;
         _isPreviewTruncated = isTruncated;
-        _totalRows = dataset.rows.length;
+        _totalRows = totalRowCount;
         _isGenerating = false;
       });
     } on DocumentCancellationFailure {
       // Ignore superseded/cancelled renders.
-    } on Object {
+    } on Object catch (e, st) {
+      debugPrint('UnifiedReportPreviewScreen._generatePdf error: $e\n$st');
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _isGenerating = false;
@@ -192,17 +227,20 @@ class _UnifiedReportPreviewScreenState
 
   Future<Uint8List?> _buildFullPdfBytes() async {
     final previewBytes = _pdfBytes;
-    final dataset = _dataset;
-    if (previewBytes == null || dataset == null) return null;
+    if (previewBytes == null) return null;
     if (!_isPreviewTruncated) return previewBytes;
+    if (_cachedFullPdfBytes != null) return _cachedFullPdfBytes;
 
     setState(() => _isExporting = true);
     try {
+      final dataset = _dataset ??= await widget.config.resolveDataset();
       final resolvedOptions = await PdfFontResolver.resolve(_options);
       final raw = await PdfReportRenderer(
         options: resolvedOptions,
       ).render(widget.config.reportDefinition, dataset);
-      return Uint8List.fromList(raw);
+      final fullBytes = Uint8List.fromList(raw);
+      _cachedFullPdfBytes = fullBytes;
+      return fullBytes;
     } finally {
       if (mounted) {
         setState(() => _isExporting = false);
@@ -227,6 +265,13 @@ class _UnifiedReportPreviewScreenState
       if (printed) {
         entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
       }
+    } on Object catch (e, st) {
+      debugPrint('UnifiedReportPreviewScreen._printPdf error: $e\n$st');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.documentReportPdfFailure)),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isPrinting = false);
@@ -250,6 +295,13 @@ class _UnifiedReportPreviewScreenState
       );
       if (shared) {
         entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
+      }
+    } on Object catch (e, st) {
+      debugPrint('UnifiedReportPreviewScreen._sharePdf error: $e\n$st');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.documentReportPdfFailure)),
+        );
       }
     } finally {
       if (mounted) {
@@ -328,33 +380,19 @@ class _UnifiedReportPreviewScreenState
       } else {
         final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
         final isRtl = widget.config.reportDefinition.isRtl;
-        final raw = kIsWeb
-            ? await (resolvedSettings != null
-                      ? DocumentFormatRegistry.withSettings(
-                          resolvedSettings,
-                          isRtl: isRtl,
-                        )
-                      : DocumentFormatRegistry.standard())
-                  .getExportAdapter(format)
-                  .export(
-                    dataset,
-                    const ExportDefinition(protectFormulas: true),
-                  )
-            : await Isolate.run(
-                () =>
-                    (resolvedSettings != null
-                            ? DocumentFormatRegistry.withSettings(
-                                resolvedSettings,
-                                isRtl: isRtl,
-                              )
-                            : DocumentFormatRegistry.standard())
-                        .getExportAdapter(format)
-                        .export(
-                          dataset,
-                          const ExportDefinition(protectFormulas: true),
-                        ),
-              );
-        exportBytes = Uint8List.fromList(raw);
+        final registry = resolvedSettings != null
+            ? DocumentFormatRegistry.withSettings(
+                resolvedSettings,
+                isRtl: isRtl,
+              )
+            : DocumentFormatRegistry.standard();
+        final raw = await registry
+            .getExportAdapter(format)
+            .export(
+              dataset,
+              const ExportDefinition(protectFormulas: true),
+            );
+        exportBytes = raw is Uint8List ? raw : Uint8List.fromList(raw);
       }
 
       final uri = await FilePicker.saveFile(
@@ -473,7 +511,27 @@ class _UnifiedReportPreviewScreenState
           Expanded(
             child: ColoredBox(
               color: colorScheme.surfaceContainerLow,
-              child: _buildCanvas(context, l10n, colorScheme, isRtl),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _buildCanvas(context, l10n, colorScheme, isRtl),
+                  if (_isBusy && _isPreviewTruncated)
+                    ColoredBox(
+                      color: colorScheme.scrim.withValues(alpha: 0.35),
+                      child: Center(
+                        child: _ReportWaitingCard(
+                          icon: Icons.file_download_outlined,
+                          title: isRtl
+                              ? 'جاري إنشاء الملف الكامل ($_totalRows سجل)...'
+                              : 'Preparing full export ($_totalRows rows)...',
+                          subtitle: isRtl
+                              ? 'يرجى الانتظار حتى تكتمل معالجة جميع السجلات'
+                              : 'Please wait while all rows are rendered',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           if (_isBusy) const LinearProgressIndicator(minHeight: 2),
@@ -537,32 +595,28 @@ class _UnifiedReportPreviewScreenState
     }
 
     if (_isGenerating || _pdfBytes == null) {
+      final title = switch (_stage) {
+        _GenerationStage.loadingData =>
+          isRtl ? 'جاري تجهيز البيانات...' : 'Loading report data...',
+        _GenerationStage.renderingPdf =>
+          _totalRows > 0
+              ? (isRtl
+                    ? 'جاري توليد المعاينة ($_totalRows سجل)...'
+                    : 'Generating preview ($_totalRows rows)...')
+              : (isRtl ? 'جاري تجهيز المعاينة...' : 'Preparing preview...'),
+      };
+      final subtitle = isRtl
+          ? 'يتم تنسيق الجدول والخطوط في الخلفية'
+          : 'Formatting table and fonts in the background';
       return Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                isRtl ? 'جاري تجهيز المعاينة...' : 'Preparing preview...',
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+        child: _ReportWaitingCard(
+          icon: Icons.picture_as_pdf_rounded,
+          title: title,
+          subtitle: subtitle,
+          onCancel: () {
+            _activeCancelToken?.cancel('Cancelled by user');
+            Navigator.of(context).maybePop();
+          },
         ),
       );
     }
@@ -940,6 +994,93 @@ class ReportPreviewActionBar extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReportWaitingCard extends StatelessWidget {
+  const _ReportWaitingCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onCancel,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 320),
+      margin: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.shadow.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.7),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              size: 26,
+              color: colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            child: const LinearProgressIndicator(minHeight: 4),
+          ),
+          if (onCancel != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              onPressed: onCancel,
+              child: Text(context.l10n.commonCancel),
+            ),
+          ],
+        ],
       ),
     );
   }

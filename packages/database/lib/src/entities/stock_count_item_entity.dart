@@ -99,9 +99,11 @@ class StockCountItemEntity {
   @Index()
   String importBatchId;
 
+  @Index()
   bool isCounted;
   String notes;
 
+  @Index()
   @Property(type: PropertyType.dateNanoUtc)
   DateTime updatedAt;
 }

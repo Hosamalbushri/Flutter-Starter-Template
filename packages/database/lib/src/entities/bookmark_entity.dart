@@ -39,6 +39,7 @@ class BookmarkEntity implements Syncable {
   @Unique()
   String uuid;
 
+  @Index(type: IndexType.value)
   String title;
   String url;
   String description;
@@ -48,12 +49,14 @@ class BookmarkEntity implements Syncable {
 
   /// Stored and read back as UTC. Domain layer handles any presentation-time
   /// conversion to local.
+  @Index()
   @Property(type: PropertyType.dateNanoUtc)
   DateTime createdAt;
 
   /// Local mutation time — bumped on any local change. The sync engine compares
   /// it before/after a push to detect a concurrent edit (the lost-update guard).
   @override
+  @Index()
   @Property(type: PropertyType.dateNanoUtc)
   DateTime updatedAt;
 
@@ -68,6 +71,7 @@ class BookmarkEntity implements Syncable {
   int rev;
 
   /// Stored form of [syncState]. Use the [syncState] getter/setter instead.
+  @Index()
   int syncStateCode;
 
   @override

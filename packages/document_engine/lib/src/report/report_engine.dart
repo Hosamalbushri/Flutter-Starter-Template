@@ -153,11 +153,15 @@ class ReportEngine {
     if (a.isNull) return -1;
     if (b.isNull) return 1;
 
-    // Numeric comparison
-    final decA = a.asDecimal;
-    final decB = b.asDecimal;
-    if (decA != null && decB != null) {
-      return decA.compareTo(decB);
+    // Fast-path same-type comparisons to avoid DecimalNumber/BigInt allocations.
+    if (a is IntDocumentValue && b is IntDocumentValue) {
+      return a.value.compareTo(b.value);
+    }
+    if (a is TextDocumentValue && b is TextDocumentValue) {
+      return a.value.compareTo(b.value);
+    }
+    if (a is BoolDocumentValue && b is BoolDocumentValue) {
+      return a.value == b.value ? 0 : (a.value ? 1 : -1);
     }
 
     // Date comparison
@@ -165,6 +169,13 @@ class ReportEngine {
     final dtB = b.asDateTime;
     if (dtA != null && dtB != null) {
       return dtA.compareTo(dtB);
+    }
+
+    // Numeric comparison
+    final decA = a.asDecimal;
+    final decB = b.asDecimal;
+    if (decA != null && decB != null) {
+      return decA.compareTo(decB);
     }
 
     // Text comparison
@@ -195,9 +206,13 @@ class ReportEngine {
 
           if (val is IntDocumentValue && isAllInt) {
             intSum += val.value;
-            decimalSum += DecimalNumber.fromInt(val.value);
           } else {
-            isAllInt = false;
+            if (isAllInt) {
+              isAllInt = false;
+              if (intSum != 0) {
+                decimalSum = DecimalNumber.fromInt(intSum);
+              }
+            }
             final d = val.asDecimal;
             if (d != null) {
               decimalSum += d;

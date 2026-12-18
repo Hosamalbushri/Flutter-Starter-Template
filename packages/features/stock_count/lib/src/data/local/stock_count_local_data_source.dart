@@ -155,12 +155,86 @@ class ObjectBoxStockCountDataSource implements StockCountLocalDataSource {
   ) async {
     final query = _itemBox
         .query(StockCountItemEntity_.sessionUuid.equals(sessionUuid))
-        .order(StockCountItemEntity_.name)
+        .order(StockCountItemEntity_.nameNormalized)
         .build();
     try {
       return await query.findAsync();
     } finally {
       query.close();
+    }
+  }
+
+  /// Streams items for [sessionUuid] using keyset cursor pagination
+  /// (`id > lastId`) in O(N) total time instead of O(N^2) offset scans.
+  Stream<List<StockCountItemEntity>> streamItemsForSession(
+    String sessionUuid, {
+    StockItemsFilter filter = StockItemsFilter.all,
+    int batchSize = 2000,
+  }) async* {
+    var lastId = 0;
+    while (true) {
+      var condition = StockCountItemEntity_.sessionUuid.equals(sessionUuid);
+      if (lastId > 0) {
+        condition = condition.and(StockCountItemEntity_.id.greaterThan(lastId));
+      }
+      switch (filter) {
+        case StockItemsFilter.all:
+          break;
+        case StockItemsFilter.matched:
+          condition = condition.and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.matched.index,
+            ),
+          );
+        case StockItemsFilter.surplus:
+          condition = condition.and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.surplus.index,
+            ),
+          );
+        case StockItemsFilter.shortage:
+          condition = condition.and(
+            StockCountItemEntity_.varianceKindCode.equals(
+              StockVarianceKind.shortage.index,
+            ),
+          );
+        case StockItemsFilter.variance:
+          condition = condition.and(
+            StockCountItemEntity_.varianceKindCode.oneOf([
+              StockVarianceKind.surplus.index,
+              StockVarianceKind.shortage.index,
+            ]),
+          );
+        case StockItemsFilter.counted:
+          condition = condition.and(
+            StockCountItemEntity_.isCounted.equals(true),
+          );
+        case StockItemsFilter.uncounted:
+          condition = condition.and(
+            StockCountItemEntity_.isCounted.equals(false),
+          );
+        case StockItemsFilter.zeroExpected:
+          condition = condition.and(
+            StockCountItemEntity_.expectedTotalUnits.equals(0),
+          );
+        case StockItemsFilter.negativeExpected:
+          condition = condition.and(
+            StockCountItemEntity_.expectedTotalUnits.lessThan(0),
+          );
+      }
+
+      final q = _itemBox
+          .query(condition)
+          .order(StockCountItemEntity_.id)
+          .build();
+      q.limit = batchSize;
+      final batch = q.find();
+      q.close();
+
+      if (batch.isEmpty) break;
+      yield batch;
+      lastId = batch.last.id;
+      if (batch.length < batchSize) break;
     }
   }
 
