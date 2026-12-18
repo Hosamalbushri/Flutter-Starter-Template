@@ -168,8 +168,7 @@ class _FullscreenSinglePhoto extends StatelessWidget {
       maxScale: PhotoViewComputedScale.contained * 4.0,
       initialScale: PhotoViewComputedScale.contained,
       backgroundDecoration: const BoxDecoration(),
-      loadingBuilder: (context, event) =>
-          const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      loadingBuilder: (context, event) => const AppLoading(),
     );
 
     final tag = heroTag;
@@ -213,8 +212,7 @@ class _FullscreenGallery extends StatelessWidget {
       },
       pageController: pageController,
       onPageChanged: onPageChanged,
-      loadingBuilder: (context, event) =>
-          const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      loadingBuilder: (context, event) => const AppLoading(),
       scrollPhysics: const BouncingScrollPhysics(),
       backgroundDecoration: const BoxDecoration(),
     );

@@ -16,11 +16,11 @@ void main() {
     // hosts a perpetually-animating `CircularProgressIndicator`, so settle
     // only the entrance (via a single pump past its duration) rather than
     // `pumpAndSettle`, which would never terminate.
-    testWidgets('renders a CircularProgressIndicator', (tester) async {
+    testWidgets('renders branded loading animation', (tester) async {
       await tester.pumpWidget(materialApp(const AppLoading()));
       await tester.pump(AppDurations.fast);
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CustomPaint), findsWidgets);
       expect(find.text('Loading...'), findsNothing);
       expect(find.bySemanticsLabel('Loading'), findsNothing);
     });
@@ -39,10 +39,15 @@ void main() {
       await tester.pumpWidget(materialApp(const AppLoading(size: 48)));
       await tester.pump(AppDurations.fast);
 
-      final spinner = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
+      final box = tester.widget<SizedBox>(
+        find.descendant(
+          of: find.byType(AppLoading),
+          matching: find.byWidgetPredicate(
+            (w) => w is SizedBox && w.width == 48 && w.height == 48,
+          ),
+        ),
       );
-      expect(spinner.strokeWidth, 3);
+      expect(box.width, 48);
     });
   });
 
@@ -236,7 +241,7 @@ void main() {
       await tester.pump(AppDurations.medium);
       await tester.pump(AppDurations.fast);
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppLoading), findsOneWidget);
     });
 
     testWidgets('renders floating action button', (tester) async {

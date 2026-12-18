@@ -146,9 +146,7 @@ class ReportCenterView extends StatelessWidget {
                       canChangePageFormat: false,
                       canDebug: false,
                     )
-                  : const Center(
-                      child: CircularProgressIndicator(),
-                    ),
+                  : const AppLoading(),
             ),
 
             // Persistent Bottom Action Bar for Print, Share, Thermal, and Export

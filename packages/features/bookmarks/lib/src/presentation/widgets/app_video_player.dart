@@ -178,7 +178,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
           alignment: Alignment.center,
           child: widget.controller.value.hasError
               ? _buildErrorView(context)
-              : const CircularProgressIndicator(),
+              : const AppLoading(),
         ),
       );
     }

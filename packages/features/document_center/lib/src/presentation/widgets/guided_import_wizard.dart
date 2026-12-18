@@ -521,7 +521,7 @@ class _GuidedImportWizardState extends State<GuidedImportWizard> {
             // Validation Preview Section
             if (_isValidating) ...[
               const SizedBox(height: AppSpacing.md),
-              const Center(child: CircularProgressIndicator()),
+              const AppLoading(),
             ] else if (_plan != null) ...[
               const SizedBox(height: AppSpacing.md),
               AppCard(
