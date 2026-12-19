@@ -1,36 +1,21 @@
 import 'package:meta/meta.dart';
 
-/// Category of an extracted counterparty or service account.
+/// Unified category of an extracted wallet account.
+///
+/// Wallet counterparties are fundamentally either:
+/// - [point]: A merchant or cash agent point identified by its `pointNumber`.
+/// - [subscriber]: A wallet/phone subscriber identified by its normalized `phoneNumber`.
+/// - [other]: Operations without a point or phone number (remittance payouts,
+///   internal FX conversions, or unclassified descriptions).
 enum AccountKind {
-  /// Subscriber wallet account (`تحويل مشترك`).
+  /// Merchant POS or cash agent point (`دفع مشتريات`, `سحب نقدي`, `إيداع نقدي`).
+  point,
+
+  /// Subscriber / phone account (`تحويل مشترك`, `تحويل من/لمحفظة/بنك`, `الشحن والسداد`).
   subscriber,
 
-  /// Merchant POS point (`دفع مشتريات`).
-  merchantPoint,
-
-  /// External wallet/bank account via Wenet (`تحويل من/لمحفظة/بنك`).
-  externalWallet,
-
-  /// Cash agent / exchange point (`سحب نقدي`, `إيداع نقدي`).
-  cashAgent,
-
-  /// Cash depositor when grouping cash deposits by depositor (`المودع:`).
-  depositor,
-
-  /// Remittance sender (`صرف حوالة الى المحفظة`).
-  remittanceSender,
-
-  /// Telecom/utility subscriber number (`الشحن والسداد`).
-  billSubscriber,
-
-  /// Telecom/utility service category when grouping bills by service name.
-  billService,
-
-  /// Internal FX conversion between own currency accounts (`تحويل بين حساباتي`).
-  internalFx,
-
-  /// Fallback when description cannot be matched to a known pattern.
-  unclassified,
+  /// Remittance senders, internal FX, or unclassified entries.
+  other,
 }
 
 /// Per-transaction extracted reference before cross-transaction name resolution.
@@ -50,13 +35,12 @@ class ExtractedAccountRef {
   final String? provider;
   final bool isNameMasked;
 
-  /// Canonical account key used for grouping across transactions.
-  String get canonicalKey {
-    if (provider != null && provider!.isNotEmpty) {
-      return '${kind.name}:$provider:$normalizedId';
-    }
-    return '${kind.name}:$normalizedId';
-  }
+  /// Canonical account key used for lookup and grouping across all operations.
+  ///
+  /// For [AccountKind.point]: `point:<pointNumber>`.
+  /// For [AccountKind.subscriber]: `subscriber:<normalizedPhone>`.
+  /// For [AccountKind.other]: `other:<normalizedId>`.
+  String get canonicalKey => '${kind.name}:$normalizedId';
 }
 
 /// Resolved counterparty account identity aggregated across all transactions.

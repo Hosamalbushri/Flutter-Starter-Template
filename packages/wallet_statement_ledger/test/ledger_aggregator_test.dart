@@ -184,16 +184,119 @@ void main() {
 
         final ledger = processor.processWorkbooks([wb]);
         expect(ledger.accounts, hasLength(1));
-        expect(
-          ledger.accounts.first.key,
-          'externalWallet:موبايل موني:784040308',
-        );
+        expect(ledger.accounts.first.key, 'subscriber:784040308');
         // Falls back to normalizedId when all observed names are masked/dash
         expect(ledger.accounts.first.displayName, '784040308');
 
         final stmts = ledger.buildStatements();
         expect(stmts.single.transactionCount, 2);
         expect(stmts.single.netBalance, -100);
+      },
+    );
+
+    test(
+      'normalizes currencies, phone/point IDs, avoids float drift, and sorts deterministically',
+      () {
+        expect(AccountNormalizer.normalizeCurrency('USD'), 'دولار أمريكي');
+        expect(AccountNormalizer.normalizeCurrency('دولار'), 'دولار أمريكي');
+        expect(AccountNormalizer.normalizeCurrency('ريال يمنى'), 'ريال يمني');
+        expect(
+          AccountNormalizer.normalizePhoneOrAccountId('٠٧٧٣٩٣٩٢٧٩'),
+          '773939279',
+        );
+        expect(AccountNormalizer.normalizePointId(' ١٢ ٣٤ '), '1234');
+        expect(AccountNormalizer.formatAmount(12.75), '12.75');
+        expect(AccountNormalizer.formatAmount(10000.0), '10000');
+
+        // Unsorted transactions + classic 0.1 + 0.2 floating-point drift check.
+        const acc = AccountIdentity(
+          key: 'subscriber:775670062',
+          kind: AccountKind.subscriber,
+          normalizedId: '775670062',
+          displayName: 'احمد',
+        );
+        final ledger = ProcessedWalletLedger(
+          sourceMetadata: const [],
+          accounts: const [acc],
+          duplicatesSkipped: 0,
+          continuityGaps: const [],
+          transactions: [
+            ParsedWalletTransaction(
+              raw: RawWalletTransaction(
+                debit: 0,
+                credit: 0.2,
+                currency: 'دولار أمريكي',
+                timestamp: DateTime(2026, 5, 2, 10),
+                operationRaw: 'ايداع',
+                walletBalanceAfter: 0.3,
+                referenceNumber: 'B',
+                descriptionRaw: 'ايداع',
+              ),
+              operationType: OperationType.unknown,
+              accountRef: const ExtractedAccountRef(
+                kind: AccountKind.subscriber,
+                normalizedId: '775670062',
+              ),
+              metadata: const OperationMetadata(),
+            ),
+            ParsedWalletTransaction(
+              raw: RawWalletTransaction(
+                debit: 0,
+                credit: 0.1,
+                currency: 'دولار أمريكي',
+                timestamp: DateTime(2026, 5, 1, 10),
+                operationRaw: 'ايداع',
+                walletBalanceAfter: 0.1,
+                referenceNumber: 'A',
+                descriptionRaw: 'ايداع',
+              ),
+              operationType: OperationType.unknown,
+              accountRef: const ExtractedAccountRef(
+                kind: AccountKind.subscriber,
+                normalizedId: '775670062',
+              ),
+              metadata: const OperationMetadata(),
+            ),
+          ],
+        );
+
+        final stmt = ledger.buildStatements().single;
+        expect(stmt.lines.first.referenceNumber, 'A');
+        expect(stmt.lines.last.referenceNumber, 'B');
+        expect(stmt.netBalance, 0.3);
+        expect(AccountNormalizer.formatAmount(stmt.netBalance), '0.30');
+      },
+    );
+
+    test(
+      'rejects negative debit or credit values in StatementWorkbookReader',
+      () {
+        const reader = StatementWorkbookReader();
+        expect(
+          () => reader.readRows([
+            [
+              'مدين',
+              'دائن',
+              'العملة',
+              'التاريخ',
+              'العملية',
+              'الرصيد',
+              'الرقم المرجعي',
+              'البيان',
+            ],
+            [
+              '-500',
+              '0',
+              'ريال يمني',
+              '24/04/2026 (23:09)',
+              'تحويل',
+              '0',
+              'REF1',
+              'test',
+            ],
+          ]),
+          throwsA(isA<Exception>()),
+        );
       },
     );
   });

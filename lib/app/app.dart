@@ -181,9 +181,11 @@ class _AppState extends State<App> {
     if (nextUserId != _activeUserId) {
       // 1. Cancel in-flight authenticated HTTP requests and stop running syncs
       //    for the previous account before touching any store or DI scope.
+      // fst:auth:start
       if (getIt.isRegistered<SessionRequestCanceller>()) {
         getIt<SessionRequestCanceller>().cancelAndReset();
       }
+      // fst:auth:end
       await _stopAllSync();
 
       // 2. Clear in-memory image cache so previous account media never leaks.
@@ -325,6 +327,7 @@ class _AppState extends State<App> {
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) {
               var content = child ?? const SizedBox.shrink();
+              // fst:auth:start
               final appLock = _appLockStore;
               if (appLock != null) {
                 final l10n = context.l10n;
@@ -353,6 +356,7 @@ class _AppState extends State<App> {
                   child: content,
                 );
               }
+              // fst:auth:end
               final scale = themeState.textScale.scale;
               if (scale == null) return content;
               final mediaQuery = MediaQuery.of(context);
@@ -370,8 +374,8 @@ class _AppState extends State<App> {
     if (_session != null) {
       app = SessionScope(session: _session!, child: app);
     }
-    // fst:auth:end
     app = EntitlementsScope(entitlements: _entitlementsReader, child: app);
+    // fst:auth:end
     return AccountScope(
       accountId: _activeUserId,
       child: DeepLinkScope(deepLink: _deepLink, child: app),

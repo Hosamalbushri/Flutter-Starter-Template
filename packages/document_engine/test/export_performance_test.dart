@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:document_engine/document_engine.dart';
 import 'package:excel_plus/excel_plus.dart';
+// Provided transitively via flutter SDK in workspace tests.
+// ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
 
 DocumentDataset _buildBenchmarkDataset(int rowCount) {

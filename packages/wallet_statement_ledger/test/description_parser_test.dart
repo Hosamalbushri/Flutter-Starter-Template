@@ -22,7 +22,7 @@ RawWalletTransaction _tx({
 void main() {
   const parser = DescriptionParser();
 
-  group('DescriptionParser', () {
+  group('DescriptionParser (unified point / subscriber / other)', () {
     test('parses تحويل مشترك credit with optional trailing note', () {
       final parsed = parser.parse(
         _tx(
@@ -34,13 +34,13 @@ void main() {
 
       expect(parsed.operationType, OperationType.sharedTransfer);
       expect(parsed.accountRef.kind, AccountKind.subscriber);
-      expect(parsed.accountRef.normalizedId, '775670062');
+      expect(parsed.accountRef.canonicalKey, 'subscriber:775670062');
       expect(parsed.accountRef.rawName, 'احمد نصر احمد الظاهري');
       expect(parsed.accountRef.isNameMasked, isFalse);
       expect(parsed.metadata.note, 'على المركز');
     });
 
-    test('detects masked name in تحويل مشترك without losing accountId', () {
+    test('detects masked name in تحويل مشترك without losing phone number', () {
       final parsed = parser.parse(
         _tx(
           debit: 3000,
@@ -50,11 +50,11 @@ void main() {
       );
 
       expect(parsed.accountRef.kind, AccountKind.subscriber);
-      expect(parsed.accountRef.normalizedId, '775597901');
+      expect(parsed.accountRef.canonicalKey, 'subscriber:775597901');
       expect(parsed.accountRef.isNameMasked, isTrue);
     });
 
-    test('parses دفع مشتريات with hyphens and parentheses in merchant name', () {
+    test('parses دفع مشتريات as AccountKind.point keyed by point number', () {
       final parsed = parser.parse(
         _tx(
           debit: 1000,
@@ -65,30 +65,39 @@ void main() {
       );
 
       expect(parsed.operationType, OperationType.merchantPayment);
-      expect(parsed.accountRef.kind, AccountKind.merchantPoint);
-      expect(parsed.accountRef.normalizedId, '545911');
+      expect(parsed.accountRef.kind, AccountKind.point);
+      expect(parsed.accountRef.canonicalKey, 'point:545911');
       expect(parsed.accountRef.rawName, 'النهاري للفواكة(رشيد حسن طاهر)-مذبح');
       expect(parsed.metadata.externalOperationId, '411525025294');
     });
 
-    test('parses تحويل من محفظة/بنك and normalizes 967 country prefix', () {
-      final parsed = parser.parse(
-        _tx(
-          credit: 400,
-          operation: 'تحويل من محفظة/بنك',
-          description:
-              'من المحفظة رقم (967773939279) - (حسام حازم علي مصلح البشاري) من ون كاش عبر Wenet',
-        ),
-      );
+    test(
+      'unifies تحويل من محفظة/بنك and الشحن والسداد to subscriber:<phone>',
+      () {
+        final wenet = parser.parse(
+          _tx(
+            credit: 400,
+            operation: 'تحويل من محفظة/بنك',
+            description:
+                'من المحفظة رقم (967773939279) - (حسام حازم علي مصلح البشاري) من ون كاش عبر Wenet',
+          ),
+        );
+        final bill = parser.parse(
+          _tx(
+            debit: 300,
+            operation: 'الشحن والسداد',
+            description: 'سداد خدمة يمن موبايل للرقم 773939279',
+          ),
+        );
 
-      expect(parsed.operationType, OperationType.externalWalletIn);
-      expect(parsed.accountRef.kind, AccountKind.externalWallet);
-      expect(parsed.accountRef.normalizedId, '773939279');
-      expect(parsed.accountRef.provider, 'ون كاش');
-      expect(parsed.metadata.networkName, 'Wenet');
-    });
+        expect(wenet.accountRef.kind, AccountKind.subscriber);
+        expect(wenet.accountRef.canonicalKey, 'subscriber:773939279');
+        expect(bill.accountRef.kind, AccountKind.subscriber);
+        expect(bill.accountRef.canonicalKey, 'subscriber:773939279');
+      },
+    );
 
-    test('parses تحويل لمحفظة/بنك with masked XXXX name', () {
+    test('parses تحويل لمحفظة/بنك with masked XXXX name as subscriber', () {
       final parsed = parser.parse(
         _tx(
           debit: 5100,
@@ -99,13 +108,12 @@ void main() {
       );
 
       expect(parsed.operationType, OperationType.externalWalletOut);
-      expect(parsed.accountRef.kind, AccountKind.externalWallet);
-      expect(parsed.accountRef.normalizedId, '784040308');
-      expect(parsed.accountRef.provider, 'موبايل موني');
+      expect(parsed.accountRef.kind, AccountKind.subscriber);
+      expect(parsed.accountRef.canonicalKey, 'subscriber:784040308');
       expect(parsed.accountRef.isNameMasked, isTrue);
     });
 
-    test('parses سحب نقدي and إيداع نقدي linking same cash agent', () {
+    test('unifies سحب نقدي and إيداع نقدي under point:<pointNumber>', () {
       final withdrawal = parser.parse(
         _tx(
           debit: 7050,
@@ -123,30 +131,14 @@ void main() {
         ),
       );
 
-      expect(withdrawal.accountRef.canonicalKey, 'cashAgent:550305');
-      expect(withdrawal.metadata.withdrawalCode, '148676');
-      expect(deposit.accountRef.canonicalKey, 'cashAgent:550305');
+      expect(withdrawal.accountRef.kind, AccountKind.point);
+      expect(withdrawal.accountRef.canonicalKey, 'point:550305');
+      expect(deposit.accountRef.kind, AccountKind.point);
+      expect(deposit.accountRef.canonicalKey, 'point:550305');
       expect(deposit.metadata.depositorName, 'خولة عبدالله صالح البشاري');
     });
 
-    test('supports grouping إيداع نقدي by depositor when configured', () {
-      const depositorParser = DescriptionParser(
-        options: LedgerGroupingOptions(groupCashDepositsByDepositor: true),
-      );
-      final deposit = depositorParser.parse(
-        _tx(
-          credit: 41900,
-          operation: 'إيداع نقدي',
-          description:
-              'من نقطة الصقر موني للصرافة رقم النقطة 550305   المودع: خولة عبدالله صالح البشاري',
-        ),
-      );
-
-      expect(deposit.accountRef.kind, AccountKind.depositor);
-      expect(deposit.accountRef.rawName, 'خولة عبدالله صالح البشاري');
-    });
-
-    test('parses صرف حوالة الى المحفظة', () {
+    test('parses صرف حوالة الى المحفظة as AccountKind.other', () {
       final parsed = parser.parse(
         _tx(
           credit: 500,
@@ -158,27 +150,12 @@ void main() {
       );
 
       expect(parsed.operationType, OperationType.remittancePayout);
-      expect(parsed.accountRef.kind, AccountKind.remittanceSender);
+      expect(parsed.accountRef.kind, AccountKind.other);
       expect(parsed.accountRef.rawName, 'فضل حسين محمد الحداء');
       expect(parsed.metadata.remittanceNumber, '5535126275');
     });
 
-    test('parses الشحن والسداد', () {
-      final parsed = parser.parse(
-        _tx(
-          debit: 500,
-          operation: 'الشحن والسداد',
-          description: 'سداد خدمة الانترنت للرقم 01384441',
-        ),
-      );
-
-      expect(parsed.operationType, OperationType.billAndRecharge);
-      expect(parsed.accountRef.kind, AccountKind.billSubscriber);
-      expect(parsed.accountRef.normalizedId, '01384441');
-      expect(parsed.metadata.serviceName, 'الانترنت');
-    });
-
-    test('parses تحويل بين حساباتي FX conversion', () {
+    test('parses تحويل بين حساباتي FX conversion as AccountKind.other', () {
       final parsed = parser.parse(
         _tx(
           credit: 69750,
@@ -188,10 +165,53 @@ void main() {
       );
 
       expect(parsed.operationType, OperationType.internalFxTransfer);
-      expect(parsed.accountRef.kind, AccountKind.internalFx);
+      expect(parsed.accountRef.kind, AccountKind.other);
       expect(parsed.metadata.exchangeRate, 139.5);
       expect(parsed.metadata.counterAmount, 500);
       expect(parsed.metadata.counterCurrency, 'ريال سعودي');
     });
+
+    test(
+      'parses دفع مشتريات without dash before pointId and with /Offline suffix',
+      () {
+        final mshwly = parser.parse(
+          _tx(
+            debit: 20000,
+            operation: 'دفع مشتريات',
+            description:
+                'الى نقطة المشولي للملابس الرياضية -هائل  511704 /رقم العملية 4337124183386    ',
+          ),
+        );
+        expect(mshwly.accountRef.kind, AccountKind.point);
+        expect(mshwly.accountRef.normalizedId, '511704');
+        expect(mshwly.accountRef.rawName, 'المشولي للملابس الرياضية -هائل');
+        expect(mshwly.metadata.externalOperationId, '4337124183386');
+
+        final zubairi = parser.parse(
+          _tx(
+            debit: 4000,
+            operation: 'دفع مشتريات',
+            description:
+                'الى نقطة عبدالله الزبيري لبيع القات -شملان - 540343 /رقم العملية 3351133610495/Offline',
+          ),
+        );
+        expect(zubairi.accountRef.kind, AccountKind.point);
+        expect(zubairi.accountRef.normalizedId, '540343');
+        expect(zubairi.accountRef.rawName, 'عبدالله الزبيري لبيع القات -شملان');
+        expect(zubairi.metadata.externalOperationId, '3351133610495');
+        expect(zubairi.metadata.note, 'Offline');
+
+        final recharge = parser.parse(
+          _tx(
+            debit: 1600,
+            operation: 'الشحن والسداد',
+            description:
+                'سداد خدمة يمن موبايل باقات - دفع مسبق (باقة مزايا تواصل) للرقم 773939279//مبلغ السلفة 100 ريال',
+          ),
+        );
+        expect(recharge.accountRef.kind, AccountKind.subscriber);
+        expect(recharge.accountRef.normalizedId, '773939279');
+      },
+    );
   });
 }

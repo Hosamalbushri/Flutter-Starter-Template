@@ -242,12 +242,12 @@ void main() {
         rows: [
           DocumentRow(
             index: 0,
-            cells: {
-              'sku': const TextDocumentValue('SKU-1'),
-              'name': const TextDocumentValue('صنف تجريبي'),
-              'exp_main': const IntDocumentValue(8),
-              'exp_sub': const IntDocumentValue(4),
-              'exp_ana': const IntDocumentValue(0),
+            cells: const {
+              'sku': TextDocumentValue('SKU-1'),
+              'name': TextDocumentValue('صنف تجريبي'),
+              'exp_main': IntDocumentValue(8),
+              'exp_sub': IntDocumentValue(4),
+              'exp_ana': IntDocumentValue(0),
             },
           ),
         ],

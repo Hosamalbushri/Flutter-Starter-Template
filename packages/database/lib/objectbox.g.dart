@@ -26,6 +26,8 @@ import 'src/entities/stock_count_barcode_alias_entity.dart';
 import 'src/entities/stock_count_item_entity.dart';
 import 'src/entities/stock_count_session_entity.dart';
 import 'src/entities/sync_cursor_entity.dart';
+import 'src/entities/wallet_account_entity.dart';
+import 'src/entities/wallet_transaction_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
 
@@ -991,6 +993,245 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(16, 3816896750672926163),
+    name: 'WalletTransactionEntity',
+    lastPropertyId: const obx_int.IdUid(23, 4376157312791912815),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 2260271210147900321),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 8822555784401080056),
+        name: 'deduplicationKey',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(40, 4059537465850509849),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 4382801276639517189),
+        name: 'accountKey',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(41, 8816321901745247102),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 2093110137182877383),
+        name: 'currency',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(42, 4108413160627125697),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 8027863898747499400),
+        name: 'timestamp',
+        type: 12,
+        flags: 8,
+        indexId: const obx_int.IdUid(43, 4581165310469747385),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 5048891199749763376),
+        name: 'debit',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 6218329809497663182),
+        name: 'credit',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 8562034820590282416),
+        name: 'walletBalanceAfter',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 5657086739502092658),
+        name: 'operationRaw',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 1235555913154712575),
+        name: 'operationTypeCode',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 6121169631005277304),
+        name: 'referenceNumber',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 6474237293535289555),
+        name: 'descriptionRaw',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 7335682765032739109),
+        name: 'note',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 1979792649688221734),
+        name: 'externalOperationId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 5188404573305793910),
+        name: 'withdrawalCode',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 6382100229207897548),
+        name: 'remittanceNumber',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(17, 7401105829607802471),
+        name: 'depositorName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(18, 4440931576078275943),
+        name: 'serviceName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(19, 4992347215268947078),
+        name: 'providerName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(20, 8577652334797253351),
+        name: 'networkName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(21, 9023197289972049511),
+        name: 'exchangeRate',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(22, 3899402407540463273),
+        name: 'counterAmount',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(23, 4376157312791912815),
+        name: 'counterCurrency',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(17, 8339809971712855591),
+    name: 'WalletAccountEntity',
+    lastPropertyId: const obx_int.IdUid(12, 7485807191857028509),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 5417238935792443334),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 8845079959623054808),
+        name: 'accountKey',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(44, 4844403109410882452),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 4639074666001166296),
+        name: 'kindName',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(45, 7242957846145561645),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4040518754632341403),
+        name: 'normalizedId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(46, 1167045819448208323),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 3617034788359522830),
+        name: 'displayName',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 6646305003861872041),
+        name: 'displayNameNormalized',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(47, 926383695516090383),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 1388180473849700534),
+        name: 'provider',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 3896631442864719808),
+        name: 'observedNamesJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 8221890501126991646),
+        name: 'transactionCount',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 6060021844667391565),
+        name: 'totalVolume',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 7702678678534937910),
+        name: 'lastTransactionAt',
+        type: 12,
+        flags: 8,
+        indexId: const obx_int.IdUid(48, 1762226041612920586),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 7485807191857028509),
+        name: 'updatedAt',
+        type: 12,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -1036,11 +1277,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(14, 5696725056147488894),
-    lastIndexId: const obx_int.IdUid(36, 6685779929661831994),
+    lastEntityId: const obx_int.IdUid(17, 8339809971712855591),
+    lastIndexId: const obx_int.IdUid(48, 1762226041612920586),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
-    retiredEntityUids: const [3075112426909969205, 2605784533233725862],
+    retiredEntityUids: const [
+      3075112426909969205,
+      2605784533233725862,
+      3731246514999556647,
+    ],
     retiredIndexUids: const [3485138721685192883, 24322626377643804],
     retiredPropertyUids: const [
       6497824096950482596,
@@ -1082,6 +1327,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
       1919581318987008314,
       3721262256007519715,
       4895801012213221086,
+      7127298603865580192,
+      6669064313474083747,
+      5935506911744733483,
+      6760684992570177221,
+      4896327628765804714,
+      1379151362071525637,
+      5427050364582564281,
+      4364620651717980968,
     ],
     retiredRelationUids: const [],
     modelVersion: 5,
@@ -2392,6 +2645,308 @@ obx_int.ModelDefinition getObjectBoxModel() {
             return object;
           },
         ),
+    WalletTransactionEntity: obx_int.EntityDefinition<WalletTransactionEntity>(
+      model: _entities[12],
+      toOneRelations: (WalletTransactionEntity object) => [],
+      toManyRelations: (WalletTransactionEntity object) => {},
+      getId: (WalletTransactionEntity object) => object.id,
+      setId: (WalletTransactionEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (WalletTransactionEntity object, fb.Builder fbb) {
+        final deduplicationKeyOffset = fbb.writeString(object.deduplicationKey);
+        final accountKeyOffset = fbb.writeString(object.accountKey);
+        final currencyOffset = fbb.writeString(object.currency);
+        final operationRawOffset = fbb.writeString(object.operationRaw);
+        final referenceNumberOffset = fbb.writeString(object.referenceNumber);
+        final descriptionRawOffset = fbb.writeString(object.descriptionRaw);
+        final noteOffset = object.note == null
+            ? null
+            : fbb.writeString(object.note!);
+        final externalOperationIdOffset = object.externalOperationId == null
+            ? null
+            : fbb.writeString(object.externalOperationId!);
+        final withdrawalCodeOffset = object.withdrawalCode == null
+            ? null
+            : fbb.writeString(object.withdrawalCode!);
+        final remittanceNumberOffset = object.remittanceNumber == null
+            ? null
+            : fbb.writeString(object.remittanceNumber!);
+        final depositorNameOffset = object.depositorName == null
+            ? null
+            : fbb.writeString(object.depositorName!);
+        final serviceNameOffset = object.serviceName == null
+            ? null
+            : fbb.writeString(object.serviceName!);
+        final providerNameOffset = object.providerName == null
+            ? null
+            : fbb.writeString(object.providerName!);
+        final networkNameOffset = object.networkName == null
+            ? null
+            : fbb.writeString(object.networkName!);
+        final counterCurrencyOffset = object.counterCurrency == null
+            ? null
+            : fbb.writeString(object.counterCurrency!);
+        fbb.startTable(24);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, deduplicationKeyOffset);
+        fbb.addOffset(2, accountKeyOffset);
+        fbb.addOffset(3, currencyOffset);
+        fbb.addInt64(4, object.timestamp.microsecondsSinceEpoch * 1000);
+        fbb.addFloat64(5, object.debit);
+        fbb.addFloat64(6, object.credit);
+        fbb.addFloat64(7, object.walletBalanceAfter);
+        fbb.addOffset(8, operationRawOffset);
+        fbb.addInt64(9, object.operationTypeCode);
+        fbb.addOffset(10, referenceNumberOffset);
+        fbb.addOffset(11, descriptionRawOffset);
+        fbb.addOffset(12, noteOffset);
+        fbb.addOffset(13, externalOperationIdOffset);
+        fbb.addOffset(14, withdrawalCodeOffset);
+        fbb.addOffset(15, remittanceNumberOffset);
+        fbb.addOffset(16, depositorNameOffset);
+        fbb.addOffset(17, serviceNameOffset);
+        fbb.addOffset(18, providerNameOffset);
+        fbb.addOffset(19, networkNameOffset);
+        fbb.addFloat64(20, object.exchangeRate);
+        fbb.addFloat64(21, object.counterAmount);
+        fbb.addOffset(22, counterCurrencyOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final deduplicationKeyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final accountKeyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final currencyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final timestampParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 12, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final debitParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          14,
+          0,
+        );
+        final creditParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          16,
+          0,
+        );
+        final walletBalanceAfterParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final operationRawParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 20, '');
+        final operationTypeCodeParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final referenceNumberParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 24, '');
+        final descriptionRawParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 26, '');
+        final noteParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 28);
+        final externalOperationIdParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 30);
+        final withdrawalCodeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 32);
+        final remittanceNumberParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 34);
+        final depositorNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 36);
+        final serviceNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 38);
+        final providerNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 40);
+        final networkNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 42);
+        final exchangeRateParam = const fb.Float64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          44,
+        );
+        final counterAmountParam = const fb.Float64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          46,
+        );
+        final counterCurrencyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 48);
+        final object = WalletTransactionEntity(
+          id: idParam,
+          deduplicationKey: deduplicationKeyParam,
+          accountKey: accountKeyParam,
+          currency: currencyParam,
+          timestamp: timestampParam,
+          debit: debitParam,
+          credit: creditParam,
+          walletBalanceAfter: walletBalanceAfterParam,
+          operationRaw: operationRawParam,
+          operationTypeCode: operationTypeCodeParam,
+          referenceNumber: referenceNumberParam,
+          descriptionRaw: descriptionRawParam,
+          note: noteParam,
+          externalOperationId: externalOperationIdParam,
+          withdrawalCode: withdrawalCodeParam,
+          remittanceNumber: remittanceNumberParam,
+          depositorName: depositorNameParam,
+          serviceName: serviceNameParam,
+          providerName: providerNameParam,
+          networkName: networkNameParam,
+          exchangeRate: exchangeRateParam,
+          counterAmount: counterAmountParam,
+          counterCurrency: counterCurrencyParam,
+        );
+
+        return object;
+      },
+    ),
+    WalletAccountEntity: obx_int.EntityDefinition<WalletAccountEntity>(
+      model: _entities[13],
+      toOneRelations: (WalletAccountEntity object) => [],
+      toManyRelations: (WalletAccountEntity object) => {},
+      getId: (WalletAccountEntity object) => object.id,
+      setId: (WalletAccountEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (WalletAccountEntity object, fb.Builder fbb) {
+        final accountKeyOffset = fbb.writeString(object.accountKey);
+        final kindNameOffset = fbb.writeString(object.kindName);
+        final normalizedIdOffset = fbb.writeString(object.normalizedId);
+        final displayNameOffset = fbb.writeString(object.displayName);
+        final displayNameNormalizedOffset = fbb.writeString(
+          object.displayNameNormalized,
+        );
+        final providerOffset = object.provider == null
+            ? null
+            : fbb.writeString(object.provider!);
+        final observedNamesJsonOffset = fbb.writeString(
+          object.observedNamesJson,
+        );
+        fbb.startTable(13);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, accountKeyOffset);
+        fbb.addOffset(2, kindNameOffset);
+        fbb.addOffset(3, normalizedIdOffset);
+        fbb.addOffset(4, displayNameOffset);
+        fbb.addOffset(5, displayNameNormalizedOffset);
+        fbb.addOffset(6, providerOffset);
+        fbb.addOffset(7, observedNamesJsonOffset);
+        fbb.addInt64(8, object.transactionCount);
+        fbb.addFloat64(9, object.totalVolume);
+        fbb.addInt64(
+          10,
+          object.lastTransactionAt.microsecondsSinceEpoch * 1000,
+        );
+        fbb.addInt64(11, object.updatedAt.microsecondsSinceEpoch * 1000);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final accountKeyParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final kindNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 8, '');
+        final normalizedIdParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final displayNameParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 12, '');
+        final displayNameNormalizedParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 14, '');
+        final providerParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 16);
+        final observedNamesJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 18, '');
+        final transactionCountParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          20,
+          0,
+        );
+        final totalVolumeParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final lastTransactionAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 24, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final updatedAtParam = DateTime.fromMicrosecondsSinceEpoch(
+          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 26, 0) / 1000)
+              .round(),
+          isUtc: true,
+        );
+        final object = WalletAccountEntity(
+          id: idParam,
+          accountKey: accountKeyParam,
+          kindName: kindNameParam,
+          normalizedId: normalizedIdParam,
+          displayName: displayNameParam,
+          displayNameNormalized: displayNameNormalizedParam,
+          provider: providerParam,
+          observedNamesJson: observedNamesJsonParam,
+          transactionCount: transactionCountParam,
+          totalVolume: totalVolumeParam,
+          lastTransactionAt: lastTransactionAtParam,
+          updatedAt: updatedAtParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -3136,4 +3691,194 @@ class StockCountBarcodeAliasEntity_ {
       obx.QueryIntegerProperty<StockCountBarcodeAliasEntity>(
         _entities[11].properties[6],
       );
+}
+
+/// [WalletTransactionEntity] entity fields to define ObjectBox queries.
+class WalletTransactionEntity_ {
+  /// See [WalletTransactionEntity.id].
+  static final id = obx.QueryIntegerProperty<WalletTransactionEntity>(
+    _entities[12].properties[0],
+  );
+
+  /// See [WalletTransactionEntity.deduplicationKey].
+  static final deduplicationKey =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[1],
+      );
+
+  /// See [WalletTransactionEntity.accountKey].
+  static final accountKey = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[2],
+  );
+
+  /// See [WalletTransactionEntity.currency].
+  static final currency = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[3],
+  );
+
+  /// See [WalletTransactionEntity.timestamp].
+  static final timestamp = obx.QueryDateNanoProperty<WalletTransactionEntity>(
+    _entities[12].properties[4],
+  );
+
+  /// See [WalletTransactionEntity.debit].
+  static final debit = obx.QueryDoubleProperty<WalletTransactionEntity>(
+    _entities[12].properties[5],
+  );
+
+  /// See [WalletTransactionEntity.credit].
+  static final credit = obx.QueryDoubleProperty<WalletTransactionEntity>(
+    _entities[12].properties[6],
+  );
+
+  /// See [WalletTransactionEntity.walletBalanceAfter].
+  static final walletBalanceAfter =
+      obx.QueryDoubleProperty<WalletTransactionEntity>(
+        _entities[12].properties[7],
+      );
+
+  /// See [WalletTransactionEntity.operationRaw].
+  static final operationRaw = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[8],
+  );
+
+  /// See [WalletTransactionEntity.operationTypeCode].
+  static final operationTypeCode =
+      obx.QueryIntegerProperty<WalletTransactionEntity>(
+        _entities[12].properties[9],
+      );
+
+  /// See [WalletTransactionEntity.referenceNumber].
+  static final referenceNumber =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[10],
+      );
+
+  /// See [WalletTransactionEntity.descriptionRaw].
+  static final descriptionRaw =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[11],
+      );
+
+  /// See [WalletTransactionEntity.note].
+  static final note = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[12],
+  );
+
+  /// See [WalletTransactionEntity.externalOperationId].
+  static final externalOperationId =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[13],
+      );
+
+  /// See [WalletTransactionEntity.withdrawalCode].
+  static final withdrawalCode =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[14],
+      );
+
+  /// See [WalletTransactionEntity.remittanceNumber].
+  static final remittanceNumber =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[15],
+      );
+
+  /// See [WalletTransactionEntity.depositorName].
+  static final depositorName = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[16],
+  );
+
+  /// See [WalletTransactionEntity.serviceName].
+  static final serviceName = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[17],
+  );
+
+  /// See [WalletTransactionEntity.providerName].
+  static final providerName = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[18],
+  );
+
+  /// See [WalletTransactionEntity.networkName].
+  static final networkName = obx.QueryStringProperty<WalletTransactionEntity>(
+    _entities[12].properties[19],
+  );
+
+  /// See [WalletTransactionEntity.exchangeRate].
+  static final exchangeRate = obx.QueryDoubleProperty<WalletTransactionEntity>(
+    _entities[12].properties[20],
+  );
+
+  /// See [WalletTransactionEntity.counterAmount].
+  static final counterAmount = obx.QueryDoubleProperty<WalletTransactionEntity>(
+    _entities[12].properties[21],
+  );
+
+  /// See [WalletTransactionEntity.counterCurrency].
+  static final counterCurrency =
+      obx.QueryStringProperty<WalletTransactionEntity>(
+        _entities[12].properties[22],
+      );
+}
+
+/// [WalletAccountEntity] entity fields to define ObjectBox queries.
+class WalletAccountEntity_ {
+  /// See [WalletAccountEntity.id].
+  static final id = obx.QueryIntegerProperty<WalletAccountEntity>(
+    _entities[13].properties[0],
+  );
+
+  /// See [WalletAccountEntity.accountKey].
+  static final accountKey = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[1],
+  );
+
+  /// See [WalletAccountEntity.kindName].
+  static final kindName = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[2],
+  );
+
+  /// See [WalletAccountEntity.normalizedId].
+  static final normalizedId = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[3],
+  );
+
+  /// See [WalletAccountEntity.displayName].
+  static final displayName = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[4],
+  );
+
+  /// See [WalletAccountEntity.displayNameNormalized].
+  static final displayNameNormalized =
+      obx.QueryStringProperty<WalletAccountEntity>(_entities[13].properties[5]);
+
+  /// See [WalletAccountEntity.provider].
+  static final provider = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[6],
+  );
+
+  /// See [WalletAccountEntity.observedNamesJson].
+  static final observedNamesJson = obx.QueryStringProperty<WalletAccountEntity>(
+    _entities[13].properties[7],
+  );
+
+  /// See [WalletAccountEntity.transactionCount].
+  static final transactionCount = obx.QueryIntegerProperty<WalletAccountEntity>(
+    _entities[13].properties[8],
+  );
+
+  /// See [WalletAccountEntity.totalVolume].
+  static final totalVolume = obx.QueryDoubleProperty<WalletAccountEntity>(
+    _entities[13].properties[9],
+  );
+
+  /// See [WalletAccountEntity.lastTransactionAt].
+  static final lastTransactionAt =
+      obx.QueryDateNanoProperty<WalletAccountEntity>(
+        _entities[13].properties[10],
+      );
+
+  /// See [WalletAccountEntity.updatedAt].
+  static final updatedAt = obx.QueryDateNanoProperty<WalletAccountEntity>(
+    _entities[13].properties[11],
+  );
 }

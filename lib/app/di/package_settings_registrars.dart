@@ -1,7 +1,9 @@
 import 'package:architecture/architecture.dart';
 import 'package:barcode_qr/barcode_qr.dart';
 import 'package:core_settings/core_settings.dart';
+// fst:feature:stock_count:start
 import 'package:feature_stock_count/feature_stock_count.dart';
+// fst:feature:stock_count:end
 
 // ---------------------------------------------------------------------------
 // Barcode & Rapid Scan (`barcode_qr`)
@@ -123,6 +125,7 @@ BarcodeQrSettings readBarcodeQrSettings(PackageSettingsRepository repository) {
   };
 }
 
+// fst:feature:stock_count:start
 // ---------------------------------------------------------------------------
 // Stock Count (`stock_count`)
 // ---------------------------------------------------------------------------
@@ -278,3 +281,5 @@ StockCountSettings readStockCountSettings(
     Err<StockCountSettings>() => const StockCountSettings(),
   };
 }
+
+// fst:feature:stock_count:end

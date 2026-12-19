@@ -109,6 +109,7 @@ const Map<String, PackageCategory> _nonFeatureCategories = {
   // fst:package:core_settings:start
   'core_settings': PackageCategory.infrastructureService,
   // fst:package:core_settings:end
+  'wallet_statement_ledger': PackageCategory.infrastructureService,
   // fst:package-categories — `fst create-package` inserts categories above
 };
 
@@ -169,6 +170,7 @@ const _layers = <String, int>{
   // fst:package:core_settings:start
   'core_settings': 2,
   // fst:package:core_settings:end
+  'wallet_statement_ledger': 2,
   // fst:package-layers — `fst create-package` inserts package layers above
   // fst:document:center:start
   'feature_document_center': 4,
@@ -180,6 +182,7 @@ const _layers = <String, int>{
   // fst:feature:core_settings:start
   'feature_core_settings': 4,
   // fst:feature:core_settings:end
+  'feature_wallet_statements': 4,
   // fst:feature-layers — `fst add-feature` inserts generated features above
 };
 

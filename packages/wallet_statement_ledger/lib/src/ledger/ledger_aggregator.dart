@@ -80,30 +80,37 @@ class ProcessedWalletLedger {
     for (final entry in grouped.entries) {
       final (key, txCurrency) = entry.key;
       final account = accountMap[key]!;
-      final allLines = entry.value;
+      final allLines = List<ParsedWalletTransaction>.of(entry.value)
+        ..sort((a, b) {
+          final cmp = a.raw.timestamp.compareTo(b.raw.timestamp);
+          if (cmp != 0) return cmp;
+          return a.raw.referenceNumber.compareTo(b.raw.referenceNumber);
+        });
 
-      var openingBalance = 0.0;
+      var openingMinor = 0;
       final lines = <AccountStatementLine>[];
-      var running = 0.0;
-      var totalDebit = 0.0;
-      var totalCredit = 0.0;
+      var runningMinor = 0;
+      var totalDebitMinor = 0;
+      var totalCreditMinor = 0;
 
       for (final tx in allLines) {
         final (debit, credit) = _resolveAmounts(tx.raw, perspective);
-        final delta = credit - debit;
+        final debitMinor = _toMinorUnits(debit);
+        final creditMinor = _toMinorUnits(credit);
+        final deltaMinor = creditMinor - debitMinor;
 
         if (fromDate != null && tx.raw.timestamp.isBefore(fromDate)) {
-          openingBalance += delta;
-          running = openingBalance;
+          openingMinor += deltaMinor;
+          runningMinor = openingMinor;
           continue;
         }
         if (toDate != null && tx.raw.timestamp.isAfter(toDate)) {
           continue;
         }
 
-        running += delta;
-        totalDebit += debit;
-        totalCredit += credit;
+        runningMinor += deltaMinor;
+        totalDebitMinor += debitMinor;
+        totalCreditMinor += creditMinor;
 
         lines.add(
           AccountStatementLine(
@@ -111,9 +118,9 @@ class ProcessedWalletLedger {
             referenceNumber: tx.raw.referenceNumber,
             operationType: tx.operationType,
             operationLabel: tx.raw.operationRaw,
-            debit: debit,
-            credit: credit,
-            runningBalance: running,
+            debit: _fromMinorUnits(debitMinor),
+            credit: _fromMinorUnits(creditMinor),
+            runningBalance: _fromMinorUnits(runningMinor),
             currency: txCurrency,
             description: tx.raw.descriptionRaw,
             note: tx.metadata.note,
@@ -122,17 +129,19 @@ class ProcessedWalletLedger {
         );
       }
 
-      if (lines.isEmpty && openingBalance == 0) continue;
+      if (lines.isEmpty && openingMinor == 0) continue;
 
       statements.add(
         AccountStatement(
           account: account,
           currency: txCurrency,
           perspective: perspective,
-          openingBalance: openingBalance,
-          totalDebit: totalDebit,
-          totalCredit: totalCredit,
-          netBalance: openingBalance + (totalCredit - totalDebit),
+          openingBalance: _fromMinorUnits(openingMinor),
+          totalDebit: _fromMinorUnits(totalDebitMinor),
+          totalCredit: _fromMinorUnits(totalCreditMinor),
+          netBalance: _fromMinorUnits(
+            openingMinor + totalCreditMinor - totalDebitMinor,
+          ),
           lines: lines,
           fromDate:
               fromDate ?? (lines.isNotEmpty ? lines.first.timestamp : null),
@@ -142,13 +151,21 @@ class ProcessedWalletLedger {
     }
 
     // Sort statements by highest total volume (credit + debit) descending.
-    statements.sort(
-      (a, b) => (b.totalCredit + b.totalDebit).compareTo(
+    statements.sort((a, b) {
+      final cmp = (b.totalCredit + b.totalDebit).compareTo(
         a.totalCredit + a.totalDebit,
-      ),
-    );
+      );
+      if (cmp != 0) return cmp;
+      final keyCmp = a.account.key.compareTo(b.account.key);
+      if (keyCmp != 0) return keyCmp;
+      return a.currency.compareTo(b.currency);
+    });
     return statements;
   }
+
+  static int _toMinorUnits(double amount) => (amount * 100).round();
+
+  static double _fromMinorUnits(int minorUnits) => minorUnits / 100.0;
 
   /// Searches accounts by normalized ID or observed display name.
   List<AccountIdentity> searchAccounts(String query) {

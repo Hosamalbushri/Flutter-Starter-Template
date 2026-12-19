@@ -5,6 +5,7 @@ import 'package:excel_plus/excel_plus.dart';
 
 import '../models/statement_metadata.dart';
 import '../models/wallet_transaction.dart';
+import '../normalizer/account_normalizer.dart';
 
 /// Result of reading a single statement Excel file.
 class StatementWorkbookResult {
@@ -93,14 +94,22 @@ class StatementWorkbookReader {
       final ref = _cellString(row, colMap['reference']!);
       final op = _cellString(row, colMap['operation']!);
       final desc = _cellString(row, colMap['description']!);
-      final currency = _cellString(row, colMap['currency']!);
+      final currency = AccountNormalizer.normalizeCurrency(
+        _cellString(row, colMap['currency']!),
+      );
 
       // Skip trailing summary/empty rows that lack a reference or operation.
       if (ref.isEmpty && op.isEmpty) continue;
 
       final timestamp = _parseTimestamp(_cellValue(row, colMap['date']!));
-      final debit = _parseNumber(_cellValue(row, colMap['debit']!));
-      final credit = _parseNumber(_cellValue(row, colMap['credit']!));
+      final debit = _parseNumber(
+        _cellValue(row, colMap['debit']!),
+        allowNegative: false,
+      );
+      final credit = _parseNumber(
+        _cellValue(row, colMap['credit']!),
+        allowNegative: false,
+      );
       final balance = _parseNumber(_cellValue(row, colMap['balance']!));
 
       transactions.add(
@@ -240,13 +249,29 @@ class StatementWorkbookReader {
     throw DocumentParseFailure('Invalid transaction timestamp: "$text"');
   }
 
-  double _parseNumber(Object? value) {
+  double _parseNumber(Object? value, {bool allowNegative = true}) {
     if (value == null) return 0;
-    if (value is num) return value.toDouble();
-    final cleaned = value.toString().replaceAll(',', '').trim();
-    if (cleaned.isEmpty) return 0;
-    return double.tryParse(cleaned) ??
-        (throw DocumentParseFailure('Invalid numeric cell value: "$value"'));
+    final double parsed;
+    if (value is num) {
+      parsed = value.toDouble();
+    } else {
+      final cleaned = AccountNormalizer.normalizeDigits(
+        value.toString(),
+      ).replaceAll(',', '').replaceAll('٬', '').replaceAll('\u00A0', '').trim();
+      if (cleaned.isEmpty) return 0;
+      parsed =
+          double.tryParse(cleaned) ??
+          (throw DocumentParseFailure('Invalid numeric cell value: "$value"'));
+    }
+    if (!parsed.isFinite) {
+      throw DocumentParseFailure('Non-finite numeric cell value: "$value"');
+    }
+    if (!allowNegative && parsed < 0) {
+      throw DocumentParseFailure(
+        'Negative debit/credit value not allowed: "$value"',
+      );
+    }
+    return parsed;
   }
 
   Object? _cellValue(List<Object?> row, int colIndex) =>

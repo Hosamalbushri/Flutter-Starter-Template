@@ -3,7 +3,9 @@ import 'package:barcode_qr/barcode_qr.dart';
 // fst:package:core_settings:start
 import 'package:core_settings/core_settings.dart';
 // fst:package:core_settings:end
+// fst:backend:start
 import 'package:feature_activation/feature_activation.dart';
+// fst:backend:end
 // fst:feature:core_settings:start
 import 'package:feature_core_settings/feature_core_settings.dart';
 // fst:feature:core_settings:end
@@ -16,6 +18,9 @@ import 'package:feature_notifications/feature_notifications.dart';
 // fst:feature:stock_count:start
 import 'package:feature_stock_count/feature_stock_count.dart';
 // fst:feature:stock_count:end
+// fst:feature:wallet_statements:start
+import 'package:feature_wallet_statements/feature_wallet_statements.dart';
+// fst:feature:wallet_statements:end
 
 // fst:feature:_router:start
 import 'package:go_router/go_router.dart';
@@ -24,11 +29,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_ui/shared_ui.dart';
 // fst:package:core_settings:end
 
-// fst:feature:_infra:start
 import 'di/injection.dart';
+// fst:feature:core_settings:start
 // fst:package:core_settings:start
 import 'di/package_settings_registrars.dart';
 // fst:package:core_settings:end
+// fst:feature:core_settings:end
+// fst:feature:_infra:start
 // fst:feature:_infra:end
 import 'feature_module.dart';
 
@@ -42,13 +49,18 @@ const List<FeatureModule> enabledFeatures = [
   // fst:document:center:start
   _DocumentCenterModule(),
   // fst:document:center:end
+  // fst:backend:start
   _ActivationModule(),
+  // fst:backend:end
   // fst:feature:stock_count:start
   _StockCountModule(),
   // fst:feature:stock_count:end
   // fst:feature:core_settings:start
   _CoreSettingsModule(),
   // fst:feature:core_settings:end
+  // fst:feature:wallet_statements:start
+  _WalletStatementsModule(),
+  // fst:feature:wallet_statements:end
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
@@ -113,6 +125,7 @@ final class _DocumentCenterModule extends FeatureModule {
 }
 // fst:document:center:end
 
+// fst:backend:start
 final class _ActivationModule extends FeatureModule {
   const _ActivationModule();
 
@@ -122,6 +135,7 @@ final class _ActivationModule extends FeatureModule {
   @override
   Iterable<RouteBase> get routes => activationRoutes;
 }
+// fst:backend:end
 
 // fst:feature:stock_count:start
 final class _StockCountModule extends FeatureModule {
@@ -191,6 +205,21 @@ final class _CoreSettingsModule extends FeatureModule {
   }
 }
 // fst:feature:core_settings:end
+
+// fst:feature:wallet_statements:start
+final class _WalletStatementsModule extends FeatureModule {
+  const _WalletStatementsModule();
+
+  @override
+  String get id => 'wallet_statements';
+
+  @override
+  Iterable<RouteBase> get routes => walletStatementsRoutes;
+
+  @override
+  List<FeatureHubEntry> get hubEntries => [walletStatementsHubEntry];
+}
+// fst:feature:wallet_statements:end
 
 // fst:feature-module-classes — `fst add-feature` inserts new module classes above
 

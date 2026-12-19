@@ -847,17 +847,229 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "16:3816896750672926163",
+      "lastPropertyId": "23:4376157312791912815",
+      "name": "WalletTransactionEntity",
+      "properties": [
+        {
+          "id": "1:2260271210147900321",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8822555784401080056",
+          "name": "deduplicationKey",
+          "indexId": "40:4059537465850509849",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:4382801276639517189",
+          "name": "accountKey",
+          "indexId": "41:8816321901745247102",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:2093110137182877383",
+          "name": "currency",
+          "indexId": "42:4108413160627125697",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "5:8027863898747499400",
+          "name": "timestamp",
+          "indexId": "43:4581165310469747385",
+          "type": 12,
+          "flags": 8
+        },
+        {
+          "id": "6:5048891199749763376",
+          "name": "debit",
+          "type": 8
+        },
+        {
+          "id": "7:6218329809497663182",
+          "name": "credit",
+          "type": 8
+        },
+        {
+          "id": "8:8562034820590282416",
+          "name": "walletBalanceAfter",
+          "type": 8
+        },
+        {
+          "id": "9:5657086739502092658",
+          "name": "operationRaw",
+          "type": 9
+        },
+        {
+          "id": "10:1235555913154712575",
+          "name": "operationTypeCode",
+          "type": 6
+        },
+        {
+          "id": "11:6121169631005277304",
+          "name": "referenceNumber",
+          "type": 9
+        },
+        {
+          "id": "12:6474237293535289555",
+          "name": "descriptionRaw",
+          "type": 9
+        },
+        {
+          "id": "13:7335682765032739109",
+          "name": "note",
+          "type": 9
+        },
+        {
+          "id": "14:1979792649688221734",
+          "name": "externalOperationId",
+          "type": 9
+        },
+        {
+          "id": "15:5188404573305793910",
+          "name": "withdrawalCode",
+          "type": 9
+        },
+        {
+          "id": "16:6382100229207897548",
+          "name": "remittanceNumber",
+          "type": 9
+        },
+        {
+          "id": "17:7401105829607802471",
+          "name": "depositorName",
+          "type": 9
+        },
+        {
+          "id": "18:4440931576078275943",
+          "name": "serviceName",
+          "type": 9
+        },
+        {
+          "id": "19:4992347215268947078",
+          "name": "providerName",
+          "type": 9
+        },
+        {
+          "id": "20:8577652334797253351",
+          "name": "networkName",
+          "type": 9
+        },
+        {
+          "id": "21:9023197289972049511",
+          "name": "exchangeRate",
+          "type": 8
+        },
+        {
+          "id": "22:3899402407540463273",
+          "name": "counterAmount",
+          "type": 8
+        },
+        {
+          "id": "23:4376157312791912815",
+          "name": "counterCurrency",
+          "type": 9
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "17:8339809971712855591",
+      "lastPropertyId": "12:7485807191857028509",
+      "name": "WalletAccountEntity",
+      "properties": [
+        {
+          "id": "1:5417238935792443334",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8845079959623054808",
+          "name": "accountKey",
+          "indexId": "44:4844403109410882452",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:4639074666001166296",
+          "name": "kindName",
+          "indexId": "45:7242957846145561645",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:4040518754632341403",
+          "name": "normalizedId",
+          "indexId": "46:1167045819448208323",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "5:3617034788359522830",
+          "name": "displayName",
+          "type": 9
+        },
+        {
+          "id": "6:6646305003861872041",
+          "name": "displayNameNormalized",
+          "indexId": "47:926383695516090383",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "7:1388180473849700534",
+          "name": "provider",
+          "type": 9
+        },
+        {
+          "id": "8:3896631442864719808",
+          "name": "observedNamesJson",
+          "type": 9
+        },
+        {
+          "id": "9:8221890501126991646",
+          "name": "transactionCount",
+          "type": 6
+        },
+        {
+          "id": "10:6060021844667391565",
+          "name": "totalVolume",
+          "type": 8
+        },
+        {
+          "id": "11:7702678678534937910",
+          "name": "lastTransactionAt",
+          "indexId": "48:1762226041612920586",
+          "type": 12,
+          "flags": 8
+        },
+        {
+          "id": "12:7485807191857028509",
+          "name": "updatedAt",
+          "type": 12
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "14:5696725056147488894",
-  "lastIndexId": "36:6685779929661831994",
+  "lastEntityId": "17:8339809971712855591",
+  "lastIndexId": "48:1762226041612920586",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,
   "modelVersionParserMinimum": 5,
   "retiredEntityUids": [
     3075112426909969205,
-    2605784533233725862
+    2605784533233725862,
+    3731246514999556647
   ],
   "retiredIndexUids": [
     3485138721685192883,
@@ -902,7 +1114,15 @@
     2363182469154087536,
     1919581318987008314,
     3721262256007519715,
-    4895801012213221086
+    4895801012213221086,
+    7127298603865580192,
+    6669064313474083747,
+    5935506911744733483,
+    6760684992570177221,
+    4896327628765804714,
+    1379151362071525637,
+    5427050364582564281,
+    4364620651717980968
   ],
   "retiredRelationUids": [],
   "version": 1

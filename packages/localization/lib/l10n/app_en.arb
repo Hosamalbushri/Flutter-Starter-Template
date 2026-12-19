@@ -1289,5 +1289,204 @@
   "coreSettingsFontFamily": "Print Font Family",
   "coreSettingsSave": "Save Settings",
   "coreSettingsReset": "Reset Defaults",
-  "coreSettingsSavedMessage": "Settings saved"
+  "coreSettingsSavedMessage": "Settings saved",
+  "walletStatementsTitle": "Wallet Statements",
+  "walletStatementsClearAll": "Clear All",
+  "walletStatementsImportExcel": "Import Excel",
+  "walletStatementsImportTooltip": "Import Excel files",
+  "walletStatementsEmptyTitle": "Import Wallet Statements (.xlsx / .xls)",
+  "walletStatementsEmptyMessage": "Select one or multiple overlapping Excel statements to merge, deduplicate, and generate individual account statements.",
+  "walletStatementsChooseFiles": "Choose Excel Files",
+  "walletStatementsErrorTitle": "Failed to Read File",
+  "walletStatementsErrorFallback": "An unexpected error occurred while reading the file.",
+  "walletStatementsRetry": "Retry",
+  "walletStatementsSearchHint": "Search by name or number...",
+  "walletStatementsNoMatches": "No matching accounts found.",
+  "walletStatementsFilesLabel": "Files",
+  "walletStatementsTransactionsLabel": "Transactions",
+  "walletStatementsDuplicatesLabel": "Duplicates Skipped",
+  "walletStatementsAccountsLabel": "Accounts",
+  "walletStatementsGapsLabel": "Balance Gaps",
+  "walletStatementsAllKinds": "All Types",
+  "walletStatementsCurrencyLabel": "Currency",
+  "walletStatementsAllCurrencies": "All Currencies",
+  "walletStatementsKindSubscriber": "Subscriber",
+  "walletStatementsKindMerchantPoint": "Merchant Point",
+  "walletStatementsKindExternalWallet": "External Wallet",
+  "walletStatementsKindCashAgent": "Cash Agent",
+  "walletStatementsKindDepositor": "Depositor",
+  "walletStatementsKindRemittanceSender": "Remittance Sender",
+  "walletStatementsKindBillSubscriber": "Bill / Recharge",
+  "walletStatementsKindBillService": "Service Category",
+  "walletStatementsKindInternalFx": "Internal FX",
+  "walletStatementsKindUnclassified": "Other",
+  "walletStatementsTotalDebit": "Total Debit",
+  "walletStatementsTotalCredit": "Total Credit",
+  "walletStatementsNetBalance": "Net ({currency})",
+  "@walletStatementsNetBalance": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsExportPdf": "Export PDF",
+  "walletStatementsExportExcel": "Export Excel",
+  "walletStatementsRunningBalance": "Balance: {balance}",
+  "@walletStatementsRunningBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsReference": "Ref: {reference}",
+  "@walletStatementsReference": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsMovementsCount": "{count} tx",
+  "@walletStatementsMovementsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportSummary": "Imported {added} new transactions ({skipped} duplicates skipped)",
+  "@walletStatementsImportSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsClearConfirmTitle": "Clear Saved Ledger?",
+  "walletStatementsClearConfirmMessage": "This will delete all saved wallet accounts and transactions from local storage.",
+  "walletStatementsSortHighestVolume": "Highest Volume",
+  "walletStatementsSortRecent": "Most Recent",
+  "walletStatementsSortNameAsc": "Name (A-Z)",
+  "walletStatementsSortMostTransactions": "Most Transactions",
+  "walletStatementsKindPoint": "Point",
+  "walletStatementsKindOther": "Other / Remittances",
+  "walletStatementsAddTxTitle": "Add Transaction",
+  "walletStatementsAddTxTooltip": "Add manual transaction",
+  "walletStatementsAccountTypeLabel": "Account Type",
+  "walletStatementsPointNumberLabel": "Point Number",
+  "walletStatementsPhoneNumberLabel": "Phone Number",
+  "walletStatementsAccountNameOptionalLabel": "Account Name (Optional)",
+  "walletStatementsTxDirectionLabel": "Transaction Type",
+  "walletStatementsTxDebit": "Debit (Out)",
+  "walletStatementsTxCredit": "Credit (In)",
+  "walletStatementsAmountLabel": "Amount",
+  "walletStatementsCurrencyLabel": "Currency",
+  "walletStatementsOperationLabel": "Operation Description",
+  "walletStatementsNoteOptionalLabel": "Note (Optional)",
+  "walletStatementsSaveTxAction": "Save Transaction",
+  "walletStatementsValidationNumberRequired": "Please enter a valid number",
+  "walletStatementsValidationAmountRequired": "Please enter an amount greater than 0",
+  "walletStatementsValidationOperationRequired": "Please enter an operation description",
+  "walletStatementsReassignTitle": "Move Transaction",
+  "walletStatementsReassignTooltip": "Move to another account",
+  "walletStatementsReassignFromLabel": "Current account: {account}",
+  "@walletStatementsReassignFromLabel": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsReassignExistingTab": "Existing Account",
+  "walletStatementsReassignNewTab": "New Account",
+  "walletStatementsSearchAccountHint": "Search by name or number...",
+  "walletStatementsNoMatchingAccounts": "No matching accounts found",
+  "walletStatementsReassignAction": "Move Transaction",
+  "walletStatementsManualTxSavedMessage": "Transaction saved successfully",
+  "walletStatementsTxReassignedMessage": "Transaction moved to target account",
+  "walletStatementsSelectMultipleTooltip": "Select transactions",
+  "walletStatementsSelectAllTooltip": "Select all",
+  "walletStatementsSelectedCount": "{count} selected",
+  "@walletStatementsSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsMoveSelectedAction": "Move ({count}) to another account",
+  "@walletStatementsMoveSelectedAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsReassignBatchSummary": "{count} selected transactions • {currency}",
+  "@walletStatementsReassignBatchSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsCurrenciesCount": "{count} currencies",
+  "@walletStatementsCurrenciesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportPhaseReading": "Reading files...",
+  "walletStatementsImportPhaseParsing": "Parsing file {current} of {total}...",
+  "@walletStatementsImportPhaseParsing": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportPhaseCommitting": "Saving transactions...",
+  "walletStatementsImportCancelledMessage": "Import cancelled",
+  "walletStatementsImportFailedFiles": "{count} file(s) failed to import",
+  "@walletStatementsImportFailedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportScreenTitle": "Import Wallet Statements",
+  "walletStatementsSelectFilesAction": "Select Excel Files (.xlsx / .xls)",
+  "walletStatementsSelectedFilesTitle": "Selected Files ({count})",
+  "@walletStatementsSelectedFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsStartImportAction": "Start Import",
+  "walletStatementsRunInBackgroundNote": "You can leave this screen; import will continue in the background.",
+  "walletStatementsImportResultTitle": "Import Summary",
+  "walletStatementsNewMovementsLabel": "New Movements",
+  "walletStatementsDuplicatesSkippedLabel": "Duplicates Skipped",
+  "walletStatementsAccountsAffectedLabel": "Accounts Updated",
+  "walletStatementsFailedFilesTitle": "Failed Files",
+  "walletStatementsDoneAction": "Done",
+  "walletStatementsCurrencyYer": "Yemeni Rial",
+  "walletStatementsCurrencySar": "Saudi Riyal",
+  "walletStatementsCurrencyUsd": "US Dollar"
 }

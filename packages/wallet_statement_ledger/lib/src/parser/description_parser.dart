@@ -10,16 +10,17 @@ class LedgerGroupingOptions {
   });
 
   /// When `true`, `إيداع نقدي` creates an account for the depositor (`المودع:`)
-  /// instead of the exchange/agent point (`رقم النقطة`).
+  /// under [AccountKind.other] instead of the point (`رقم النقطة`).
   final bool groupCashDepositsByDepositor;
 
-  /// When `true`, `الشحن والسداد` groups by service name (e.g., `الانترنت`)
-  /// instead of each individual subscriber/phone number.
+  /// When `true`, `الشحن والسداد` groups by service name under [AccountKind.other]
+  /// instead of the subscriber phone/service number under [AccountKind.subscriber].
   final bool groupBillsByServiceName;
 }
 
 /// Parses `العملية` and `البيان` of a [RawWalletTransaction] into a structured
-/// [ParsedWalletTransaction] containing the counterparty [ExtractedAccountRef]
+/// [ParsedWalletTransaction] containing the unified [ExtractedAccountRef]
+/// ([AccountKind.point], [AccountKind.subscriber], or [AccountKind.other])
 /// and [OperationMetadata].
 class DescriptionParser {
   const DescriptionParser({this.options = const LedgerGroupingOptions()});
@@ -31,9 +32,9 @@ class DescriptionParser {
     r'^(?:من|الى|إلى)\s+حساب\s+(.+?)\s*-\s*(\d+)(?:\s*/\s*(.+))?$',
   );
 
-  // 2. دفع مشتريات: "الى نقطة <MERCHANT> - <POINT_ID> /رقم العملية <OP_ID>"
+  // 2. دفع مشتريات: "الى نقطة <MERCHANT> [- ]<POINT_ID> /رقم العملية <OP_ID>[/Offline]"
   static final RegExp _merchantPaymentRe = RegExp(
-    r'^(?:الى|إلى)\s+نقطة\s+(.+?)\s*-\s*(\d+)\s*/\s*رقم العملية\s+(\d+)\s*$',
+    r'^(?:الى|إلى)\s+نقطة\s+(.+?)(?:\s*-\s*|\s+)(\d+)\s*/\s*رقم العملية\s+(\d+)(?:\s*/\s*(.+))?\s*$',
   );
 
   // 3. تحويل من محفظة/بنك: "من المحفظة رقم (<WALLET>) - (<NAME>) من <PROVIDER> عبر <NETWORK>"
@@ -61,9 +62,9 @@ class DescriptionParser {
     r'^مقابل صرف حوالة من\s+(.+?)\s+رقم الحوالة\s+(\d+)\s*$',
   );
 
-  // 8. الشحن والسداد: "سداد خدمة <SERVICE> للرقم <NUMBER>"
+  // 8. الشحن والسداد: "سداد خدمة <SERVICE> للرقم <NUMBER>[//<NOTE>]"
   static final RegExp _billRechargeRe = RegExp(
-    r'^سداد خدمة\s+(.+?)\s+للرقم\s+(\d+)\s*$',
+    r'^سداد خدمة\s+(.+?)\s+للرقم\s+(\d+)(?:\s*//\s*(.+))?\s*$',
   );
 
   // 9. تحويل بين حساباتي: "مصارفة ... بسعر <RATE> ..."
@@ -73,7 +74,7 @@ class DescriptionParser {
   );
 
   /// Parses a single [RawWalletTransaction]. Never throws on unrecognized
-  /// descriptions; instead falls back to [AccountKind.unclassified].
+  /// descriptions; instead falls back to [AccountKind.other].
   ParsedWalletTransaction parse(RawWalletTransaction raw) {
     final opType = parseOperationType(raw.operationRaw);
     final desc = raw.descriptionRaw.trim();
@@ -111,7 +112,7 @@ class DescriptionParser {
     if (match == null) return _fallback(raw, opType, desc);
 
     final rawName = AccountNormalizer.cleanDisplayName(match.group(1)!);
-    final accountId = AccountNormalizer.normalizePhoneOrAccountId(
+    final phoneNumber = AccountNormalizer.normalizePhoneOrAccountId(
       match.group(2)!,
     );
     final note = match.group(3)?.trim();
@@ -121,7 +122,7 @@ class DescriptionParser {
       operationType: opType,
       accountRef: ExtractedAccountRef(
         kind: AccountKind.subscriber,
-        normalizedId: accountId,
+        normalizedId: phoneNumber,
         rawName: rawName,
         isNameMasked: AccountNormalizer.isMaskedOrEmptyName(rawName),
       ),
@@ -139,20 +140,24 @@ class DescriptionParser {
     final match = _merchantPaymentRe.firstMatch(desc);
     if (match == null) return _fallback(raw, opType, desc);
 
-    final merchantName = AccountNormalizer.cleanDisplayName(match.group(1)!);
-    final pointId = match.group(2)!.trim();
+    final pointName = AccountNormalizer.cleanDisplayName(match.group(1)!);
+    final pointNumber = AccountNormalizer.normalizePointId(match.group(2)!);
     final opId = match.group(3)!.trim();
+    final suffix = match.group(4)?.trim();
 
     return ParsedWalletTransaction(
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.merchantPoint,
-        normalizedId: pointId,
-        rawName: merchantName,
-        isNameMasked: AccountNormalizer.isMaskedOrEmptyName(merchantName),
+        kind: AccountKind.point,
+        normalizedId: pointNumber,
+        rawName: pointName,
+        isNameMasked: AccountNormalizer.isMaskedOrEmptyName(pointName),
       ),
-      metadata: OperationMetadata(externalOperationId: opId),
+      metadata: OperationMetadata(
+        externalOperationId: opId,
+        note: (suffix == null || suffix.isEmpty) ? null : suffix,
+      ),
     );
   }
 
@@ -166,7 +171,7 @@ class DescriptionParser {
     final match = re.firstMatch(desc);
     if (match == null) return _fallback(raw, opType, desc);
 
-    final walletId = AccountNormalizer.normalizePhoneOrAccountId(
+    final phoneNumber = AccountNormalizer.normalizePhoneOrAccountId(
       match.group(1)!,
     );
     final rawName = AccountNormalizer.cleanDisplayName(match.group(2)!);
@@ -177,13 +182,17 @@ class DescriptionParser {
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.externalWallet,
-        normalizedId: walletId,
+        kind: AccountKind.subscriber,
+        normalizedId: phoneNumber,
         rawName: rawName,
         provider: provider,
         isNameMasked: AccountNormalizer.isMaskedOrEmptyName(rawName),
       ),
-      metadata: OperationMetadata(providerName: provider, networkName: network),
+      metadata: OperationMetadata(
+        providerName: provider,
+        networkName: network,
+        note: '$provider ($network)',
+      ),
     );
   }
 
@@ -195,18 +204,18 @@ class DescriptionParser {
     final match = _cashWithdrawalRe.firstMatch(desc);
     if (match == null) return _fallback(raw, opType, desc);
 
-    final agentName = AccountNormalizer.cleanDisplayName(match.group(1)!);
-    final pointId = match.group(2)!.trim();
+    final pointName = AccountNormalizer.cleanDisplayName(match.group(1)!);
+    final pointNumber = match.group(2)!.trim();
     final code = match.group(3)!.trim();
 
     return ParsedWalletTransaction(
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.cashAgent,
-        normalizedId: pointId,
-        rawName: agentName,
-        isNameMasked: AccountNormalizer.isMaskedOrEmptyName(agentName),
+        kind: AccountKind.point,
+        normalizedId: pointNumber,
+        rawName: pointName,
+        isNameMasked: AccountNormalizer.isMaskedOrEmptyName(pointName),
       ),
       metadata: OperationMetadata(withdrawalCode: code),
     );
@@ -220,22 +229,22 @@ class DescriptionParser {
     final match = _cashDepositRe.firstMatch(desc);
     if (match == null) return _fallback(raw, opType, desc);
 
-    final agentName = AccountNormalizer.cleanDisplayName(match.group(1)!);
-    final pointId = match.group(2)!.trim();
+    final pointName = AccountNormalizer.cleanDisplayName(match.group(1)!);
+    final pointNumber = match.group(2)!.trim();
     final depositor = AccountNormalizer.cleanDisplayName(match.group(3)!);
 
     final accountRef = options.groupCashDepositsByDepositor
         ? ExtractedAccountRef(
-            kind: AccountKind.depositor,
+            kind: AccountKind.other,
             normalizedId: AccountNormalizer.normalizeArabicText(depositor),
             rawName: depositor,
             isNameMasked: AccountNormalizer.isMaskedOrEmptyName(depositor),
           )
         : ExtractedAccountRef(
-            kind: AccountKind.cashAgent,
-            normalizedId: pointId,
-            rawName: agentName,
-            isNameMasked: AccountNormalizer.isMaskedOrEmptyName(agentName),
+            kind: AccountKind.point,
+            normalizedId: pointNumber,
+            rawName: pointName,
+            isNameMasked: AccountNormalizer.isMaskedOrEmptyName(pointName),
           );
 
     return ParsedWalletTransaction(
@@ -245,7 +254,7 @@ class DescriptionParser {
       metadata: OperationMetadata(
         depositorName: depositor,
         note: options.groupCashDepositsByDepositor
-            ? 'عبر $agentName ($pointId)'
+            ? 'عبر $pointName ($pointNumber)'
             : 'المودع: $depositor',
       ),
     );
@@ -266,7 +275,7 @@ class DescriptionParser {
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.remittanceSender,
+        kind: AccountKind.other,
         normalizedId: AccountNormalizer.normalizeArabicText(senderName),
         rawName: senderName,
         isNameMasked: AccountNormalizer.isMaskedOrEmptyName(senderName),
@@ -284,18 +293,21 @@ class DescriptionParser {
     if (match == null) return _fallback(raw, opType, desc);
 
     final serviceName = AccountNormalizer.cleanDisplayName(match.group(1)!);
-    final subscriberNo = match.group(2)!.trim();
+    final phoneNumber = AccountNormalizer.normalizePhoneOrAccountId(
+      match.group(2)!,
+    );
 
     final accountRef = options.groupBillsByServiceName
         ? ExtractedAccountRef(
-            kind: AccountKind.billService,
+            kind: AccountKind.other,
             normalizedId: AccountNormalizer.normalizeArabicText(serviceName),
             rawName: serviceName,
           )
         : ExtractedAccountRef(
-            kind: AccountKind.billSubscriber,
-            normalizedId: subscriberNo,
-            rawName: '$serviceName ($subscriberNo)',
+            kind: AccountKind.subscriber,
+            normalizedId: phoneNumber,
+            rawName: phoneNumber,
+            isNameMasked: true,
           );
 
     return ParsedWalletTransaction(
@@ -305,7 +317,7 @@ class DescriptionParser {
       metadata: OperationMetadata(
         serviceName: serviceName,
         note: options.groupBillsByServiceName
-            ? 'للرقم $subscriberNo'
+            ? 'للرقم $phoneNumber'
             : serviceName,
       ),
     );
@@ -331,8 +343,8 @@ class DescriptionParser {
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.internalFx,
-        normalizedId: counterCurrency ?? 'FX',
+        kind: AccountKind.other,
+        normalizedId: 'FX:${counterCurrency ?? raw.currency}',
         rawName: 'تحويل بين حساباتي (${counterCurrency ?? raw.currency})',
       ),
       metadata: OperationMetadata(
@@ -353,7 +365,7 @@ class DescriptionParser {
       raw: raw,
       operationType: opType,
       accountRef: ExtractedAccountRef(
-        kind: AccountKind.unclassified,
+        kind: AccountKind.other,
         normalizedId: normalized.isEmpty ? raw.referenceNumber : normalized,
         rawName: desc.isEmpty ? raw.operationRaw : desc,
       ),

@@ -20,5 +20,7 @@ export 'src/entities/stock_count_barcode_alias_entity.dart';
 export 'src/entities/stock_count_item_entity.dart';
 export 'src/entities/stock_count_session_entity.dart';
 export 'src/entities/sync_cursor_entity.dart';
+export 'src/entities/wallet_account_entity.dart';
+export 'src/entities/wallet_transaction_entity.dart';
 export 'src/object_box.dart';
 export 'src/objectbox_import_staging.dart';

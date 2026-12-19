@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -52,8 +53,11 @@ class PdfReportRenderer implements ReportRenderer {
         hasSendableColumns;
 
     if (canUseIsolate && onProgress == null && definition.filter == null) {
-      final bytes = await Isolate.run(
-        () => _renderInIsolate(definition, dataset, options, engine),
+      final bytes = await _PdfRenderWorker.instance.renderRaw(
+        definition,
+        dataset,
+        options,
+        engine,
       );
       cancellationToken?.throwIfCancelled();
       return bytes;
@@ -80,8 +84,10 @@ class PdfReportRenderer implements ReportRenderer {
     final List<int> pdfBytes;
     if (canUseIsolate) {
       final sendableDefinition = definition.copyWith(filter: null);
-      pdfBytes = await Isolate.run(
-        () => _renderEvaluatedInIsolate(sendableDefinition, evaluated, options),
+      pdfBytes = await _PdfRenderWorker.instance.renderEvaluated(
+        sendableDefinition,
+        evaluated,
+        options,
       );
     } else {
       pdfBytes = await _renderEvaluated(definition, evaluated, options);
@@ -140,10 +146,10 @@ class PdfReportRenderer implements ReportRenderer {
         ? BundledPdfFonts.resolve(options.fontFamily)
         : (null, null);
     final customRegular = options.baseFontBytes != null
-        ? pw.Font.ttf(ByteData.sublistView(options.baseFontBytes!))
+        ? _resolveCachedTtfFont(options.baseFontBytes!)
         : null;
     final customBold = options.boldFontBytes != null
-        ? pw.Font.ttf(ByteData.sublistView(options.boldFontBytes!))
+        ? _resolveCachedTtfFont(options.boldFontBytes!)
         : customRegular;
     final doc = pw.Document(
       title: definition.title,
@@ -187,6 +193,8 @@ class PdfReportRenderer implements ReportRenderer {
               evaluated,
               textDirection,
             ),
+          if (definition.summaryBlock case final summary?)
+            renderer._buildSummaryBlock(summary, textDirection),
         ],
       ),
     );
@@ -512,6 +520,9 @@ class PdfReportRenderer implements ReportRenderer {
       );
     }
 
+    int colFlex(DocumentColumn col) =>
+        ((col.width ?? 1.0) * 100).round().clamp(1, 10000);
+
     pw.Widget buildGroupRowCells(
       List<DocumentColumn> subCols,
       String Function(DocumentColumn col) textForCol, {
@@ -535,6 +546,7 @@ class PdfReportRenderer implements ReportRenderer {
                 children: [
                   for (var i = 0; i < subCols.length; i++)
                     pw.Expanded(
+                      flex: colFlex(subCols[i]),
                       child: pw.Container(
                         decoration: i < subCols.length - 1
                             ? pw.BoxDecoration(
@@ -550,6 +562,7 @@ class PdfReportRenderer implements ReportRenderer {
               children: [
                 for (final subCol in subCols)
                   pw.Expanded(
+                    flex: colFlex(subCol),
                     child: buildCellText(
                       textForCol(subCol),
                       subCol,
@@ -558,6 +571,88 @@ class PdfReportRenderer implements ReportRenderer {
                       horizontalPad: horizontalPadding * 0.5,
                       verticalPad: verticalPadding,
                       overrideAlignment: pw.Alignment.center,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    pw.Widget buildGroupedSubHeaders(
+      List<DocumentColumn> subCols, {
+      required double fontSize,
+    }) {
+      final segments = <({String label, int flex})>[];
+      var pendingLeadingFlex = 0;
+      for (final col in subCols) {
+        final flex = colFlex(col);
+        if (col.label.trim().isEmpty) {
+          if (segments.isEmpty) {
+            pendingLeadingFlex += flex;
+          } else {
+            final prev = segments.removeLast();
+            segments.add((label: prev.label, flex: prev.flex + flex));
+          }
+        } else {
+          segments.add((label: col.label, flex: flex + pendingLeadingFlex));
+          pendingLeadingFlex = 0;
+        }
+      }
+      if (segments.isEmpty) {
+        return pw.SizedBox();
+      }
+      final innerBorderColor = options.showGridLines
+          ? PdfColors.black
+          : PdfColors.grey400;
+      final innerBorderWidth = options.showGridLines ? 0.6 : 0.5;
+      final borderSide = pw.BorderSide(
+        color: innerBorderColor,
+        width: innerBorderWidth,
+      );
+      return pw.Directionality(
+        textDirection: pw.TextDirection.ltr,
+        child: pw.Stack(
+          children: [
+            pw.Positioned.fill(
+              child: pw.Row(
+                children: [
+                  for (var i = 0; i < segments.length; i++)
+                    pw.Expanded(
+                      flex: segments[i].flex,
+                      child: pw.Container(
+                        decoration: i < segments.length - 1
+                            ? pw.BoxDecoration(
+                                border: pw.Border(right: borderSide),
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            pw.Row(
+              children: [
+                for (final seg in segments)
+                  pw.Expanded(
+                    flex: seg.flex,
+                    child: pw.Container(
+                      padding: pw.EdgeInsets.symmetric(
+                        horizontal: horizontalPadding * 0.5,
+                        vertical: verticalPadding,
+                      ),
+                      alignment: pw.Alignment.center,
+                      child: pw.Text(
+                        seg.label,
+                        textDirection: textDirection,
+                        textAlign: pw.TextAlign.center,
+                        style: pw.TextStyle(
+                          fontSize: fontSize,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.black,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -614,10 +709,8 @@ class PdfReportRenderer implements ReportRenderer {
                 ),
               ),
             ),
-            buildGroupRowCells(
+            buildGroupedSubHeaders(
               group.cols,
-              (subCol) => subCol.label,
-              isBold: true,
               fontSize: headerFontSize - 0.5,
             ),
           ],
@@ -645,8 +738,16 @@ class PdfReportRenderer implements ReportRenderer {
             hasGroupedColumns &&
                     columnGroups[i].groupLabel != null &&
                     columnGroups[i].cols.length > 1
-                ? columnGroups[i].cols.length * 0.85
-                : (columnGroups[i].cols.first.id == 'name' ? 2.2 : 1.0),
+                ? columnGroups[i].cols.fold<double>(
+                    0,
+                    (sum, c) =>
+                        sum +
+                        (c.width != null && c.width! > 0 ? c.width! : 0.85),
+                  )
+                : (columnGroups[i].cols.first.width != null &&
+                          columnGroups[i].cols.first.width! > 0
+                      ? columnGroups[i].cols.first.width!
+                      : (columnGroups[i].cols.first.id == 'name' ? 2.2 : 1.0)),
           ),
       },
       border: options.showGridLines
@@ -785,7 +886,7 @@ class PdfReportRenderer implements ReportRenderer {
     }
 
     // 3. Grand Totals Row
-    if (evaluated.grandTotals.isNotEmpty) {
+    if (definition.summaryBlock == null && evaluated.grandTotals.isNotEmpty) {
       final grandTotalCells = columnGroups.map((colGroup) {
         if (colGroup.groupLabel == null || colGroup.cols.length == 1) {
           final col = colGroup.cols.first;
@@ -829,6 +930,174 @@ class PdfReportRenderer implements ReportRenderer {
     }
 
     return tables;
+  }
+
+  pw.Widget _buildSummaryBlock(
+    ReportSummaryBlock summary,
+    pw.TextDirection textDirection,
+  ) {
+    final isCompact = options.layoutStyle == ReportLayoutStyle.compactTable;
+    final horizontalPadding = isCompact ? 4.0 : options.cellPadding;
+    final verticalPadding = isCompact ? 3.0 : (options.cellPadding * 0.75);
+    final headerFontSize = isCompact
+        ? (options.headerFontSize - 1).clamp(7.0, 24.0)
+        : options.headerFontSize;
+    final bodyFontSize = isCompact
+        ? (options.bodyFontSize - 1).clamp(6.5, 22.0)
+        : options.bodyFontSize;
+    final isRtl = textDirection == pw.TextDirection.rtl;
+    const borderSide = pw.BorderSide(color: PdfColors.black, width: 0.6);
+
+    pw.Widget cell(
+      String text, {
+      required bool isBold,
+      required double fontSize,
+    }) {
+      return pw.Container(
+        padding: pw.EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: verticalPadding,
+        ),
+        alignment: pw.Alignment.center,
+        child: pw.Text(
+          text,
+          textDirection: textDirection,
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(
+            fontSize: fontSize,
+            fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: PdfColors.black,
+          ),
+        ),
+      );
+    }
+
+    final tableRows = <pw.TableRow>[
+      pw.TableRow(
+        children: isRtl
+            ? [
+                cell(
+                  summary.creditLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+                cell(
+                  summary.debitLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+                cell(
+                  summary.titleLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+              ]
+            : [
+                cell(
+                  summary.titleLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+                cell(
+                  summary.debitLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+                cell(
+                  summary.creditLabel,
+                  isBold: true,
+                  fontSize: headerFontSize,
+                ),
+              ],
+      ),
+      for (final row in summary.rows)
+        pw.TableRow(
+          children: isRtl
+              ? [
+                  cell(row.credit, isBold: row.isBold, fontSize: bodyFontSize),
+                  cell(row.debit, isBold: row.isBold, fontSize: bodyFontSize),
+                  cell(row.label, isBold: row.isBold, fontSize: bodyFontSize),
+                ]
+              : [
+                  cell(row.label, isBold: row.isBold, fontSize: bodyFontSize),
+                  cell(row.debit, isBold: row.isBold, fontSize: bodyFontSize),
+                  cell(row.credit, isBold: row.isBold, fontSize: bodyFontSize),
+                ],
+        ),
+    ];
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Directionality(
+          textDirection: pw.TextDirection.ltr,
+          child: pw.Table(
+            border: const pw.TableBorder(
+              left: borderSide,
+              right: borderSide,
+              bottom: borderSide,
+              horizontalInside: borderSide,
+              verticalInside: borderSide,
+            ),
+            columnWidths: isRtl
+                ? const {
+                    0: pw.FlexColumnWidth(2.25),
+                    1: pw.FlexColumnWidth(2.25),
+                    2: pw.FlexColumnWidth(5.5),
+                  }
+                : const {
+                    0: pw.FlexColumnWidth(5.5),
+                    1: pw.FlexColumnWidth(2.25),
+                    2: pw.FlexColumnWidth(2.25),
+                  },
+            children: tableRows,
+          ),
+        ),
+        if (summary.amountInWords case final words?
+            when words.trim().isNotEmpty)
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                left: borderSide,
+                right: borderSide,
+                bottom: borderSide,
+              ),
+            ),
+            alignment: pw.Alignment.center,
+            child: pw.Text(
+              words,
+              textDirection: textDirection,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontSize: bodyFontSize,
+                color: PdfColors.black,
+              ),
+            ),
+          ),
+        if (summary.noticeText case final notice? when notice.trim().isNotEmpty)
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                left: borderSide,
+                right: borderSide,
+                bottom: borderSide,
+              ),
+            ),
+            alignment: pw.Alignment.center,
+            child: pw.Text(
+              notice,
+              textDirection: textDirection,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontSize: (bodyFontSize - 0.8).clamp(6.0, 18.0),
+                color: PdfColors.black,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   List<pw.Widget> _buildDetailedCards(
@@ -987,5 +1256,140 @@ class PdfReportRenderer implements ReportRenderer {
       }
     }
     return hasNonZeroDigit;
+  }
+}
+
+final Map<int, pw.Font> _cachedCustomFonts = <int, pw.Font>{};
+
+pw.Font _resolveCachedTtfFont(Uint8List bytes) {
+  final sampleEnd = bytes.length < 64 ? bytes.length : 64;
+  var sig = bytes.length;
+  for (var i = 0; i < sampleEnd; i += 4) {
+    sig = Object.hash(sig, bytes[i]);
+  }
+  return _cachedCustomFonts[sig] ??= pw.Font.ttf(ByteData.sublistView(bytes));
+}
+
+/// Persistent worker Isolate for PDF generation so bundled & custom TTF fonts
+/// are decoded and parsed once per session instead of on every render.
+final class _PdfRenderWorker {
+  _PdfRenderWorker._();
+
+  static final _PdfRenderWorker instance = _PdfRenderWorker._();
+
+  Future<SendPort>? _workerPortFuture;
+
+  Future<SendPort> _ensurePort() {
+    return _workerPortFuture ??= _spawn();
+  }
+
+  Future<SendPort> _spawn() async {
+    final initPort = ReceivePort();
+    await Isolate.spawn(_pdfWorkerEntry, initPort.sendPort);
+    final sendPort = await initPort.first as SendPort;
+    initPort.close();
+    return sendPort;
+  }
+
+  Future<List<int>> renderRaw(
+    ReportDefinition definition,
+    DocumentDataset dataset,
+    PdfReportOptions options,
+    ReportEngine engine,
+  ) => _send((
+    isEvaluated: false,
+    definition: definition,
+    dataset: dataset,
+    evaluated: null,
+    options: options,
+    engine: engine,
+  ));
+
+  Future<List<int>> renderEvaluated(
+    ReportDefinition definition,
+    EvaluatedReport evaluated,
+    PdfReportOptions options,
+  ) => _send((
+    isEvaluated: true,
+    definition: definition,
+    dataset: null,
+    evaluated: evaluated,
+    options: options,
+    engine: null,
+  ));
+
+  Future<List<int>> _send(
+    ({
+      bool isEvaluated,
+      ReportDefinition definition,
+      DocumentDataset? dataset,
+      EvaluatedReport? evaluated,
+      PdfReportOptions options,
+      ReportEngine? engine,
+    })
+    payload,
+  ) async {
+    final SendPort port;
+    try {
+      port = await _ensurePort();
+    } catch (_) {
+      _workerPortFuture = null;
+      rethrow;
+    }
+
+    final replyPort = ReceivePort();
+    try {
+      port.send((replyPort.sendPort, payload));
+      final response = await replyPort.first;
+      if (response is Uint8List) return response;
+      if (response is List<int>) return response;
+      if (response is String) throw StateError(response);
+      throw StateError('Unexpected PDF worker response: $response');
+    } finally {
+      replyPort.close();
+    }
+  }
+}
+
+Future<void> _pdfWorkerEntry(SendPort mainPort) async {
+  final port = ReceivePort();
+  mainPort.send(port.sendPort);
+
+  await for (final message in port) {
+    if (message
+        is! (
+          SendPort,
+          ({
+            bool isEvaluated,
+            ReportDefinition definition,
+            DocumentDataset? dataset,
+            EvaluatedReport? evaluated,
+            PdfReportOptions options,
+            ReportEngine? engine,
+          }),
+        )) {
+      continue;
+    }
+    final (replyPort, payload) = message;
+    try {
+      final List<int> bytes;
+      if (payload.isEvaluated) {
+        bytes = await PdfReportRenderer._renderEvaluatedInIsolate(
+          payload.definition,
+          payload.evaluated!,
+          payload.options,
+        );
+      } else {
+        bytes = await PdfReportRenderer._renderInIsolate(
+          payload.definition,
+          payload.dataset!,
+          payload.options,
+          payload.engine!,
+        );
+      }
+      replyPort.send(Uint8List.fromList(bytes));
+    } on Object catch (e) {
+      replyPort.send(e.toString());
+    }
   }
 }

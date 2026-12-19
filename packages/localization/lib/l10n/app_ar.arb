@@ -808,5 +808,204 @@
   "coreSettingsFontFamily": "نوع خط الطباعة",
   "coreSettingsSave": "حفظ الإعدادات",
   "coreSettingsReset": "استعادة الافتراضي",
-  "coreSettingsSavedMessage": "تم حفظ الإعدادات"
+  "coreSettingsSavedMessage": "تم حفظ الإعدادات",
+  "walletStatementsTitle": "كشوفات المحفظة",
+  "walletStatementsClearAll": "مسح الكل",
+  "walletStatementsImportExcel": "استيراد Excel",
+  "walletStatementsImportTooltip": "استيراد ملفات Excel",
+  "walletStatementsEmptyTitle": "استيراد كشوفات المحفظة (.xlsx / .xls)",
+  "walletStatementsEmptyMessage": "يمكنك اختيار ملف واحد أو عدة ملفات متداخلة، وسيتم دمجها ومنع التكرار واستخراج كشف حساب مستقل لكل جهة.",
+  "walletStatementsChooseFiles": "اختيار ملفات الإكسل",
+  "walletStatementsErrorTitle": "تعذر قراءة الملف",
+  "walletStatementsErrorFallback": "حدث خطأ غير متوقع أثناء قراءة الملف.",
+  "walletStatementsRetry": "إعادة المحاولة",
+  "walletStatementsSearchHint": "بحث بالاسم أو الرقم...",
+  "walletStatementsNoMatches": "لا توجد حسابات مطابقة للبحث.",
+  "walletStatementsFilesLabel": "الملفات",
+  "walletStatementsTransactionsLabel": "الحركات",
+  "walletStatementsDuplicatesLabel": "مكرر محذوف",
+  "walletStatementsAccountsLabel": "الحسابات",
+  "walletStatementsGapsLabel": "فجوات رصيد",
+  "walletStatementsAllKinds": "كل الأنواع",
+  "walletStatementsCurrencyLabel": "العملة",
+  "walletStatementsAllCurrencies": "كل العملات",
+  "walletStatementsKindSubscriber": "مشترك",
+  "walletStatementsKindMerchantPoint": "نقطة بيع",
+  "walletStatementsKindExternalWallet": "محفظة خارجية",
+  "walletStatementsKindCashAgent": "صرافة/وكيل",
+  "walletStatementsKindDepositor": "مودع",
+  "walletStatementsKindRemittanceSender": "مرسل حوالة",
+  "walletStatementsKindBillSubscriber": "خدمة/سداد",
+  "walletStatementsKindBillService": "فئة خدمة",
+  "walletStatementsKindInternalFx": "مصارفة داخلية",
+  "walletStatementsKindUnclassified": "أخرى",
+  "walletStatementsTotalDebit": "إجمالي المدين",
+  "walletStatementsTotalCredit": "إجمالي الدائن",
+  "walletStatementsNetBalance": "الصافي ({currency})",
+  "@walletStatementsNetBalance": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsExportPdf": "تصدير PDF",
+  "walletStatementsExportExcel": "تصدير Excel",
+  "walletStatementsRunningBalance": "الرصيد: {balance}",
+  "@walletStatementsRunningBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsReference": "مرجع: {reference}",
+  "@walletStatementsReference": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsMovementsCount": "{count} حركة",
+  "@walletStatementsMovementsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportSummary": "تم استيراد {added} حركة جديدة (استبعاد {skipped} مكررة)",
+  "@walletStatementsImportSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsClearConfirmTitle": "مسح السجل المحفوظ؟",
+  "walletStatementsClearConfirmMessage": "سيتم حذف جميع الحسابات والحركات المحفوظة من قاعدة البيانات المحلية.",
+  "walletStatementsSortHighestVolume": "الأعلى تعاملاً",
+  "walletStatementsSortRecent": "الأحدث نشاطاً",
+  "walletStatementsSortNameAsc": "الاسم (أ-ي)",
+  "walletStatementsSortMostTransactions": "الأكثر حركات",
+  "walletStatementsKindPoint": "نقطة",
+  "walletStatementsKindOther": "أخرى / حوالات",
+  "walletStatementsAddTxTitle": "إضافة عملية",
+  "walletStatementsAddTxTooltip": "إضافة عملية يدوية",
+  "walletStatementsAccountTypeLabel": "نوع الحساب",
+  "walletStatementsPointNumberLabel": "رقم النقطة",
+  "walletStatementsPhoneNumberLabel": "رقم الهاتف",
+  "walletStatementsAccountNameOptionalLabel": "اسم الحساب (اختياري)",
+  "walletStatementsTxDirectionLabel": "نوع الحركة",
+  "walletStatementsTxDebit": "مدين (خصم / عليه)",
+  "walletStatementsTxCredit": "دائن (إضافة / له)",
+  "walletStatementsAmountLabel": "المبلغ",
+  "walletStatementsCurrencyLabel": "العملة",
+  "walletStatementsOperationLabel": "بيان العملية",
+  "walletStatementsNoteOptionalLabel": "ملاحظة (اختيارية)",
+  "walletStatementsSaveTxAction": "حفظ العملية",
+  "walletStatementsValidationNumberRequired": "يرجى إدخال رقم صحيح",
+  "walletStatementsValidationAmountRequired": "يرجى إدخال مبلغ أكبر من صفر",
+  "walletStatementsValidationOperationRequired": "يرجى إدخال بيان العملية",
+  "walletStatementsReassignTitle": "نقل العملية إلى حساب آخر",
+  "walletStatementsReassignTooltip": "نقل إلى حساب آخر",
+  "walletStatementsReassignFromLabel": "الحساب الحالي: {account}",
+  "@walletStatementsReassignFromLabel": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsReassignExistingTab": "حساب موجود",
+  "walletStatementsReassignNewTab": "حساب جديد",
+  "walletStatementsSearchAccountHint": "ابحث بالاسم أو الرقم...",
+  "walletStatementsNoMatchingAccounts": "لا توجد حسابات مطابقة",
+  "walletStatementsReassignAction": "نقل العملية",
+  "walletStatementsManualTxSavedMessage": "تم حفظ العملية بنجاح",
+  "walletStatementsTxReassignedMessage": "تم نقل العملية إلى الحساب المستهدف",
+  "walletStatementsSelectMultipleTooltip": "تحديد حركات",
+  "walletStatementsSelectAllTooltip": "تحديد الكل",
+  "walletStatementsSelectedCount": "تم تحديد {count}",
+  "@walletStatementsSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsMoveSelectedAction": "نقل ({count}) إلى حساب آخر",
+  "@walletStatementsMoveSelectedAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsReassignBatchSummary": "{count} حركات محددة • {currency}",
+  "@walletStatementsReassignBatchSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "walletStatementsCurrenciesCount": "{count} عملات",
+  "@walletStatementsCurrenciesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportPhaseReading": "جاري قراءة الملفات...",
+  "walletStatementsImportPhaseParsing": "جاري تحليل الملف {current} من {total}...",
+  "@walletStatementsImportPhaseParsing": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportPhaseCommitting": "جاري حفظ الحركات...",
+  "walletStatementsImportCancelledMessage": "تم إلغاء الاستيراد",
+  "walletStatementsImportFailedFiles": "تعذر استيراد {count} ملفات",
+  "@walletStatementsImportFailedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsImportScreenTitle": "استيراد كشوفات المحافظ",
+  "walletStatementsSelectFilesAction": "اختيار ملفات إكسل (.xlsx / .xls)",
+  "walletStatementsSelectedFilesTitle": "الملفات المحددة ({count})",
+  "@walletStatementsSelectedFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walletStatementsStartImportAction": "بدء الاستيراد",
+  "walletStatementsRunInBackgroundNote": "يمكنك مغادرة هذه الشاشة وسيستمر الاستيراد في الخلفية.",
+  "walletStatementsImportResultTitle": "ملخص الاستيراد",
+  "walletStatementsNewMovementsLabel": "حركات جديدة",
+  "walletStatementsDuplicatesSkippedLabel": "مكرر تم تخطيه",
+  "walletStatementsAccountsAffectedLabel": "حسابات محدّثة",
+  "walletStatementsFailedFilesTitle": "ملفات تعذر استيرادها",
+  "walletStatementsDoneAction": "تم",
+  "walletStatementsCurrencyYer": "ريال يمني",
+  "walletStatementsCurrencySar": "ريال سعودي",
+  "walletStatementsCurrencyUsd": "دولار أمريكي"
 }

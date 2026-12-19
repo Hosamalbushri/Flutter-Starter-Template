@@ -51,8 +51,12 @@ workspace:
   # fst:feature:notifications:start
   - packages/features/notifications
   # fst:feature:notifications:end
+  # fst:feature:collections:start
   - packages/features/collections
+  # fst:feature:collections:end
+  # fst:feature:bookmarks:start
   - packages/features/bookmarks
+  # fst:feature:bookmarks:end
   - packages/features/splash
   - packages/features/home
   - packages/features/profile
@@ -63,6 +67,7 @@ workspace:
   # fst:package:core_settings:start
   - packages/core_settings
   # fst:package:core_settings:end
+  - packages/wallet_statement_ledger
   # fst:packages — `fst create-package` inserts reusable packages above this line
   # fst:document:center:start
   - packages/features/document_center
@@ -74,6 +79,9 @@ workspace:
   # fst:feature:core_settings:start
   - packages/features/core_settings
   # fst:feature:core_settings:end
+  # fst:feature:wallet_statements:start
+  - packages/features/wallet_statements
+  # fst:feature:wallet_statements:end
   # fst:features — `fst add-feature` inserts new feature packages above this line
 
 # Dependencies specify other packages that your package needs in order to work.
@@ -131,7 +139,12 @@ dependencies:
   # fst:document:center:start
   feature_document_center: ^0.1.0
   # fst:document:center:end
+  # fst:feature:wallet_statements:start
+  feature_wallet_statements: ^0.1.0
+  # fst:feature:wallet_statements:end
+  # fst:backend:start
   feature_activation: ^0.1.0
+  # fst:backend:end
   # fst:feature:stock_count:start
   feature_stock_count: ^0.1.0
   # fst:feature:stock_count:end

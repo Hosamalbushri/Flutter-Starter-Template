@@ -2609,4 +2609,336 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coreSettingsSavedMessage => 'Settings saved';
+
+  @override
+  String get walletStatementsTitle => 'Wallet Statements';
+
+  @override
+  String get walletStatementsClearAll => 'Clear All';
+
+  @override
+  String get walletStatementsImportExcel => 'Import Excel';
+
+  @override
+  String get walletStatementsImportTooltip => 'Import Excel files';
+
+  @override
+  String get walletStatementsEmptyTitle =>
+      'Import Wallet Statements (.xlsx / .xls)';
+
+  @override
+  String get walletStatementsEmptyMessage =>
+      'Select one or multiple overlapping Excel statements to merge, deduplicate, and generate individual account statements.';
+
+  @override
+  String get walletStatementsChooseFiles => 'Choose Excel Files';
+
+  @override
+  String get walletStatementsErrorTitle => 'Failed to Read File';
+
+  @override
+  String get walletStatementsErrorFallback =>
+      'An unexpected error occurred while reading the file.';
+
+  @override
+  String get walletStatementsRetry => 'Retry';
+
+  @override
+  String get walletStatementsSearchHint => 'Search by name or number...';
+
+  @override
+  String get walletStatementsNoMatches => 'No matching accounts found.';
+
+  @override
+  String get walletStatementsFilesLabel => 'Files';
+
+  @override
+  String get walletStatementsTransactionsLabel => 'Transactions';
+
+  @override
+  String get walletStatementsDuplicatesLabel => 'Duplicates Skipped';
+
+  @override
+  String get walletStatementsAccountsLabel => 'Accounts';
+
+  @override
+  String get walletStatementsGapsLabel => 'Balance Gaps';
+
+  @override
+  String get walletStatementsAllKinds => 'All Types';
+
+  @override
+  String get walletStatementsCurrencyLabel => 'Currency';
+
+  @override
+  String get walletStatementsAllCurrencies => 'All Currencies';
+
+  @override
+  String get walletStatementsKindSubscriber => 'Subscriber';
+
+  @override
+  String get walletStatementsKindMerchantPoint => 'Merchant Point';
+
+  @override
+  String get walletStatementsKindExternalWallet => 'External Wallet';
+
+  @override
+  String get walletStatementsKindCashAgent => 'Cash Agent';
+
+  @override
+  String get walletStatementsKindDepositor => 'Depositor';
+
+  @override
+  String get walletStatementsKindRemittanceSender => 'Remittance Sender';
+
+  @override
+  String get walletStatementsKindBillSubscriber => 'Bill / Recharge';
+
+  @override
+  String get walletStatementsKindBillService => 'Service Category';
+
+  @override
+  String get walletStatementsKindInternalFx => 'Internal FX';
+
+  @override
+  String get walletStatementsKindUnclassified => 'Other';
+
+  @override
+  String get walletStatementsTotalDebit => 'Total Debit';
+
+  @override
+  String get walletStatementsTotalCredit => 'Total Credit';
+
+  @override
+  String walletStatementsNetBalance(String currency) {
+    return 'Net ($currency)';
+  }
+
+  @override
+  String get walletStatementsExportPdf => 'Export PDF';
+
+  @override
+  String get walletStatementsExportExcel => 'Export Excel';
+
+  @override
+  String walletStatementsRunningBalance(String balance) {
+    return 'Balance: $balance';
+  }
+
+  @override
+  String walletStatementsReference(String reference) {
+    return 'Ref: $reference';
+  }
+
+  @override
+  String walletStatementsMovementsCount(int count) {
+    return '$count tx';
+  }
+
+  @override
+  String walletStatementsImportSummary(int added, int skipped) {
+    return 'Imported $added new transactions ($skipped duplicates skipped)';
+  }
+
+  @override
+  String get walletStatementsClearConfirmTitle => 'Clear Saved Ledger?';
+
+  @override
+  String get walletStatementsClearConfirmMessage =>
+      'This will delete all saved wallet accounts and transactions from local storage.';
+
+  @override
+  String get walletStatementsSortHighestVolume => 'Highest Volume';
+
+  @override
+  String get walletStatementsSortRecent => 'Most Recent';
+
+  @override
+  String get walletStatementsSortNameAsc => 'Name (A-Z)';
+
+  @override
+  String get walletStatementsSortMostTransactions => 'Most Transactions';
+
+  @override
+  String get walletStatementsKindPoint => 'Point';
+
+  @override
+  String get walletStatementsKindOther => 'Other / Remittances';
+
+  @override
+  String get walletStatementsAddTxTitle => 'Add Transaction';
+
+  @override
+  String get walletStatementsAddTxTooltip => 'Add manual transaction';
+
+  @override
+  String get walletStatementsAccountTypeLabel => 'Account Type';
+
+  @override
+  String get walletStatementsPointNumberLabel => 'Point Number';
+
+  @override
+  String get walletStatementsPhoneNumberLabel => 'Phone Number';
+
+  @override
+  String get walletStatementsAccountNameOptionalLabel =>
+      'Account Name (Optional)';
+
+  @override
+  String get walletStatementsTxDirectionLabel => 'Transaction Type';
+
+  @override
+  String get walletStatementsTxDebit => 'Debit (Out)';
+
+  @override
+  String get walletStatementsTxCredit => 'Credit (In)';
+
+  @override
+  String get walletStatementsAmountLabel => 'Amount';
+
+  @override
+  String get walletStatementsOperationLabel => 'Operation Description';
+
+  @override
+  String get walletStatementsNoteOptionalLabel => 'Note (Optional)';
+
+  @override
+  String get walletStatementsSaveTxAction => 'Save Transaction';
+
+  @override
+  String get walletStatementsValidationNumberRequired =>
+      'Please enter a valid number';
+
+  @override
+  String get walletStatementsValidationAmountRequired =>
+      'Please enter an amount greater than 0';
+
+  @override
+  String get walletStatementsValidationOperationRequired =>
+      'Please enter an operation description';
+
+  @override
+  String get walletStatementsReassignTitle => 'Move Transaction';
+
+  @override
+  String get walletStatementsReassignTooltip => 'Move to another account';
+
+  @override
+  String walletStatementsReassignFromLabel(String account) {
+    return 'Current account: $account';
+  }
+
+  @override
+  String get walletStatementsReassignExistingTab => 'Existing Account';
+
+  @override
+  String get walletStatementsReassignNewTab => 'New Account';
+
+  @override
+  String get walletStatementsSearchAccountHint => 'Search by name or number...';
+
+  @override
+  String get walletStatementsNoMatchingAccounts => 'No matching accounts found';
+
+  @override
+  String get walletStatementsReassignAction => 'Move Transaction';
+
+  @override
+  String get walletStatementsManualTxSavedMessage =>
+      'Transaction saved successfully';
+
+  @override
+  String get walletStatementsTxReassignedMessage =>
+      'Transaction moved to target account';
+
+  @override
+  String get walletStatementsSelectMultipleTooltip => 'Select transactions';
+
+  @override
+  String get walletStatementsSelectAllTooltip => 'Select all';
+
+  @override
+  String walletStatementsSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String walletStatementsMoveSelectedAction(int count) {
+    return 'Move ($count) to another account';
+  }
+
+  @override
+  String walletStatementsReassignBatchSummary(int count, String currency) {
+    return '$count selected transactions • $currency';
+  }
+
+  @override
+  String walletStatementsCurrenciesCount(int count) {
+    return '$count currencies';
+  }
+
+  @override
+  String get walletStatementsImportPhaseReading => 'Reading files...';
+
+  @override
+  String walletStatementsImportPhaseParsing(int current, int total) {
+    return 'Parsing file $current of $total...';
+  }
+
+  @override
+  String get walletStatementsImportPhaseCommitting => 'Saving transactions...';
+
+  @override
+  String get walletStatementsImportCancelledMessage => 'Import cancelled';
+
+  @override
+  String walletStatementsImportFailedFiles(int count) {
+    return '$count file(s) failed to import';
+  }
+
+  @override
+  String get walletStatementsImportScreenTitle => 'Import Wallet Statements';
+
+  @override
+  String get walletStatementsSelectFilesAction =>
+      'Select Excel Files (.xlsx / .xls)';
+
+  @override
+  String walletStatementsSelectedFilesTitle(int count) {
+    return 'Selected Files ($count)';
+  }
+
+  @override
+  String get walletStatementsStartImportAction => 'Start Import';
+
+  @override
+  String get walletStatementsRunInBackgroundNote =>
+      'You can leave this screen; import will continue in the background.';
+
+  @override
+  String get walletStatementsImportResultTitle => 'Import Summary';
+
+  @override
+  String get walletStatementsNewMovementsLabel => 'New Movements';
+
+  @override
+  String get walletStatementsDuplicatesSkippedLabel => 'Duplicates Skipped';
+
+  @override
+  String get walletStatementsAccountsAffectedLabel => 'Accounts Updated';
+
+  @override
+  String get walletStatementsFailedFilesTitle => 'Failed Files';
+
+  @override
+  String get walletStatementsDoneAction => 'Done';
+
+  @override
+  String get walletStatementsCurrencyYer => 'Yemeni Rial';
+
+  @override
+  String get walletStatementsCurrencySar => 'Saudi Riyal';
+
+  @override
+  String get walletStatementsCurrencyUsd => 'US Dollar';
 }

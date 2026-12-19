@@ -2652,4 +2652,333 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get coreSettingsSavedMessage => 'تم حفظ الإعدادات';
+
+  @override
+  String get walletStatementsTitle => 'كشوفات المحفظة';
+
+  @override
+  String get walletStatementsClearAll => 'مسح الكل';
+
+  @override
+  String get walletStatementsImportExcel => 'استيراد Excel';
+
+  @override
+  String get walletStatementsImportTooltip => 'استيراد ملفات Excel';
+
+  @override
+  String get walletStatementsEmptyTitle =>
+      'استيراد كشوفات المحفظة (.xlsx / .xls)';
+
+  @override
+  String get walletStatementsEmptyMessage =>
+      'يمكنك اختيار ملف واحد أو عدة ملفات متداخلة، وسيتم دمجها ومنع التكرار واستخراج كشف حساب مستقل لكل جهة.';
+
+  @override
+  String get walletStatementsChooseFiles => 'اختيار ملفات الإكسل';
+
+  @override
+  String get walletStatementsErrorTitle => 'تعذر قراءة الملف';
+
+  @override
+  String get walletStatementsErrorFallback =>
+      'حدث خطأ غير متوقع أثناء قراءة الملف.';
+
+  @override
+  String get walletStatementsRetry => 'إعادة المحاولة';
+
+  @override
+  String get walletStatementsSearchHint => 'بحث بالاسم أو الرقم...';
+
+  @override
+  String get walletStatementsNoMatches => 'لا توجد حسابات مطابقة للبحث.';
+
+  @override
+  String get walletStatementsFilesLabel => 'الملفات';
+
+  @override
+  String get walletStatementsTransactionsLabel => 'الحركات';
+
+  @override
+  String get walletStatementsDuplicatesLabel => 'مكرر محذوف';
+
+  @override
+  String get walletStatementsAccountsLabel => 'الحسابات';
+
+  @override
+  String get walletStatementsGapsLabel => 'فجوات رصيد';
+
+  @override
+  String get walletStatementsAllKinds => 'كل الأنواع';
+
+  @override
+  String get walletStatementsCurrencyLabel => 'العملة';
+
+  @override
+  String get walletStatementsAllCurrencies => 'كل العملات';
+
+  @override
+  String get walletStatementsKindSubscriber => 'مشترك';
+
+  @override
+  String get walletStatementsKindMerchantPoint => 'نقطة بيع';
+
+  @override
+  String get walletStatementsKindExternalWallet => 'محفظة خارجية';
+
+  @override
+  String get walletStatementsKindCashAgent => 'صرافة/وكيل';
+
+  @override
+  String get walletStatementsKindDepositor => 'مودع';
+
+  @override
+  String get walletStatementsKindRemittanceSender => 'مرسل حوالة';
+
+  @override
+  String get walletStatementsKindBillSubscriber => 'خدمة/سداد';
+
+  @override
+  String get walletStatementsKindBillService => 'فئة خدمة';
+
+  @override
+  String get walletStatementsKindInternalFx => 'مصارفة داخلية';
+
+  @override
+  String get walletStatementsKindUnclassified => 'أخرى';
+
+  @override
+  String get walletStatementsTotalDebit => 'إجمالي المدين';
+
+  @override
+  String get walletStatementsTotalCredit => 'إجمالي الدائن';
+
+  @override
+  String walletStatementsNetBalance(String currency) {
+    return 'الصافي ($currency)';
+  }
+
+  @override
+  String get walletStatementsExportPdf => 'تصدير PDF';
+
+  @override
+  String get walletStatementsExportExcel => 'تصدير Excel';
+
+  @override
+  String walletStatementsRunningBalance(String balance) {
+    return 'الرصيد: $balance';
+  }
+
+  @override
+  String walletStatementsReference(String reference) {
+    return 'مرجع: $reference';
+  }
+
+  @override
+  String walletStatementsMovementsCount(int count) {
+    return '$count حركة';
+  }
+
+  @override
+  String walletStatementsImportSummary(int added, int skipped) {
+    return 'تم استيراد $added حركة جديدة (استبعاد $skipped مكررة)';
+  }
+
+  @override
+  String get walletStatementsClearConfirmTitle => 'مسح السجل المحفوظ؟';
+
+  @override
+  String get walletStatementsClearConfirmMessage =>
+      'سيتم حذف جميع الحسابات والحركات المحفوظة من قاعدة البيانات المحلية.';
+
+  @override
+  String get walletStatementsSortHighestVolume => 'الأعلى تعاملاً';
+
+  @override
+  String get walletStatementsSortRecent => 'الأحدث نشاطاً';
+
+  @override
+  String get walletStatementsSortNameAsc => 'الاسم (أ-ي)';
+
+  @override
+  String get walletStatementsSortMostTransactions => 'الأكثر حركات';
+
+  @override
+  String get walletStatementsKindPoint => 'نقطة';
+
+  @override
+  String get walletStatementsKindOther => 'أخرى / حوالات';
+
+  @override
+  String get walletStatementsAddTxTitle => 'إضافة عملية';
+
+  @override
+  String get walletStatementsAddTxTooltip => 'إضافة عملية يدوية';
+
+  @override
+  String get walletStatementsAccountTypeLabel => 'نوع الحساب';
+
+  @override
+  String get walletStatementsPointNumberLabel => 'رقم النقطة';
+
+  @override
+  String get walletStatementsPhoneNumberLabel => 'رقم الهاتف';
+
+  @override
+  String get walletStatementsAccountNameOptionalLabel => 'اسم الحساب (اختياري)';
+
+  @override
+  String get walletStatementsTxDirectionLabel => 'نوع الحركة';
+
+  @override
+  String get walletStatementsTxDebit => 'مدين (خصم / عليه)';
+
+  @override
+  String get walletStatementsTxCredit => 'دائن (إضافة / له)';
+
+  @override
+  String get walletStatementsAmountLabel => 'المبلغ';
+
+  @override
+  String get walletStatementsOperationLabel => 'بيان العملية';
+
+  @override
+  String get walletStatementsNoteOptionalLabel => 'ملاحظة (اختيارية)';
+
+  @override
+  String get walletStatementsSaveTxAction => 'حفظ العملية';
+
+  @override
+  String get walletStatementsValidationNumberRequired => 'يرجى إدخال رقم صحيح';
+
+  @override
+  String get walletStatementsValidationAmountRequired =>
+      'يرجى إدخال مبلغ أكبر من صفر';
+
+  @override
+  String get walletStatementsValidationOperationRequired =>
+      'يرجى إدخال بيان العملية';
+
+  @override
+  String get walletStatementsReassignTitle => 'نقل العملية إلى حساب آخر';
+
+  @override
+  String get walletStatementsReassignTooltip => 'نقل إلى حساب آخر';
+
+  @override
+  String walletStatementsReassignFromLabel(String account) {
+    return 'الحساب الحالي: $account';
+  }
+
+  @override
+  String get walletStatementsReassignExistingTab => 'حساب موجود';
+
+  @override
+  String get walletStatementsReassignNewTab => 'حساب جديد';
+
+  @override
+  String get walletStatementsSearchAccountHint => 'ابحث بالاسم أو الرقم...';
+
+  @override
+  String get walletStatementsNoMatchingAccounts => 'لا توجد حسابات مطابقة';
+
+  @override
+  String get walletStatementsReassignAction => 'نقل العملية';
+
+  @override
+  String get walletStatementsManualTxSavedMessage => 'تم حفظ العملية بنجاح';
+
+  @override
+  String get walletStatementsTxReassignedMessage =>
+      'تم نقل العملية إلى الحساب المستهدف';
+
+  @override
+  String get walletStatementsSelectMultipleTooltip => 'تحديد حركات';
+
+  @override
+  String get walletStatementsSelectAllTooltip => 'تحديد الكل';
+
+  @override
+  String walletStatementsSelectedCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String walletStatementsMoveSelectedAction(int count) {
+    return 'نقل ($count) إلى حساب آخر';
+  }
+
+  @override
+  String walletStatementsReassignBatchSummary(int count, String currency) {
+    return '$count حركات محددة • $currency';
+  }
+
+  @override
+  String walletStatementsCurrenciesCount(int count) {
+    return '$count عملات';
+  }
+
+  @override
+  String get walletStatementsImportPhaseReading => 'جاري قراءة الملفات...';
+
+  @override
+  String walletStatementsImportPhaseParsing(int current, int total) {
+    return 'جاري تحليل الملف $current من $total...';
+  }
+
+  @override
+  String get walletStatementsImportPhaseCommitting => 'جاري حفظ الحركات...';
+
+  @override
+  String get walletStatementsImportCancelledMessage => 'تم إلغاء الاستيراد';
+
+  @override
+  String walletStatementsImportFailedFiles(int count) {
+    return 'تعذر استيراد $count ملفات';
+  }
+
+  @override
+  String get walletStatementsImportScreenTitle => 'استيراد كشوفات المحافظ';
+
+  @override
+  String get walletStatementsSelectFilesAction =>
+      'اختيار ملفات إكسل (.xlsx / .xls)';
+
+  @override
+  String walletStatementsSelectedFilesTitle(int count) {
+    return 'الملفات المحددة ($count)';
+  }
+
+  @override
+  String get walletStatementsStartImportAction => 'بدء الاستيراد';
+
+  @override
+  String get walletStatementsRunInBackgroundNote =>
+      'يمكنك مغادرة هذه الشاشة وسيستمر الاستيراد في الخلفية.';
+
+  @override
+  String get walletStatementsImportResultTitle => 'ملخص الاستيراد';
+
+  @override
+  String get walletStatementsNewMovementsLabel => 'حركات جديدة';
+
+  @override
+  String get walletStatementsDuplicatesSkippedLabel => 'مكرر تم تخطيه';
+
+  @override
+  String get walletStatementsAccountsAffectedLabel => 'حسابات محدّثة';
+
+  @override
+  String get walletStatementsFailedFilesTitle => 'ملفات تعذر استيرادها';
+
+  @override
+  String get walletStatementsDoneAction => 'تم';
+
+  @override
+  String get walletStatementsCurrencyYer => 'ريال يمني';
+
+  @override
+  String get walletStatementsCurrencySar => 'ريال سعودي';
+
+  @override
+  String get walletStatementsCurrencyUsd => 'دولار أمريكي';
 }

@@ -8,7 +8,9 @@ import 'package:database/database.dart';
 // fst:document:engine:start
 import 'package:document_engine/document_engine.dart';
 // fst:document:engine:end
+// fst:backend:start
 import 'package:feature_activation/feature_activation.dart';
+// fst:backend:end
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
@@ -32,12 +34,17 @@ import 'package:feature_profile/feature_profile.dart';
 // fst:feature:stock_count:start
 import 'package:feature_stock_count/feature_stock_count.dart';
 // fst:feature:stock_count:end
+// fst:feature:wallet_statements:start
+import 'package:feature_wallet_statements/feature_wallet_statements.dart';
+// fst:feature:wallet_statements:end
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 // fst:network:start
 import 'package:network/network.dart';
 // fst:network:end
+// fst:backend:start
 import 'package:rev_sync/rev_sync.dart';
+// fst:backend:end
 import 'package:shared_contracts/shared_contracts.dart';
 import 'package:storage/storage.dart';
 // fst:backend:start
@@ -45,7 +52,9 @@ import 'package:sync_connectivity_plus/sync_connectivity_plus.dart';
 // fst:backend:end
 import 'package:theme/theme.dart';
 
+// fst:backend:start
 import '../../core/data/sync/objectbox_sync_cursor_store.dart';
+// fst:backend:end
 import '../firebase.dart';
 import 'injection.config.dart';
 import 'reader_fallbacks.dart';
@@ -100,13 +109,18 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     // fst:document:center:start
     ExternalModule(FeatureDocumentCenterPackageModule),
     // fst:document:center:end
+    // fst:backend:start
     ExternalModule(FeatureActivationPackageModule),
+    // fst:backend:end
     // fst:feature:stock_count:start
     ExternalModule(FeatureStockCountPackageModule),
     // fst:feature:stock_count:end
     // fst:feature:core_settings:start
     ExternalModule(FeatureCoreSettingsPackageModule),
     // fst:feature:core_settings:end
+    // fst:feature:wallet_statements:start
+    ExternalModule(FeatureWalletStatementsPackageModule),
+    // fst:feature:wallet_statements:end
     // fst:feature-modules — `fst add-feature` inserts new feature modules above
   ],
 )
@@ -143,9 +157,11 @@ Future<void> switchAccountScope(String? accountId) async {
   getIt
     ..registerSingleton<ObjectBox>(objectBox, dispose: (ob) => ob.close())
     ..registerSingleton<Store>(objectBox.store)
+    // fst:backend:start
     ..registerLazySingleton<SyncCursorStore>(
       () => ObjectBoxSyncCursorStore(getIt<Store>()),
     )
+    // fst:backend:end
     ..registerSingleton<AtomicWriteCoordinator>(
       ObjectBoxAtomicWriteCoordinator(getIt<Store>()),
     );
@@ -164,7 +180,9 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:document:center:start
   await FeatureDocumentCenterPackageModule().init(gh);
   // fst:document:center:end
+  // fst:backend:start
   await FeatureActivationPackageModule().init(gh);
+  // fst:backend:end
   // fst:feature:stock_count:start
   await FeatureStockCountPackageModule().init(gh);
   // fst:feature:stock_count:end

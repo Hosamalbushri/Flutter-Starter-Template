@@ -4801,6 +4801,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings saved'**
   String get coreSettingsSavedMessage;
+
+  /// No description provided for @walletStatementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet Statements'**
+  String get walletStatementsTitle;
+
+  /// No description provided for @walletStatementsClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear All'**
+  String get walletStatementsClearAll;
+
+  /// No description provided for @walletStatementsImportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Excel'**
+  String get walletStatementsImportExcel;
+
+  /// No description provided for @walletStatementsImportTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Excel files'**
+  String get walletStatementsImportTooltip;
+
+  /// No description provided for @walletStatementsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Wallet Statements (.xlsx / .xls)'**
+  String get walletStatementsEmptyTitle;
+
+  /// No description provided for @walletStatementsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or multiple overlapping Excel statements to merge, deduplicate, and generate individual account statements.'**
+  String get walletStatementsEmptyMessage;
+
+  /// No description provided for @walletStatementsChooseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Excel Files'**
+  String get walletStatementsChooseFiles;
+
+  /// No description provided for @walletStatementsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to Read File'**
+  String get walletStatementsErrorTitle;
+
+  /// No description provided for @walletStatementsErrorFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred while reading the file.'**
+  String get walletStatementsErrorFallback;
+
+  /// No description provided for @walletStatementsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get walletStatementsRetry;
+
+  /// No description provided for @walletStatementsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or number...'**
+  String get walletStatementsSearchHint;
+
+  /// No description provided for @walletStatementsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching accounts found.'**
+  String get walletStatementsNoMatches;
+
+  /// No description provided for @walletStatementsFilesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get walletStatementsFilesLabel;
+
+  /// No description provided for @walletStatementsTransactionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get walletStatementsTransactionsLabel;
+
+  /// No description provided for @walletStatementsDuplicatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates Skipped'**
+  String get walletStatementsDuplicatesLabel;
+
+  /// No description provided for @walletStatementsAccountsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get walletStatementsAccountsLabel;
+
+  /// No description provided for @walletStatementsGapsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Gaps'**
+  String get walletStatementsGapsLabel;
+
+  /// No description provided for @walletStatementsAllKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'All Types'**
+  String get walletStatementsAllKinds;
+
+  /// No description provided for @walletStatementsCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get walletStatementsCurrencyLabel;
+
+  /// No description provided for @walletStatementsAllCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'All Currencies'**
+  String get walletStatementsAllCurrencies;
+
+  /// No description provided for @walletStatementsKindSubscriber.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriber'**
+  String get walletStatementsKindSubscriber;
+
+  /// No description provided for @walletStatementsKindMerchantPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant Point'**
+  String get walletStatementsKindMerchantPoint;
+
+  /// No description provided for @walletStatementsKindExternalWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'External Wallet'**
+  String get walletStatementsKindExternalWallet;
+
+  /// No description provided for @walletStatementsKindCashAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Agent'**
+  String get walletStatementsKindCashAgent;
+
+  /// No description provided for @walletStatementsKindDepositor.
+  ///
+  /// In en, this message translates to:
+  /// **'Depositor'**
+  String get walletStatementsKindDepositor;
+
+  /// No description provided for @walletStatementsKindRemittanceSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Remittance Sender'**
+  String get walletStatementsKindRemittanceSender;
+
+  /// No description provided for @walletStatementsKindBillSubscriber.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill / Recharge'**
+  String get walletStatementsKindBillSubscriber;
+
+  /// No description provided for @walletStatementsKindBillService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service Category'**
+  String get walletStatementsKindBillService;
+
+  /// No description provided for @walletStatementsKindInternalFx.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal FX'**
+  String get walletStatementsKindInternalFx;
+
+  /// No description provided for @walletStatementsKindUnclassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get walletStatementsKindUnclassified;
+
+  /// No description provided for @walletStatementsTotalDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Debit'**
+  String get walletStatementsTotalDebit;
+
+  /// No description provided for @walletStatementsTotalCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Credit'**
+  String get walletStatementsTotalCredit;
+
+  /// No description provided for @walletStatementsNetBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Net ({currency})'**
+  String walletStatementsNetBalance(String currency);
+
+  /// No description provided for @walletStatementsExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get walletStatementsExportPdf;
+
+  /// No description provided for @walletStatementsExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel'**
+  String get walletStatementsExportExcel;
+
+  /// No description provided for @walletStatementsRunningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance: {balance}'**
+  String walletStatementsRunningBalance(String balance);
+
+  /// No description provided for @walletStatementsReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Ref: {reference}'**
+  String walletStatementsReference(String reference);
+
+  /// No description provided for @walletStatementsMovementsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tx'**
+  String walletStatementsMovementsCount(int count);
+
+  /// No description provided for @walletStatementsImportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {added} new transactions ({skipped} duplicates skipped)'**
+  String walletStatementsImportSummary(int added, int skipped);
+
+  /// No description provided for @walletStatementsClearConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Saved Ledger?'**
+  String get walletStatementsClearConfirmTitle;
+
+  /// No description provided for @walletStatementsClearConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This will delete all saved wallet accounts and transactions from local storage.'**
+  String get walletStatementsClearConfirmMessage;
+
+  /// No description provided for @walletStatementsSortHighestVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest Volume'**
+  String get walletStatementsSortHighestVolume;
+
+  /// No description provided for @walletStatementsSortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Recent'**
+  String get walletStatementsSortRecent;
+
+  /// No description provided for @walletStatementsSortNameAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A-Z)'**
+  String get walletStatementsSortNameAsc;
+
+  /// No description provided for @walletStatementsSortMostTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Transactions'**
+  String get walletStatementsSortMostTransactions;
+
+  /// No description provided for @walletStatementsKindPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point'**
+  String get walletStatementsKindPoint;
+
+  /// No description provided for @walletStatementsKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other / Remittances'**
+  String get walletStatementsKindOther;
+
+  /// No description provided for @walletStatementsAddTxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Transaction'**
+  String get walletStatementsAddTxTitle;
+
+  /// No description provided for @walletStatementsAddTxTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add manual transaction'**
+  String get walletStatementsAddTxTooltip;
+
+  /// No description provided for @walletStatementsAccountTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Type'**
+  String get walletStatementsAccountTypeLabel;
+
+  /// No description provided for @walletStatementsPointNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Point Number'**
+  String get walletStatementsPointNumberLabel;
+
+  /// No description provided for @walletStatementsPhoneNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number'**
+  String get walletStatementsPhoneNumberLabel;
+
+  /// No description provided for @walletStatementsAccountNameOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Name (Optional)'**
+  String get walletStatementsAccountNameOptionalLabel;
+
+  /// No description provided for @walletStatementsTxDirectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Type'**
+  String get walletStatementsTxDirectionLabel;
+
+  /// No description provided for @walletStatementsTxDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit (Out)'**
+  String get walletStatementsTxDebit;
+
+  /// No description provided for @walletStatementsTxCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit (In)'**
+  String get walletStatementsTxCredit;
+
+  /// No description provided for @walletStatementsAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get walletStatementsAmountLabel;
+
+  /// No description provided for @walletStatementsOperationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation Description'**
+  String get walletStatementsOperationLabel;
+
+  /// No description provided for @walletStatementsNoteOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (Optional)'**
+  String get walletStatementsNoteOptionalLabel;
+
+  /// No description provided for @walletStatementsSaveTxAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Transaction'**
+  String get walletStatementsSaveTxAction;
+
+  /// No description provided for @walletStatementsValidationNumberRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid number'**
+  String get walletStatementsValidationNumberRequired;
+
+  /// No description provided for @walletStatementsValidationAmountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an amount greater than 0'**
+  String get walletStatementsValidationAmountRequired;
+
+  /// No description provided for @walletStatementsValidationOperationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an operation description'**
+  String get walletStatementsValidationOperationRequired;
+
+  /// No description provided for @walletStatementsReassignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Transaction'**
+  String get walletStatementsReassignTitle;
+
+  /// No description provided for @walletStatementsReassignTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another account'**
+  String get walletStatementsReassignTooltip;
+
+  /// No description provided for @walletStatementsReassignFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current account: {account}'**
+  String walletStatementsReassignFromLabel(String account);
+
+  /// No description provided for @walletStatementsReassignExistingTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing Account'**
+  String get walletStatementsReassignExistingTab;
+
+  /// No description provided for @walletStatementsReassignNewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'New Account'**
+  String get walletStatementsReassignNewTab;
+
+  /// No description provided for @walletStatementsSearchAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or number...'**
+  String get walletStatementsSearchAccountHint;
+
+  /// No description provided for @walletStatementsNoMatchingAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching accounts found'**
+  String get walletStatementsNoMatchingAccounts;
+
+  /// No description provided for @walletStatementsReassignAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Transaction'**
+  String get walletStatementsReassignAction;
+
+  /// No description provided for @walletStatementsManualTxSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction saved successfully'**
+  String get walletStatementsManualTxSavedMessage;
+
+  /// No description provided for @walletStatementsTxReassignedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction moved to target account'**
+  String get walletStatementsTxReassignedMessage;
+
+  /// No description provided for @walletStatementsSelectMultipleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select transactions'**
+  String get walletStatementsSelectMultipleTooltip;
+
+  /// No description provided for @walletStatementsSelectAllTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get walletStatementsSelectAllTooltip;
+
+  /// No description provided for @walletStatementsSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String walletStatementsSelectedCount(int count);
+
+  /// No description provided for @walletStatementsMoveSelectedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move ({count}) to another account'**
+  String walletStatementsMoveSelectedAction(int count);
+
+  /// No description provided for @walletStatementsReassignBatchSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected transactions • {currency}'**
+  String walletStatementsReassignBatchSummary(int count, String currency);
+
+  /// No description provided for @walletStatementsCurrenciesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} currencies'**
+  String walletStatementsCurrenciesCount(int count);
+
+  /// No description provided for @walletStatementsImportPhaseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading files...'**
+  String get walletStatementsImportPhaseReading;
+
+  /// No description provided for @walletStatementsImportPhaseParsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Parsing file {current} of {total}...'**
+  String walletStatementsImportPhaseParsing(int current, int total);
+
+  /// No description provided for @walletStatementsImportPhaseCommitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving transactions...'**
+  String get walletStatementsImportPhaseCommitting;
+
+  /// No description provided for @walletStatementsImportCancelledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled'**
+  String get walletStatementsImportCancelledMessage;
+
+  /// No description provided for @walletStatementsImportFailedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} file(s) failed to import'**
+  String walletStatementsImportFailedFiles(int count);
+
+  /// No description provided for @walletStatementsImportScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Wallet Statements'**
+  String get walletStatementsImportScreenTitle;
+
+  /// No description provided for @walletStatementsSelectFilesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Excel Files (.xlsx / .xls)'**
+  String get walletStatementsSelectFilesAction;
+
+  /// No description provided for @walletStatementsSelectedFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected Files ({count})'**
+  String walletStatementsSelectedFilesTitle(int count);
+
+  /// No description provided for @walletStatementsStartImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Import'**
+  String get walletStatementsStartImportAction;
+
+  /// No description provided for @walletStatementsRunInBackgroundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen; import will continue in the background.'**
+  String get walletStatementsRunInBackgroundNote;
+
+  /// No description provided for @walletStatementsImportResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Summary'**
+  String get walletStatementsImportResultTitle;
+
+  /// No description provided for @walletStatementsNewMovementsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Movements'**
+  String get walletStatementsNewMovementsLabel;
+
+  /// No description provided for @walletStatementsDuplicatesSkippedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates Skipped'**
+  String get walletStatementsDuplicatesSkippedLabel;
+
+  /// No description provided for @walletStatementsAccountsAffectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts Updated'**
+  String get walletStatementsAccountsAffectedLabel;
+
+  /// No description provided for @walletStatementsFailedFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed Files'**
+  String get walletStatementsFailedFilesTitle;
+
+  /// No description provided for @walletStatementsDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get walletStatementsDoneAction;
+
+  /// No description provided for @walletStatementsCurrencyYer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yemeni Rial'**
+  String get walletStatementsCurrencyYer;
+
+  /// No description provided for @walletStatementsCurrencySar.
+  ///
+  /// In en, this message translates to:
+  /// **'Saudi Riyal'**
+  String get walletStatementsCurrencySar;
+
+  /// No description provided for @walletStatementsCurrencyUsd.
+  ///
+  /// In en, this message translates to:
+  /// **'US Dollar'**
+  String get walletStatementsCurrencyUsd;
 }
 
 class _AppLocalizationsDelegate
