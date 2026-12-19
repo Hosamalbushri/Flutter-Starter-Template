@@ -61,10 +61,10 @@ class _BookmarkFormViewState extends State<BookmarkFormView> {
           }
           if (state.status == BookmarkFormStatus.idle &&
               state.failure != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(bookmarkFailureMessage(context, state.failure!)),
-              ),
+            AppSnackbar.show(
+              context,
+              message: bookmarkFailureMessage(context, state.failure!),
+              variant: AppSnackbarVariant.error,
             );
           }
         },
@@ -220,11 +220,11 @@ class _StickySubmitBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: _BookmarkFormColors.background(context).withValues(alpha: 0.94),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x080A192F),
+            color: context.colorScheme.shadow.withValues(alpha: 0.04),
             blurRadius: 30,
-            offset: Offset(0, -10),
+            offset: const Offset(0, -10),
           ),
         ],
       ),
@@ -254,8 +254,7 @@ class _StickySubmitBar extends StatelessWidget {
 }
 
 abstract final class _BookmarkFormColors {
-  static Color background(BuildContext context) =>
-      context.isDark ? context.colorScheme.surface : const Color(0xFFF7F9FB);
+  static Color background(BuildContext context) => context.colorScheme.surface;
   static Color text(BuildContext context) => context.colorScheme.onSurface;
   static Color mutedText(BuildContext context) =>
       context.colorScheme.onSurfaceVariant;

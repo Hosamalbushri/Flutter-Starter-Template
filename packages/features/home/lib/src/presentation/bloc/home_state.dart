@@ -7,11 +7,11 @@ part 'home_state.freezed.dart';
 @freezed
 abstract class HomeState with _$HomeState {
   const factory HomeState({
-    @Default(0) int totalBookmarks,
-    @Default(0) int recentBookmarks,
+    @Default(0) int totalItems,
+    @Default(0) int recentItemsCount,
     @Default(0) int uniqueTags,
-    @Default([]) List<BookmarkSummary> recentItems,
-    @Default([]) List<CollectionSummary> collections,
+    @Default([]) List<DashboardItem> recentItems,
+    @Default([]) List<DashboardCategory> categories,
     @Default(false) bool isLoading,
     Failure? failure,
   }) = _HomeState;

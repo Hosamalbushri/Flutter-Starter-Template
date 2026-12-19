@@ -75,7 +75,10 @@ void main() {
   ) async {
     await pumpProfile(tester);
 
-    await tester.tap(find.text('Delete Account'));
+    final deleteAccountTile = find.text('Delete Account');
+    await tester.ensureVisible(deleteAccountTile);
+    await tester.pumpAndSettle();
+    await tester.tap(deleteAccountTile);
     await tester.pumpAndSettle();
 
     // Dialog is shown with a disabled Delete button.
@@ -97,7 +100,10 @@ void main() {
   ) async {
     await pumpProfile(tester);
 
-    await tester.tap(find.text('Delete Account'));
+    final deleteAccountTile = find.text('Delete Account');
+    await tester.ensureVisible(deleteAccountTile);
+    await tester.pumpAndSettle();
+    await tester.tap(deleteAccountTile);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), testUser.username);

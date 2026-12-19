@@ -124,7 +124,7 @@ class _AddToCollectionBody extends StatelessWidget {
                           ),
                           child: FaIcon(
                             collectionIconFor(collection.icon),
-                            color: Colors.white,
+                            color: context.semanticColors.onMediaBackdrop,
                             size: 18,
                           ),
                         ),

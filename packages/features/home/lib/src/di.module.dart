@@ -14,10 +14,7 @@ class FeatureHomePackageModule extends _i526.MicroPackageModule {
   @override
   _i687.FutureOr<void> init(_i526.GetItHelper gh) {
     gh.factory<_i854.HomeBloc>(
-      () => _i854.HomeBloc(
-        gh<_i856.BookmarkStatsReader>(),
-        gh<_i856.CollectionsReader>(),
-      ),
+      () => _i854.HomeBloc(gh<_i856.DashboardDataReader>()),
     );
   }
 }

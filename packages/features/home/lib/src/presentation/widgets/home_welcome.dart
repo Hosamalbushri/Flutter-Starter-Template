@@ -99,14 +99,14 @@ class _SearchSection extends StatelessWidget {
 
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
-    required this.onAdd,
-    required this.onLibrary,
-    required this.onTags,
+    required this.onNotifications,
+    required this.onDocuments,
+    required this.onProfile,
   });
 
-  final VoidCallback onAdd;
-  final VoidCallback onLibrary;
-  final VoidCallback onTags;
+  final VoidCallback onNotifications;
+  final VoidCallback onDocuments;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -114,25 +114,25 @@ class _QuickActions extends StatelessWidget {
       children: [
         Expanded(
           child: _QuickActionTile(
-            icon: FontAwesomeIcons.plus,
-            label: context.l10n.homeQuickAdd,
-            onTap: onAdd,
+            icon: FontAwesomeIcons.bell,
+            label: context.l10n.notificationsAppBarTitle,
+            onTap: onNotifications,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _QuickActionTile(
-            icon: FontAwesomeIcons.layerGroup,
-            label: context.l10n.homeQuickLibrary,
-            onTap: onLibrary,
+            icon: FontAwesomeIcons.fileLines,
+            label: context.l10n.homeQuickDocuments,
+            onTap: onDocuments,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _QuickActionTile(
-            icon: FontAwesomeIcons.tags,
-            label: context.l10n.homeQuickTags,
-            onTap: onTags,
+            icon: FontAwesomeIcons.user,
+            label: context.l10n.navProfile,
+            onTap: onProfile,
           ),
         ),
       ],
@@ -241,10 +241,10 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-class _SuggestedBookmarksSection extends StatelessWidget {
-  const _SuggestedBookmarksSection({required this.items});
+class _SuggestedItemsSection extends StatelessWidget {
+  const _SuggestedItemsSection({required this.items});
 
-  final List<BookmarkSummary> items;
+  final List<DashboardItem> items;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +253,7 @@ class _SuggestedBookmarksSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(title: context.l10n.homeSuggestedTitle),
+        _SectionHeader(title: context.l10n.homeSuggestedLabel),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -264,7 +264,7 @@ class _SuggestedBookmarksSection extends StatelessWidget {
                 if (index > 0) const SizedBox(width: AppSpacing.md),
                 SizedBox(
                   width: 240,
-                  child: _SuggestedBookmarkCard(bookmark: item),
+                  child: _SuggestedItemCard(item: item),
                 ),
               ],
             ],
@@ -275,29 +275,31 @@ class _SuggestedBookmarksSection extends StatelessWidget {
   }
 }
 
-class _SuggestedBookmarkCard extends StatelessWidget {
-  const _SuggestedBookmarkCard({required this.bookmark});
+class _SuggestedItemCard extends StatelessWidget {
+  const _SuggestedItemCard({required this.item});
 
-  final BookmarkSummary bookmark;
+  final DashboardItem item;
 
   @override
   Widget build(BuildContext context) {
-    final label = bookmark.tags.isNotEmpty
-        ? bookmark.tags.first
-        : context.l10n.homeBookmarkVisualFallback;
+    final label = item.tags.isNotEmpty
+        ? item.tags.first
+        : context.l10n.homeItemFallbackLabel;
 
     return _ElevatedSurface(
       child: InkWell(
-        onTap: () => context.push<void>('/bookmarks/${bookmark.id}'),
+        onTap: item.routePath == null
+            ? null
+            : () => context.push<void>(item.routePath!),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _BookmarkVisual(
+            _ItemVisual(
               icon: FontAwesomeIcons.clockRotateLeft,
               label: label,
               height: 96,
-              linkUrl: bookmark.url,
-              fallbackImageUrl: bookmark.fallbackThumbnailUrl,
+              linkUrl: item.subtitle,
+              fallbackImageUrl: item.fallbackThumbnailUrl,
               colors: [
                 context.colorScheme.tertiaryContainer,
                 context.colorScheme.secondaryContainer,
@@ -309,7 +311,7 @@ class _SuggestedBookmarkCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bookmark.title,
+                    item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.labelLarge?.copyWith(
@@ -317,16 +319,18 @@ class _SuggestedBookmarkCard extends StatelessWidget {
                       color: context.colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    bookmark.url,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.outline,
-                      fontWeight: FontWeight.w600,
+                  if (item.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      item.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: context.colorScheme.outline,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -337,110 +341,61 @@ class _SuggestedBookmarkCard extends StatelessWidget {
   }
 }
 
-class _FeaturedCollectionsSection extends StatelessWidget {
-  const _FeaturedCollectionsSection({required this.collections});
+class _FeaturedCategoriesSection extends StatelessWidget {
+  const _FeaturedCategoriesSection({required this.categories});
 
-  final List<CollectionSummary> collections;
+  final List<DashboardCategory> categories;
 
   @override
   Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(
-          title: context.l10n.homeFeaturedCollections,
-          actionLabel: collections.isEmpty
-              ? context.l10n.homeCreateCollection
-              : context.l10n.homeViewAllBookmarks,
-          onActionPressed: collections.isEmpty
-              ? () => context.push<void>('/collections/new')
-              : () => context.push<void>('/collections'),
-        ),
+        _SectionHeader(title: context.l10n.homeCategoriesTitle),
         const SizedBox(height: AppSpacing.md),
-        if (collections.isEmpty)
-          _CollectionCreateCard(
-            onTap: () => context.push<void>('/collections/new'),
-          )
-        else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                for (final (index, collection) in collections.indexed) ...[
-                  if (index > 0) const SizedBox(width: AppSpacing.md),
-                  CollectionCard(
-                    collection: collection,
-                    onTap: () =>
-                        context.push<void>('/collections/${collection.id}'),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              for (final (index, cat) in categories.indexed) ...[
+                if (index > 0) const SizedBox(width: AppSpacing.md),
+                CollectionCard(
+                  collection: CollectionSummary(
+                    id: cat.id,
+                    name: cat.name,
+                    icon: cat.iconToken,
+                    color: cat.color,
+                    itemCount: cat.itemCount,
                   ),
-                ],
+                  onTap: cat.routePath == null
+                      ? () {}
+                      : () => context.push<void>(cat.routePath!),
+                ),
               ],
-            ),
+            ],
           ),
+        ),
       ],
     );
   }
 }
 
-class _CollectionCreateCard extends StatelessWidget {
-  const _CollectionCreateCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      clipBehavior: Clip.antiAlias,
-      color: context.colorScheme.surfaceContainerHighest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.layerGroup,
-                color: context.colorScheme.onSurfaceVariant,
-                size: AppIconSize.md,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  context.l10n.collectionsEmptyMessage,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              FaIcon(
-                FontAwesomeIcons.plus,
-                color: context.colorScheme.primary,
-                size: AppIconSize.sm,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeeklyDigestPanel extends StatelessWidget {
-  const _WeeklyDigestPanel({
+class _SummaryDigestPanel extends StatelessWidget {
+  const _SummaryDigestPanel({
+    required this.totalCount,
     required this.recentCount,
     required this.onPressed,
   });
 
+  final int totalCount;
   final int recentCount;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Material(
       clipBehavior: Clip.antiAlias,
       color: context.colorScheme.secondaryContainer,
@@ -466,7 +421,7 @@ class _WeeklyDigestPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n.homeWeeklyDigestEyebrow,
+                  l10n.homeActivitySummaryEyebrow,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSecondaryContainer,
                     fontWeight: FontWeight.w800,
@@ -475,7 +430,7 @@ class _WeeklyDigestPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  context.l10n.homeWeeklyDigestHeadline,
+                  l10n.homeWorkspaceOverviewTitle,
                   style: context.textTheme.titleLarge?.copyWith(
                     color: context.colorScheme.onSecondaryContainer,
                     fontWeight: FontWeight.w800,
@@ -483,7 +438,7 @@ class _WeeklyDigestPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  context.l10n.homeWeeklyDigestBody(recentCount),
+                  l10n.homeWorkspaceOverviewSummary(totalCount, recentCount),
                   style: context.textTheme.bodySmall?.copyWith(
                     color: context.colorScheme.onSecondaryContainer.withValues(
                       alpha: 0.78,
@@ -494,7 +449,7 @@ class _WeeklyDigestPanel extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton(
                   onPressed: onPressed,
-                  child: Text(context.l10n.homeReadDigest),
+                  child: Text(context.l10n.commonRetry),
                 ),
               ],
             ),
@@ -506,53 +461,18 @@ class _WeeklyDigestPanel extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    this.actionLabel,
-    this.onActionPressed,
-  });
+  const _SectionHeader({required this.title});
 
   final String title;
-  final String? actionLabel;
-  final VoidCallback? onActionPressed;
 
   @override
   Widget build(BuildContext context) {
-    final action = actionLabel != null && onActionPressed != null
-        ? TextButton(
-            onPressed: onActionPressed,
-            child: Text(actionLabel!),
-          )
-        : null;
-    final titleWidget = Text(
+    return Text(
       title,
       style: context.textTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w800,
         color: context.colorScheme.onSurface,
       ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scaled = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
-        if (action != null && (constraints.maxWidth < 480 || scaled)) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              titleWidget,
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: action,
-              ),
-            ],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: titleWidget),
-            ?action,
-          ],
-        );
-      },
     );
   }
 }
@@ -580,8 +500,8 @@ class _ElevatedSurface extends StatelessWidget {
   }
 }
 
-class _BookmarkVisual extends StatelessWidget {
-  const _BookmarkVisual({
+class _ItemVisual extends StatelessWidget {
+  const _ItemVisual({
     required this.icon,
     required this.label,
     required this.height,
@@ -633,8 +553,8 @@ class _BookmarkVisual extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0),
-                      Colors.black.withValues(alpha: 0.24),
+                      context.colorScheme.scrim.withValues(alpha: 0),
+                      context.colorScheme.scrim.withValues(alpha: 0.24),
                     ],
                   ),
                 ),

@@ -97,6 +97,44 @@ void main() {
       );
     });
 
+    testWidgets('rapid selection changes keep switcher keys unique', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(390, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      var selectedIndex = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => AppAdaptiveScaffold(
+              destinations: destinations,
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (index) {
+                setState(() => selectedIndex = index);
+              },
+              body: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('bottomNavigationDestination-1')),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('bottomNavigationDestination-0')),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(selectedIndex, 0);
+    });
+
     testWidgets('raised center action is independent from destinations', (
       tester,
     ) async {
@@ -131,7 +169,7 @@ void main() {
 
       final decoration = tester.widget<DecoratedBox>(center).decoration;
       expect((decoration as BoxDecoration).shape, BoxShape.rectangle);
-      expect(decoration.borderRadius, BorderRadius.circular(15));
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.full));
 
       final firstDestination = tester.getRect(
         find.byKey(const ValueKey('bottomNavigationDestination-0')),
@@ -1782,7 +1820,10 @@ void main() {
                   as BoxDecoration;
           expect(centerDecoration.gradient, isNotNull);
           expect(centerDecoration.shape, BoxShape.rectangle);
-          expect(centerDecoration.borderRadius, BorderRadius.circular(15));
+          expect(
+            centerDecoration.borderRadius,
+            BorderRadius.circular(AppRadius.full),
+          );
           final centerMaterial = tester.widget<Material>(
             find.descendant(
               of: find.byKey(const ValueKey('bottomNavigationCenterAction')),
@@ -2058,6 +2099,226 @@ void main() {
                 findsOneWidget,
               );
             }
+          }
+        },
+      );
+
+      testWidgets(
+        'ultra-narrow widths (260, 280) with 5 destinations keep circular pills without overflow',
+        (tester) async {
+          final fiveDestinations = List.generate(
+            5,
+            (i) => AppDestination(
+              icon: destinations[i % destinations.length].icon,
+              label: 'Tab $i',
+            ),
+          );
+
+          for (final width in [260.0, 280.0]) {
+            tester.view.physicalSize = Size(width, 640);
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
+            await tester.pumpWidget(
+              MaterialApp(
+                home: AppAdaptiveScaffold(
+                  destinations: fiveDestinations,
+                  selectedIndex: 0,
+                  onDestinationSelected: (_) {},
+                  centerAction: AppCenterAction(
+                    icon: FontAwesomeIcons.plus,
+                    onPressed: () {},
+                  ),
+                  body: const SizedBox(),
+                ),
+              ),
+            );
+
+            expect(tester.takeException(), isNull);
+            final pillSize = tester.getSize(
+              find.byKey(
+                const ValueKey('bottomNavigationDestinationSurface-0'),
+              ),
+            );
+            expect(pillSize.width, closeTo(pillSize.height, 0.01));
+            expect(pillSize.width, greaterThanOrEqualTo(28.0));
+            expect(
+              tester.getSize(
+                find.byKey(const ValueKey('bottomNavigationCenterAction')),
+              ),
+              const Size.square(42),
+            );
+          }
+        },
+      );
+
+      testWidgets(
+        'short viewport height tightens bar height and updates inset scope',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 420);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          late double reportedInset;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: AppAdaptiveScaffold(
+                destinations: destinations,
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                centerAction: AppCenterAction(
+                  icon: FontAwesomeIcons.plus,
+                  onPressed: () {},
+                ),
+                body: Builder(
+                  builder: (context) {
+                    reportedInset = AppAdaptiveScaffold.bottomBarInsetOf(
+                      context,
+                    );
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          // 62 barHeight + 20 centerLift = 82.
+          expect(reportedInset, 82.0);
+        },
+      );
+
+      testWidgets(
+        'horizontal safe area insets keep floating bar inside safe bounds',
+        (tester) async {
+          tester.view.physicalSize = const Size(500, 800);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  viewPadding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
+                child: child!,
+              ),
+              home: AppAdaptiveScaffold(
+                destinations: destinations,
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                body: const SizedBox(),
+              ),
+            ),
+          );
+
+          final surfaceRect = tester.getRect(
+            find.byKey(const ValueKey('bottomNavigationFloatingSurface')),
+          );
+          expect(surfaceRect.left, greaterThanOrEqualTo(24.0));
+          expect(surfaceRect.right, lessThanOrEqualTo(500.0 - 24.0));
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'quick actions overlay handles narrow width and large text scale',
+        (tester) async {
+          tester.view.physicalSize = const Size(280, 600);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: const TextScaler.linear(1.6),
+                ),
+                child: child!,
+              ),
+              home: AppAdaptiveScaffold(
+                destinations: destinations,
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                centerAction: AppCenterAction(
+                  icon: FontAwesomeIcons.plus,
+                  label: 'Create',
+                  menuLabel: 'Quick actions',
+                  onPressed: () {},
+                  quickActions: [
+                    AppQuickAction(
+                      icon: FontAwesomeIcons.link,
+                      label: 'Add link',
+                      onPressed: () {},
+                    ),
+                    AppQuickAction(
+                      icon: FontAwesomeIcons.layerGroup,
+                      label: 'New collection',
+                      onPressed: () {},
+                    ),
+                    AppQuickAction(
+                      icon: FontAwesomeIcons.bookmark,
+                      label: 'Library',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+                body: const SizedBox(),
+              ),
+            ),
+          );
+
+          await tester.tap(
+            find.byKey(const ValueKey('bottomNavigationCenterAction')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('quickActionsMenu')),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'phone landscape viewport keeps floating bottom bar without overflow',
+        (tester) async {
+          final fiveDestinations = List.generate(
+            5,
+            (i) => AppDestination(
+              icon: destinations[i % destinations.length].icon,
+              label: 'Tab $i',
+            ),
+          );
+
+          for (final width in [700.0, 900.0]) {
+            tester.view.physicalSize = Size(width, 340);
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
+            await tester.pumpWidget(
+              MaterialApp(
+                home: AppAdaptiveScaffold(
+                  destinations: fiveDestinations,
+                  selectedIndex: 0,
+                  onDestinationSelected: (_) {},
+                  centerAction: AppCenterAction(
+                    icon: FontAwesomeIcons.plus,
+                    onPressed: () {},
+                  ),
+                  body: const SizedBox(),
+                ),
+              ),
+            );
+
+            expect(find.byType(NavigationRail), findsNothing);
+            expect(
+              find.byKey(const ValueKey('bottomNavigationFloatingSurface')),
+              findsOneWidget,
+            );
+            expect(tester.takeException(), isNull);
           }
         },
       );

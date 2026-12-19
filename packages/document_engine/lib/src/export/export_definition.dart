@@ -56,16 +56,24 @@ class ExportDefinition {
 
   /// Sanitizes string value against formula injection attacks when [protectFormulas] is true.
   static String sanitizeFormula(String value) {
-    if (value.isEmpty) return value;
-    final trimmed = value.trimLeft();
-    if (trimmed.isEmpty) return value;
-    final leadingWhitespace = value.substring(0, value.length - trimmed.length);
-    if (leadingWhitespace.contains('\t') || leadingWhitespace.contains('\r')) {
-      return "'$value";
-    }
-    final first = trimmed[0];
-    if (first == '=' || first == '+' || first == '-' || first == '@') {
-      return "'$value";
+    final len = value.length;
+    if (len == 0) return value;
+    var i = 0;
+    while (i < len) {
+      final cu = value.codeUnitAt(i);
+      if (cu == 0x20 || cu == 0x0A || cu == 0x0B || cu == 0x0C) {
+        i++;
+        continue;
+      }
+      if (cu == 0x09 || cu == 0x0D) {
+        // Leading tab or carriage return triggers formula injection guard.
+        return "'$value";
+      }
+      if (cu == 0x3D || cu == 0x2B || cu == 0x2D || cu == 0x40) {
+        // '=', '+', '-', '@'
+        return "'$value";
+      }
+      return value;
     }
     return value;
   }

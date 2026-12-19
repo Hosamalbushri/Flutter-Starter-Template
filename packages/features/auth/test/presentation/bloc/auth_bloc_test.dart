@@ -3,6 +3,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:feature_auth/src/presentation/bloc/auth_bloc.dart';
 import 'package:feature_auth/src/presentation/bloc/auth_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../../support.dart';
 
@@ -228,6 +229,74 @@ void main() {
           const AuthState.signingOut(testUser),
           const AuthState.initial(),
         ],
+      );
+    });
+
+    group('add-account preservation', () {
+      const userB = AuthUser(id: 'user-2', username: 'bob');
+
+      blocTest<AuthBloc, AuthState>(
+        'preserves activeUser during submitting and on failure so active '
+        'session is never dropped',
+        build: () {
+          when(
+            () => mockSignIn((username: 'bob', password: 'wrong')),
+          ).thenAnswer(
+            (_) async => const Err(InvalidCredentialsFailure('Bad password')),
+          );
+          return bloc;
+        },
+        seed: () => const AuthState.authenticated(testUser),
+        act: (bloc) => bloc.add(
+          const AuthSignInRequested(username: 'bob', password: 'wrong'),
+        ),
+        expect: () => [
+          const AuthState.submitting(activeUser: testUser),
+          const AuthState.failure(
+            InvalidCredentialsFailure('Bad password'),
+            activeUser: testUser,
+          ),
+        ],
+      );
+
+      blocTest<AuthBloc, AuthState>(
+        'switches activeUser only after second account sign-in succeeds',
+        build: () {
+          when(
+            () => mockSignIn((username: 'bob', password: 'secret')),
+          ).thenAnswer((_) async => const Ok(userB));
+          return bloc;
+        },
+        seed: () => const AuthState.authenticated(testUser),
+        act: (bloc) => bloc.add(
+          const AuthSignInRequested(username: 'bob', password: 'secret'),
+        ),
+        expect: () => [
+          const AuthState.submitting(activeUser: testUser),
+          const AuthState.authenticated(userB),
+        ],
+      );
+
+      blocTest<AuthBloc, AuthState>(
+        'AuthErrorCleared restores AuthAuthenticated(activeUser) without '
+        'clearing the active user',
+        build: () => bloc,
+        seed: () => const AuthState.failure(
+          InvalidCredentialsFailure('Bad password'),
+          activeUser: testUser,
+        ),
+        act: (bloc) => bloc.add(const AuthErrorCleared()),
+        expect: () => [const AuthState.authenticated(testUser)],
+      );
+
+      blocTest<AuthBloc, AuthState>(
+        'AuthErrorCleared resets to initial when no activeUser was present',
+        build: () => bloc,
+        seed: () => const AuthState.failure(
+          InvalidCredentialsFailure('Bad password'),
+        ),
+        act: (bloc) => bloc.add(const AuthErrorCleared()),
+        expect: () => [const AuthState.initial()],
       );
     });
   });

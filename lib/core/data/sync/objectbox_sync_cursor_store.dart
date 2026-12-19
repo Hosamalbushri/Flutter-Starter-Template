@@ -16,7 +16,7 @@ class ObjectBoxSyncCursorStore implements SyncCursorStore {
         .query(SyncCursorEntity_.resource.equals(resource))
         .build();
     try {
-      return query.findFirst()?.rev ?? 0;
+      return (await query.findFirstAsync())?.rev ?? 0;
     } finally {
       query.close();
     }
@@ -29,11 +29,11 @@ class ObjectBoxSyncCursorStore implements SyncCursorStore {
         .build();
     final SyncCursorEntity? existing;
     try {
-      existing = query.findFirst();
+      existing = await query.findFirstAsync();
     } finally {
       query.close();
     }
-    _box.put(
+    await _box.putAsync(
       existing == null
           ? SyncCursorEntity(resource: resource, rev: rev)
           : (existing..rev = rev),

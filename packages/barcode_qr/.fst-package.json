@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "generator": "fst",
+  "name": "barcode_qr",
+  "type": "ui",
+  "dependencies": [
+    "app_ui",
+    "architecture",
+    "localization"
+  ],
+  "ownedFiles": [
+    "lib/barcode_qr.dart",
+    "lib/src/barcode_qr.dart",
+    "pubspec.yaml",
+    "test/barcode_qr_test.dart"
+  ]
+}

@@ -16,7 +16,10 @@ import '../local/collections_local_data_source.dart';
 /// sync. The UI gets immediate confirmation regardless of network state.
 @LazySingleton(as: CollectionsRepository)
 class CollectionsRepositoryImpl
-    implements CollectionsRepository, CollectionsImportBatchRepository {
+    implements
+        CollectionsRepository,
+        CollectionsImportBatchRepository,
+        CollectionsImportDirtyMarker {
   CollectionsRepositoryImpl(this._local, this._sync, this._uuid, this._atomic);
 
   final CollectionsLocalDataSource _local;
@@ -129,6 +132,9 @@ class CollectionsRepositoryImpl
     _importBatchDirty = false;
     if (shouldSync) _sync.sync().fire();
   }
+
+  @override
+  void markImportDirty() => _importBatchDirty = true;
 
   void _requestSync() {
     if (_atomic.isActive) {

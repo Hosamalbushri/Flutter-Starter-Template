@@ -15,8 +15,14 @@ import 'bloc/auth_state.dart';
 /// is still settling ([SessionStatus.unknown]).
 SessionStatus sessionStatusFor(AuthState state) => switch (state) {
   AuthAuthenticated() || AuthSigningOut() => SessionStatus.authenticated,
-  AuthInitial() || AuthFailure() => SessionStatus.unauthenticated,
-  AuthRestoring() || AuthSubmitting() => SessionStatus.unknown,
+  AuthSubmitting(:final activeUser) =>
+    activeUser != null ? SessionStatus.authenticated : SessionStatus.unknown,
+  AuthFailure(:final activeUser) =>
+    activeUser != null
+        ? SessionStatus.authenticated
+        : SessionStatus.unauthenticated,
+  AuthInitial() => SessionStatus.unauthenticated,
+  AuthRestoring() => SessionStatus.unknown,
 };
 
 /// Adapts [AuthBloc] to the app-wide [Session] contract.
@@ -27,21 +33,28 @@ SessionStatus sessionStatusFor(AuthState state) => switch (state) {
 class AuthSession extends ChangeNotifier implements Session {
   AuthSession(this._bloc, this._sessionTermination) {
     _subscription = _bloc.stream.listen((_) => notifyListeners());
-    _terminationSubscription = _sessionTermination.terminations.listen((_) {
-      _bloc.add(const AuthSessionCleared());
+    _terminationSubscription = _sessionTermination.accountTerminations.listen((
+      accountId,
+    ) {
+      _bloc.add(AuthSessionCleared(accountId: accountId));
     });
   }
 
   final AuthBloc _bloc;
   final SessionTerminationNotifier _sessionTermination;
   late final StreamSubscription<AuthState> _subscription;
-  late final StreamSubscription<void> _terminationSubscription;
+  late final StreamSubscription<String?> _terminationSubscription;
 
   @override
   AuthUser? get currentUser => switch (_bloc.state) {
     AuthAuthenticated(:final user) || AuthSigningOut(:final user) => user,
+    AuthSubmitting(:final activeUser) ||
+    AuthFailure(:final activeUser) => activeUser,
     _ => null,
   };
+
+  @override
+  List<AuthUser> get accounts => _bloc.accounts;
 
   @override
   bool get isSigningOut => _bloc.state is AuthSigningOut;
@@ -61,6 +74,21 @@ class AuthSession extends ChangeNotifier implements Session {
     _bloc.add(const AuthSessionRestoreRequested());
     await settled;
   }
+
+  @override
+  Future<void> switchAccount(String userId) async {
+    if (currentUser?.id == userId) return;
+    final settled = _bloc.stream.firstWhere(
+      (state) => state is AuthAuthenticated || state is AuthFailure,
+      orElse: () => _bloc.state,
+    );
+    _bloc.add(AuthSwitchAccountRequested(userId));
+    await settled;
+  }
+
+  @override
+  void signOutAccount(String userId) =>
+      _bloc.add(AuthSignOutAccountRequested(userId));
 
   @override
   void signOut() => _bloc.add(const AuthSignOutRequested());

@@ -219,6 +219,17 @@ void main() async {
 
 ---
 
+## Unified Print & Import Configuration
+
+Feature packages should not build custom print preview or import UIs. Instead, configure:
+
+- `UnifiedPrintConfig` (`lib/src/print/unified_print_config.dart`) + `PdfReportOptions` (`ReportLayoutStyle`, font sizes, `maxPages`, `tableChunkSize`) and open `UnifiedPrintHelper.openPreview` from `shared_ui`.
+- `UnifiedImportConfig` (`lib/src/import/unified_import_config.dart`) + `ImportDefinition` and open `UnifiedImportHelper.openImport` from `shared_ui`.
+
+See [docs/document-workflows.md](../../docs/document-workflows.md) for full integration examples and coding rules.
+
+---
+
 ## Testing & Quality Gates
 
 Run all automated unit tests:

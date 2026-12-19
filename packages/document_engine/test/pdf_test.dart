@@ -65,8 +65,19 @@ void main() {
 
       expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
       expect(pdfSource, contains('/ToUnicode'));
-      expect(pdfSource, contains('DejaVuSans'));
+      expect(pdfSource, contains('TraditionalArabic'));
       expect(bytes.length, greaterThan(10000));
+    });
+
+    test('embeds bundled Cairo font when fontFamily is cairo', () async {
+      final (definition, dataset) =
+          ReferenceReportFixtures.createSupplierStatementReport();
+      const cairoRenderer = PdfReportRenderer(
+        options: PdfReportOptions(fontFamily: 'cairo'),
+      );
+      final bytes = await cairoRenderer.render(definition, dataset);
+      final pdfSource = latin1.decode(bytes, allowInvalid: true);
+      expect(pdfSource, contains('Cairo'));
     });
 
     test('renders multi-page dataset across page boundaries', () async {
@@ -114,6 +125,138 @@ void main() {
         () => renderer.render(definition, dataset, cancellationToken: token),
         throwsA(isA<DocumentCancellationFailure>()),
       );
+    });
+
+    test(
+      'renders compactTable and detailedCards with custom font sizes',
+      () async {
+        final (definition, dataset) =
+            ReferenceReportFixtures.createSalesReport();
+
+        for (final style in ReportLayoutStyle.values) {
+          final styledRenderer = PdfReportRenderer(
+            options: PdfReportOptions(
+              layoutStyle: style,
+              titleFontSize: 20,
+              headerFontSize: 11,
+              bodyFontSize: 10,
+              stripedRows: true,
+            ),
+          );
+          final bytes = await styledRenderer.render(definition, dataset);
+          expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+          expect(bytes.length, greaterThan(1000));
+        }
+      },
+    );
+
+    test(
+      'UnifiedPrintConfig resolves dataset directly or via builder',
+      () async {
+        final (definition, dataset) =
+            ReferenceReportFixtures.createSalesReport();
+        final direct = UnifiedPrintConfig(
+          title: 'Sales',
+          fileNamePrefix: 'sales',
+          reportDefinition: definition,
+          dataset: dataset,
+        );
+        expect(await direct.resolveDataset(), same(dataset));
+
+        final lazy = UnifiedPrintConfig(
+          title: 'Sales',
+          fileNamePrefix: 'sales',
+          reportDefinition: definition,
+          datasetBuilder: (_) async => dataset,
+        );
+        expect(await lazy.resolveDataset(), same(dataset));
+      },
+    );
+
+    test(
+      'renders large 2,000-row dataset (>20 pages) via isolate and chunking',
+      () async {
+        final (baseDef, _) = ReferenceReportFixtures.createSalesReport();
+        final manyRows = List<DocumentRow>.generate(
+          2000,
+          (i) => DocumentRow(
+            index: i,
+            cells: {
+              'region': DocumentValue.from(i < 1000 ? 'North' : 'South'),
+              'rep': DocumentValue.from('Rep #$i'),
+              'ordersCount': DocumentValue.from(i + 1),
+              'revenue': DocumentValue.from(
+                DecimalNumber.fromInt((i + 1) * 10),
+              ),
+              'commission': DocumentValue.from(DecimalNumber.fromInt(i + 1)),
+            },
+          ),
+        );
+
+        final schema = DocumentDefinition(
+          id: 'large_dataset_schema',
+          title: 'Large 2000-Row Report',
+          columns: baseDef.columns,
+        );
+        final dataset = DocumentDataset(definition: schema, rows: manyRows);
+
+        final bytes = await renderer.render(baseDef, dataset);
+        expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+        expect(bytes.length, greaterThan(10000));
+      },
+    );
+
+    test('renders RTL report with 3-tier grouped column headers', () async {
+      final columns = [
+        DocumentColumn.text(id: 'sku', label: 'الرمز'),
+        DocumentColumn.text(id: 'name', label: 'اسم الصنف'),
+        DocumentColumn.integer(
+          id: 'exp_main',
+          label: 'رئيسي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+        DocumentColumn.integer(
+          id: 'exp_sub',
+          label: 'فرعي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+        DocumentColumn.integer(
+          id: 'exp_ana',
+          label: 'تحليلي',
+          groupLabel: 'الرصيد الدفتري',
+        ),
+      ];
+      final def = ReportDefinition(
+        id: 'grouped_test',
+        title: 'كشف العجز',
+        columns: columns,
+        textDirection: DocumentTextDirection.rtl,
+      );
+      final schema = DocumentDefinition(
+        id: 'grouped_test',
+        title: 'كشف العجز',
+        columns: columns,
+      );
+      final dataset = DocumentDataset(
+        definition: schema,
+        rows: [
+          DocumentRow(
+            index: 0,
+            cells: const {
+              'sku': TextDocumentValue('SKU-1'),
+              'name': TextDocumentValue('صنف تجريبي'),
+              'exp_main': IntDocumentValue(8),
+              'exp_sub': IntDocumentValue(4),
+              'exp_ana': IntDocumentValue(0),
+            },
+          ),
+        ],
+      );
+      const gridRenderer = PdfReportRenderer(
+        options: PdfReportOptions(stripedRows: true, showGridLines: true),
+      );
+      final bytes = await gridRenderer.render(def, dataset);
+      expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
     });
   });
 }

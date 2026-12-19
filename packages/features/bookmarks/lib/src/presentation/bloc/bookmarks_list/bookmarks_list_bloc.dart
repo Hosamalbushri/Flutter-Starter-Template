@@ -71,17 +71,34 @@ class BookmarksListBloc extends Bloc<BookmarksListEvent, BookmarksListState> {
 
   static const Duration searchAnalyticsDebounce =
       BookmarksSearchAnalyticsTracker.debounce;
+  static const Duration refreshCooldown = Duration(seconds: 30);
+
+  DateTime? _lastLoadedAt;
 
   Future<void> _onLoadRequested(
     BookmarksListLoadRequested event,
     Emitter<BookmarksListState> emit,
-  ) => _loadAndEmit(emit);
+  ) async {
+    final now = DateTime.now();
+    if (!event.force &&
+        _lastLoadedAt != null &&
+        now.difference(_lastLoadedAt!) < refreshCooldown) {
+      return;
+    }
+    await _loadAndEmit(emit, showLoading: state.items.isEmpty);
+  }
 
-  Future<void> _loadAndEmit(Emitter<BookmarksListState> emit) async {
-    emit(state.copyWith(isLoading: true, failure: null));
+  Future<void> _loadAndEmit(
+    Emitter<BookmarksListState> emit, {
+    bool showLoading = true,
+  }) async {
+    if (showLoading) {
+      emit(state.copyWith(isLoading: true, failure: null));
+    }
     final result = await _list();
     switch (result) {
       case Ok(value: final items):
+        _lastLoadedAt = DateTime.now();
         emit(state.copyWith(isLoading: false, items: items));
       case Err(:final failure):
         emit(state.copyWith(isLoading: false, failure: failure));

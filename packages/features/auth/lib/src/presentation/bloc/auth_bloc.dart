@@ -1,9 +1,12 @@
 import 'package:analytics/analytics.dart';
 import 'package:architecture/architecture.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
+import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/expire_session.dart';
 import '../../domain/usecases/register.dart';
 import '../../domain/usecases/restore_session.dart';
@@ -22,6 +25,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this._restoreSession,
     required this._expireSession,
     required this._analytics,
+    this._repository,
   }) : super(const AuthState.initial()) {
     on<AuthSessionRestoreRequested>(
       _onSessionRestoreRequested,
@@ -31,6 +35,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignInRequested>(_onSignInRequested, transformer: droppable());
     on<AuthRegisterRequested>(_onRegisterRequested, transformer: droppable());
     on<AuthSignOutRequested>(_onSignOutRequested, transformer: droppable());
+    on<AuthSwitchAccountRequested>(
+      _onSwitchAccountRequested,
+      transformer: droppable(),
+    );
+    on<AuthSignOutAccountRequested>(
+      _onSignOutAccountRequested,
+      transformer: droppable(),
+    );
+    on<AuthErrorCleared>(_onErrorCleared);
   }
 
   final SignInUseCase _signIn;
@@ -39,6 +52,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final RestoreSessionUseCase _restoreSession;
   final ExpireSessionUseCase _expireSession;
   final AnalyticsService _analytics;
+  final AuthRepository? _repository;
+
+  /// All persisted accounts on this device.
+  List<AuthUser> get accounts {
+    final repoAccounts = _repository?.accounts;
+    if (repoAccounts != null && repoAccounts.isNotEmpty) return repoAccounts;
+    return switch (state) {
+      AuthAuthenticated(:final user) || AuthSigningOut(:final user) => [user],
+      _ => const [],
+    };
+  }
 
   Future<void> _onSessionRestoreRequested(
     AuthSessionRestoreRequested event,
@@ -64,16 +88,63 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSessionCleared event,
     Emitter<AuthState> emit,
   ) async {
+    final repo = _repository;
+    final targetId = event.accountId;
+    final activeUser = _activeUserFromState(state);
+
+    // Late termination for an account that is no longer active: remove only
+    // that account's local session and keep the currently active user intact.
+    if (targetId != null &&
+        activeUser != null &&
+        targetId != activeUser.id &&
+        repo != null) {
+      await repo.expireAccountSession(targetId);
+      if (state is AuthAuthenticated) {
+        emit(AuthState.authenticated(activeUser));
+      }
+      return;
+    }
+
+    if (targetId != null && repo != null) {
+      final result = await repo.expireAccountSession(targetId);
+      final nextUser = switch (result) {
+        Ok(value: final u) => u,
+        Err() => null,
+      };
+      if (nextUser != null) {
+        _analytics.setCurrentUser(nextUser.id).fire();
+        emit(AuthState.authenticated(nextUser));
+      } else {
+        _analytics.setCurrentUser(null).fire();
+        emit(const AuthState.initial());
+      }
+      return;
+    }
+
     await _expireSession();
-    _analytics.setCurrentUser(null).fire();
-    emit(const AuthState.initial());
+    final fallbackUser = repo?.currentUser;
+    if (fallbackUser != null) {
+      _analytics.setCurrentUser(fallbackUser.id).fire();
+      emit(AuthState.authenticated(fallbackUser));
+    } else {
+      _analytics.setCurrentUser(null).fire();
+      emit(const AuthState.initial());
+    }
   }
+
+  AuthUser? _activeUserFromState(AuthState s) => switch (s) {
+    AuthAuthenticated(:final user) || AuthSigningOut(:final user) => user,
+    AuthSubmitting(:final activeUser) ||
+    AuthFailure(:final activeUser) => activeUser,
+    _ => null,
+  };
 
   Future<void> _onSignInRequested(
     AuthSignInRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(const AuthState.submitting());
+    final previousUser = _activeUserFromState(state);
+    emit(AuthState.submitting(activeUser: previousUser));
     final result = await _signIn((
       username: event.username,
       password: event.password,
@@ -87,7 +158,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         _analytics
             .trackLoginFailed(errorType: failure.runtimeType.toString())
             .fire();
-        emit(AuthState.failure(failure));
+        emit(AuthState.failure(failure, activeUser: previousUser));
     }
   }
 
@@ -95,7 +166,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthRegisterRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(const AuthState.submitting());
+    final previousUser = _activeUserFromState(state);
+    emit(AuthState.submitting(activeUser: previousUser));
     final result = await _register((
       username: event.username,
       password: event.password,
@@ -109,7 +181,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         _analytics
             .trackLoginFailed(errorType: failure.runtimeType.toString())
             .fire();
-        emit(AuthState.failure(failure));
+        emit(AuthState.failure(failure, activeUser: previousUser));
     }
   }
 
@@ -129,5 +201,58 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     // Sign-out is best-effort: drop session locally regardless of result so the
     // user isn't stuck if the server call failed.
     emit(const AuthState.initial());
+  }
+
+  Future<void> _onSwitchAccountRequested(
+    AuthSwitchAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final repo = _repository;
+    if (repo == null) return;
+    final result = await repo.switchAccount(event.userId);
+    switch (result) {
+      case Ok(value: final user):
+        _analytics.setCurrentUser(user.id).fire();
+        emit(AuthState.authenticated(user));
+      case Err(:final failure):
+        emit(AuthState.failure(failure));
+    }
+  }
+
+  Future<void> _onSignOutAccountRequested(
+    AuthSignOutAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final repo = _repository;
+    if (repo == null) {
+      add(const AuthSignOutRequested());
+      return;
+    }
+    final result = await repo.signOutAccount(event.userId);
+    switch (result) {
+      case Ok(value: final nextUser):
+        if (nextUser != null) {
+          _analytics.setCurrentUser(nextUser.id).fire();
+          emit(AuthState.authenticated(nextUser));
+        } else {
+          _analytics.setCurrentUser(null).fire();
+          _analytics.trackSignOut().fire();
+          emit(const AuthState.initial());
+        }
+      case Err():
+        _analytics.setCurrentUser(null).fire();
+        emit(const AuthState.initial());
+    }
+  }
+
+  void _onErrorCleared(AuthErrorCleared event, Emitter<AuthState> emit) {
+    final current = state;
+    if (current is! AuthFailure) return;
+    final activeUser = current.activeUser;
+    if (activeUser != null) {
+      emit(AuthState.authenticated(activeUser));
+    } else {
+      emit(const AuthState.initial());
+    }
   }
 }

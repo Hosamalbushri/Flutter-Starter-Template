@@ -215,6 +215,7 @@ void main() {
             refresher,
             env,
             const NoOpPerformanceTracker(),
+            SessionRequestCanceller(),
           )..httpClientAdapter = _StubAdapter(ok());
 
           final response = await dio.get<dynamic>('/health');
@@ -242,6 +243,7 @@ void main() {
           refresher,
           env,
           FirebasePerformanceTracker(firebasePerformance),
+          SessionRequestCanceller(),
         )..httpClientAdapter = _StubAdapter(ok());
 
         final response = await dio.get<dynamic>('/health');
@@ -278,6 +280,7 @@ void main() {
             refresher,
             env,
             FirebasePerformanceTracker(firebasePerformance),
+            SessionRequestCanceller(),
           )..httpClientAdapter = _StubAdapter(ok());
 
           final response = await dio.get<dynamic>('/health');

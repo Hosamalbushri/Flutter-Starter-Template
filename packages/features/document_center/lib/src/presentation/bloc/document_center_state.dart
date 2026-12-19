@@ -17,7 +17,7 @@ class DocumentCenterState {
   const DocumentCenterState({
     this.isReady = false,
     this.currentTabIndex = 0,
-    this.selectedImportDataset = 'collections',
+    this.selectedImportDataset = 'items',
     this.selectedDuplicatePolicy = DuplicatePolicy.skip,
     this.selectedFileName,
     this.selectedFileBytes,
@@ -110,6 +110,7 @@ class DocumentCenterState {
     bool clearNotice = false,
     bool clearImportError = false,
     bool clearImportResult = false,
+    bool clearImportPayload = false,
     bool clearImportProgress = false,
     bool clearExportError = false,
     bool clearExportResult = false,
@@ -124,13 +125,13 @@ class DocumentCenterState {
       selectedFileName: clearFile
           ? null
           : (selectedFileName ?? this.selectedFileName),
-      selectedFileBytes: clearFile
+      selectedFileBytes: clearFile || clearImportPayload
           ? null
           : (selectedFileBytes ?? this.selectedFileBytes),
       detectedFormat: clearFile
           ? null
           : (detectedFormat ?? this.detectedFormat),
-      importPlan: clearFile || clearImportResult
+      importPlan: clearFile || clearImportResult || clearImportPayload
           ? null
           : (importPlan ?? this.importPlan),
       committedCount: clearFile || clearImportResult

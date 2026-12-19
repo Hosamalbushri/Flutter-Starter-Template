@@ -28,6 +28,22 @@ class AppColorPalette {
     tertiary: Color(0xFF7A526A),
   );
 
+  /// Preset seed colors for user-created collections.
+  static const List<Color> collectionPresets = [
+    Color(0xFF6366F1),
+    Color(0xFFEC4899),
+    Color(0xFF0EA5E9),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFFEF4444),
+    Color(0xFF8B5CF6),
+    Color(0xFF14B8A6),
+  ];
+
+  /// Darkens [seed] toward black by [amount] (0.0 to 1.0) for gradient stops.
+  static Color darken(Color seed, [double amount = 0.28]) =>
+      Color.lerp(seed, const Color(0xFF000000), amount) ?? seed;
+
   final Color primary;
   final Color? secondary;
   final Color? tertiary;

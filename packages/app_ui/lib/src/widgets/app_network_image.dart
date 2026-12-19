@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../theme/app_icon_size.dart';
 import '../theme/app_theme.dart';
-import 'app_loading.dart';
+import 'app_skeleton.dart';
 
 /// A wrapper around [CachedNetworkImage] that provides consistent loading
 /// and error states across the app.
@@ -97,8 +97,12 @@ class AppNetworkImage extends StatelessWidget {
   }
 
   Widget _buildPlaceholder(BuildContext context, String url) {
-    return Center(
-      child: AppLoading(size: placeholderSize),
+    return AppShimmer(
+      child: AppSkeleton(
+        width: width ?? placeholderSize * 2,
+        height: height ?? placeholderSize * 2,
+        borderRadius: borderRadius,
+      ),
     );
   }
 

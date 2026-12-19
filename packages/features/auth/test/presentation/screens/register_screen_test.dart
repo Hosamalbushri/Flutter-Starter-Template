@@ -45,6 +45,7 @@ void main() {
 
   setUp(() {
     mockBloc = MockAuthBloc();
+    when(() => mockBloc.isClosed).thenReturn(false);
     when(() => mockBloc.state).thenReturn(const AuthState.initial());
     when(
       () => mockBloc.stream,

@@ -21,7 +21,6 @@ import 'package:feature_bookmarks/feature_bookmarks.dart';
 import 'package:feature_collections/feature_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_starter_template/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
@@ -349,7 +348,7 @@ Future<void> _goToBookmarksList(
   WidgetTester tester,
   Finder contextFinder,
 ) async {
-  const BookmarksListRoute().go(tester.element(contextFinder));
+  GoRouter.of(tester.element(contextFinder)).go('/bookmarks');
   await E2eApp.settle(tester);
   await tester.pumpAndSettle();
   final bookmarksTitle = find.descendant(

@@ -11,6 +11,7 @@ library;
 export 'src/di.module.dart' show FeatureNotificationsPackageModule;
 export 'src/domain/entities/app_notification.dart';
 export 'src/domain/entities/notifications_feed.dart';
+export 'src/domain/entities/push_installation_status.dart';
 export 'src/domain/entities/user_activity.dart';
 export 'src/domain/services/notifications_sync_controller.dart';
 export 'src/presentation/bloc/notifications_bloc.dart';

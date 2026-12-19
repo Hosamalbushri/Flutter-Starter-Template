@@ -155,17 +155,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     ];
 
     if (variant == AppTopBarVariant.dashboard) {
-      final semantic = context.semanticColors;
-      final dashboardStart =
+      final isDark = context.isDark;
+      final dashboardSurface =
           backgroundColor ??
-          (context.isDark
+          (isDark
               ? colorScheme.surfaceContainerHigh
-              : colorScheme.surface);
-      final dashboardEnd =
-          backgroundColor ??
-          (context.isDark
-              ? colorScheme.surface
-              : colorScheme.surfaceContainerLow);
+              : colorScheme.surfaceContainerLowest);
 
       return AppBar(
         key: key,
@@ -178,79 +173,41 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
             preferredSize.height - (bottom?.preferredSize.height ?? 0),
         titleSpacing: 12,
         flexibleSpace: ColoredBox(
-          color: context.isDark
-              ? colorScheme.surfaceContainerLowest
-              : colorScheme.surfaceContainerLow.withValues(alpha: 0.55),
+          color: colorScheme.surface,
         ),
         title: Container(
           key: const ValueKey('dashboardTopBarBackground'),
           height: 58,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: [dashboardStart, dashboardEnd],
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            color: dashboardSurface,
+            borderRadius: BorderRadius.circular(AppRadius.full),
             border: Border.all(
-              color: semantic.divider.withValues(
-                alpha: context.isDark ? 0.38 : 0.52,
+              color: colorScheme.outlineVariant.withValues(
+                alpha: isDark ? 0.34 : 0.48,
               ),
               width: AppBorderWidth.hairline,
             ),
             boxShadow: [
               BoxShadow(
                 color: colorScheme.shadow.withValues(
-                  alpha: context.isDark ? 0.20 : 0.07,
+                  alpha: isDark ? 0.24 : 0.06,
                 ),
                 blurRadius: 18,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              PositionedDirectional(
-                start: -18,
-                top: -30,
-                child: Container(
-                  width: 82,
-                  height: 82,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colorScheme.onSurface.withValues(alpha: 0.035),
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                end: 112,
-                bottom: -42,
-                child: Transform.rotate(
-                  angle: -0.45,
-                  child: Container(
-                    width: 92,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      color: colorScheme.onSurface.withValues(alpha: 0.025),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                ),
-                child: _DashboardTopBarContent(
-                  title: title,
-                  subtitle: subtitle,
-                  avatar: profileAvatar,
-                  actions: effectiveActions,
-                ),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+            ),
+            child: _DashboardTopBarContent(
+              title: title,
+              subtitle: subtitle,
+              avatar: profileAvatar,
+              actions: effectiveActions,
+            ),
           ),
         ),
         bottom: bottom,
@@ -273,56 +230,71 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 0,
       title: LayoutBuilder(
         builder: (context, constraints) {
+          const horizontalEdgePadding = AppSpacing.xs;
+          final innerWidth = math.max<double>(
+            0,
+            constraints.maxWidth - (horizontalEdgePadding * 2),
+          );
           final leadingWidth = effectiveLeading == null ? 0.0 : _actionExtent;
           final actionsWidth = effectiveActions.length * _actionExtent;
-          final requestedSideWidth = math.max(leadingWidth, actionsWidth);
-          final sideWidth = math.min<double>(
-            requestedSideWidth,
-            math.max<double>(
-              0,
-              (constraints.maxWidth - _actionExtent) / 2,
-            ),
+          final maxSideBudget = math.max<double>(
+            0,
+            (innerWidth - _actionExtent) / 2,
           );
+          final leadingSlotWidth = centerTitle
+              ? math.min<double>(
+                  math.max(leadingWidth, actionsWidth),
+                  maxSideBudget,
+                )
+              : math.min<double>(leadingWidth, maxSideBudget);
+          final trailingSlotWidth = centerTitle
+              ? leadingSlotWidth
+              : math.min<double>(actionsWidth, maxSideBudget);
 
-          return SizedBox(
-            width: constraints.maxWidth,
-            child: Row(
-              children: [
-                SizedBox(
-                  key: const ValueKey('appTopBarLeadingRegion'),
-                  width: sideWidth,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: effectiveLeading == null
-                        ? null
-                        : _ActionSlot(child: effectiveLeading),
-                  ),
-                ),
-                Expanded(
-                  child: _TopBarTitle(
-                    title: title,
-                    subtitle: subtitle,
-                    maxLines: titleMaxLines,
-                    centered: centerTitle,
-                  ),
-                ),
-                SizedBox(
-                  key: const ValueKey('appTopBarTrailingRegion'),
-                  width: sideWidth,
-                  child: ClipRect(
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: horizontalEdgePadding,
+            ),
+            child: SizedBox(
+              width: innerWidth,
+              child: Row(
+                children: [
+                  SizedBox(
+                    key: const ValueKey('appTopBarLeadingRegion'),
+                    width: leadingSlotWidth,
                     child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final action in effectiveActions)
-                            _ActionSlot(child: action),
-                        ],
+                      alignment: AlignmentDirectional.centerStart,
+                      child: effectiveLeading == null
+                          ? null
+                          : _ActionSlot(child: effectiveLeading),
+                    ),
+                  ),
+                  Expanded(
+                    child: _TopBarTitle(
+                      title: title,
+                      subtitle: subtitle,
+                      maxLines: titleMaxLines,
+                      centered: centerTitle,
+                    ),
+                  ),
+                  SizedBox(
+                    key: const ValueKey('appTopBarTrailingRegion'),
+                    width: trailingSlotWidth,
+                    child: ClipRect(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final action in effectiveActions)
+                              _ActionSlot(child: action),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -347,10 +319,11 @@ class _TopBarBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final semantic = context.semanticColors;
+    final isDark = context.isDark;
     final baseColor =
         backgroundColor ??
-        (context.isDark
-            ? colorScheme.surface
+        (isDark
+            ? colorScheme.surfaceContainerLow
             : colorScheme.surfaceContainerLowest);
 
     return DecoratedBox(
@@ -361,7 +334,7 @@ class _TopBarBackground extends StatelessWidget {
             ? Border(
                 bottom: BorderSide(
                   color: semantic.divider.withValues(
-                    alpha: context.isDark ? 0.32 : 0.22,
+                    alpha: isDark ? 0.28 : 0.18,
                   ),
                   width: AppBorderWidth.hairline,
                 ),
@@ -413,37 +386,41 @@ class _DashboardTopBarContent extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
         ],
         Expanded(
-          child: Column(
-            key: const ValueKey('dashboardTopBarIdentity'),
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: context.semanticColors.mutedForeground,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  height: 1.15,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
+          child: MediaQuery.withClampedTextScaling(
+            minScaleFactor: 1,
+            maxScaleFactor: 1.2,
+            child: Column(
+              key: const ValueKey('dashboardTopBarIdentity'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  subtitle!,
+                  title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    color: context.colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: context.semanticColors.mutedForeground,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0,
                     height: 1.15,
                   ),
                 ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodyLarge?.copyWith(
+                      color: context.colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      height: 1.15,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         if (actions.isNotEmpty) ...[
@@ -513,22 +490,40 @@ class _ActionSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final isDark = context.isDark;
+
     return SizedBox.square(
       dimension: AppTopBar._actionExtent,
-      child: IconTheme(
-        data: IconThemeData(
-          color: colorScheme.onSurface,
-          size: AppIconSize.sm,
-        ),
-        child: IconButtonTheme(
-          data: IconButtonThemeData(
-            style: IconButton.styleFrom(
-              foregroundColor: colorScheme.onSurface,
-              iconSize: AppIconSize.sm,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          DecoratedBox(
+            key: const ValueKey('appTopBarActionPill'),
+            decoration: BoxDecoration(
+              color: colorScheme.onSurface.withValues(
+                alpha: isDark ? 0.09 : 0.05,
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox.square(dimension: 38),
+          ),
+          IconTheme(
+            data: IconThemeData(
+              color: colorScheme.onSurface,
+              size: AppIconSize.sm,
+            ),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  foregroundColor: colorScheme.onSurface,
+                  iconSize: AppIconSize.sm,
+                  shape: const CircleBorder(),
+                ),
+              ),
+              child: Center(child: child),
             ),
           ),
-          child: Center(child: child),
-        ),
+        ],
       ),
     );
   }
@@ -553,42 +548,82 @@ class _TopBarTitle extends StatelessWidget {
     final crossAxisAlignment = centered
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.start;
+    final baseStyle = context.textTheme.titleMedium?.copyWith(
+      color: context.colorScheme.onSurface,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.25,
+      height: 1.15,
+    );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      child: Column(
-        key: const ValueKey('appTopBarTitle'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: crossAxisAlignment,
-        children: [
-          Text(
-            title,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: context.colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-              height: 1.15,
-            ),
-            maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            textAlign: titleAlignment,
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 1.5),
-            Text(
-              subtitle!,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: context.semanticColors.mutedForeground,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.1,
-                height: 1.15,
+    return Semantics(
+      header: true,
+      child: MediaQuery.withClampedTextScaling(
+        minScaleFactor: 1,
+        maxScaleFactor: 1.25,
+        child: Builder(
+          builder: (clampedContext) {
+            final textScaler = MediaQuery.textScalerOf(clampedContext);
+            final textDirection = Directionality.of(clampedContext);
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final painter = TextPainter(
+                    text: TextSpan(text: title, style: baseStyle),
+                    maxLines: 1,
+                    textDirection: textDirection,
+                    textScaler: textScaler,
+                  )..layout(maxWidth: constraints.maxWidth);
+
+                  final isLongTitle = painter.didExceedMaxLines;
+                  final effectiveMaxLines = isLongTitle && subtitle == null
+                      ? 2
+                      : maxLines;
+                  final effectiveFontSize = isLongTitle
+                      ? math.max<double>(
+                          13.5,
+                          (baseStyle?.fontSize ?? 16) - 1.5,
+                        )
+                      : baseStyle?.fontSize;
+
+                  return Column(
+                    key: const ValueKey('appTopBarTitle'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: crossAxisAlignment,
+                    children: [
+                      Text(
+                        title,
+                        style: baseStyle?.copyWith(
+                          fontSize: effectiveFontSize,
+                          height: effectiveMaxLines > 1 ? 1.12 : 1.15,
+                        ),
+                        maxLines: effectiveMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: titleAlignment,
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          subtitle!,
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: context.semanticColors.mutedForeground,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.1,
+                            height: 1.15,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: titleAlignment,
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: titleAlignment,
-            ),
-          ],
-        ],
+            );
+          },
+        ),
       ),
     );
   }

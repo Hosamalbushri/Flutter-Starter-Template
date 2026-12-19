@@ -67,8 +67,10 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
     return BlocListener<ChangePasswordCubit, ChangePasswordState>(
       listener: (context, state) {
         if (state is ChangePasswordSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.changePasswordSuccessMessage)),
+          AppSnackbar.show(
+            context,
+            message: context.l10n.changePasswordSuccessMessage,
+            variant: AppSnackbarVariant.success,
           );
           Navigator.of(context).pop();
         }

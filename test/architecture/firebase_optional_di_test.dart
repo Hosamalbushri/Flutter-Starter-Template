@@ -10,6 +10,8 @@ import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
 import 'package:flutter_starter_template/app/di/injection.dart'
     show configureFirebaseRuntimeBindings;
+import 'package:flutter_starter_template/app/di/reader_fallbacks.dart'
+    show DefaultFreeEntitlementsReader;
 import 'package:flutter_starter_template/app/firebase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -17,6 +19,7 @@ import 'package:injectable/injectable.dart' show GetItHelper;
 // fst:network:start
 import 'package:network/network.dart';
 // fst:network:end
+import 'package:shared_contracts/shared_contracts.dart';
 import 'package:storage/storage.dart';
 
 void main() {
@@ -36,6 +39,9 @@ void main() {
       await NetworkPackageModule().init(helper);
       // fst:network:end
       await AppPlatformPackageModule().init(helper);
+      locator.registerLazySingleton<EntitlementsReader>(
+        DefaultFreeEntitlementsReader.new,
+      );
       // fst:auth:start
       await FeatureAuthPackageModule().init(helper);
       // fst:auth:end

@@ -62,18 +62,38 @@ class _HomeBodyState extends State<HomeBody> {
         title: context.l10n.loginHeadline,
         subtitle: identityName,
         variant: AppTopBarVariant.dashboard,
-        profileAvatar: DecoratedBox(
+        profileAvatar: GestureDetector(
           key: const ValueKey('home-dashboard-identity'),
-          decoration: BoxDecoration(
-            color: context.colorScheme.primary,
-            borderRadius: BorderRadius.circular(AppRadius.button),
+          onTap: () => showAccountSwitcherSheet(
+            context,
+            title: context.l10n.accountsSwitchTitle,
+            activeLabel: context.l10n.accountsActiveBadge,
+            addAccountLabel: context.l10n.accountsAddAction,
+            removeTooltip: context.l10n.accountsRemoveAction,
+            confirmSignOutTitle: context.l10n.commonSignOut,
+            confirmSignOutMessage: context.l10n.profileSignOutConfirmMessage,
+            confirmSignOutLabel: context.l10n.commonSignOut,
+            cancelLabel: context.l10n.commonCancel,
+            onAddAccount: () => context.push('/login?mode=add'),
+            limitReachedTitle: context.l10n.activationUsageLimits,
+            limitReachedMessage: context.l10n.activationMultiAccountLimit(
+              EntitlementsGuard.freeMaxAccounts,
+            ),
+            upgradeLabel: context.l10n.activationUpgradeButton,
+            onUpgradeTap: () => context.push('/activation'),
           ),
-          child: Center(
-            child: Text(
-              identityInitial,
-              style: context.textTheme.titleLarge?.copyWith(
-                color: context.colorScheme.onPrimary,
-                fontWeight: FontWeight.w800,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colorScheme.primary,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: Center(
+              child: Text(
+                identityInitial,
+                style: context.textTheme.titleLarge?.copyWith(
+                  color: context.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -91,7 +111,7 @@ class _HomeBodyState extends State<HomeBody> {
           IconButton(
             key: const ValueKey('home-top-bar-notifications'),
             tooltip: context.l10n.notificationsAppBarTitle,
-            onPressed: () => context.go('/notifications'),
+            onPressed: () => context.push('/notifications'),
             icon: const FaIcon(
               FontAwesomeIcons.bell,
               size: AppIconSize.sm,
@@ -101,7 +121,7 @@ class _HomeBodyState extends State<HomeBody> {
             key: const ValueKey('home-top-bar-refresh'),
             tooltip: context.l10n.commonRetry,
             onPressed: () => context.read<HomeBloc>().add(
-              const HomeLoadRequested(),
+              const HomeLoadRequested(force: true),
             ),
             icon: const FaIcon(
               FontAwesomeIcons.rotateLeft,
@@ -114,16 +134,17 @@ class _HomeBodyState extends State<HomeBody> {
       backgroundColor: context.colorScheme.surfaceContainerLow,
       body: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
-          if (state.isLoading && state.totalBookmarks == 0) {
+          if (state.isLoading && state.totalItems == 0) {
             return const _HomeLoadingState();
           }
-          if (state.failure != null && state.totalBookmarks == 0) {
+          if (state.failure != null && state.totalItems == 0) {
             return AppErrorView(
               title: context.l10n.errorUnknown,
               message: context.l10n.homeLoadError,
               retryLabel: context.l10n.commonRetry,
-              onRetry: () =>
-                  context.read<HomeBloc>().add(const HomeLoadRequested()),
+              onRetry: () => context.read<HomeBloc>().add(
+                const HomeLoadRequested(force: true),
+              ),
             );
           }
           return LayoutBuilder(
@@ -143,9 +164,6 @@ class _HomeBodyState extends State<HomeBody> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // _QuickActions and _WeeklyDigestPanel are outside all
-                        // listeners — their entrance animations are never
-                        // re-triggered by search/filter input.
                         ListenableBuilder(
                           listenable: _searchController,
                           builder: (context, _) => _SearchSection(
@@ -156,15 +174,16 @@ class _HomeBodyState extends State<HomeBody> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                         _QuickActions(
-                          onAdd: () => context.push<void>('/bookmarks/new'),
-                          onLibrary: () => context.push<void>('/bookmarks'),
-                          onTags: () => context.push<void>('/bookmarks'),
+                          onNotifications: () =>
+                              context.push<void>('/notifications'),
+                          onDocuments: () => context.push<void>('/documents'),
+                          onProfile: () => context.go('/profile'),
                         ).animateSlideUp(delay: 160.ms),
                         const SizedBox(height: AppSpacing.md),
                         ListenableBuilder(
                           listenable: _filterListenable,
                           builder: (context, _) {
-                            final filters = _filters(context);
+                            final filters = _filters(context.l10n);
                             final filteredItems = _filterItems(
                               state.recentItems,
                               filters,
@@ -183,17 +202,19 @@ class _HomeBodyState extends State<HomeBody> {
                                           filter.id,
                                 ).animateFadeIn(delay: 220.ms),
                                 const SizedBox(height: AppSpacing.xl),
-                                _SuggestedBookmarksSection(
+                                _SuggestedItemsSection(
                                   items: filteredItems,
                                 ).animateFadeIn(delay: 320.ms),
+                                if (state.categories.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.xl),
+                                  _FeaturedCategoriesSection(
+                                    categories: state.categories,
+                                  ).animateFadeIn(delay: 380.ms),
+                                ],
                                 const SizedBox(height: AppSpacing.xl),
-                                _FeaturedCollectionsSection(
-                                  collections: state.collections,
-                                ).animateFadeIn(delay: 380.ms),
-                                const SizedBox(height: AppSpacing.xl),
-                                _RecentBookmarksSection(
+                                _RecentItemsSection(
                                   recentItems: filteredItems,
-                                  isEmpty: state.totalBookmarks == 0,
+                                  isEmpty: state.totalItems == 0,
                                   hasMatches:
                                       !hasActiveFilters ||
                                       filteredItems.isNotEmpty,
@@ -204,9 +225,12 @@ class _HomeBodyState extends State<HomeBody> {
                           },
                         ),
                         const SizedBox(height: AppSpacing.xl),
-                        _WeeklyDigestPanel(
-                          recentCount: state.recentBookmarks,
-                          onPressed: () => context.push<void>('/bookmarks'),
+                        _SummaryDigestPanel(
+                          totalCount: state.totalItems,
+                          recentCount: state.recentItemsCount,
+                          onPressed: () => context.read<HomeBloc>().add(
+                            const HomeLoadRequested(),
+                          ),
                         ).animateSlideUp(delay: 520.ms),
                       ],
                     ),
@@ -220,8 +244,8 @@ class _HomeBodyState extends State<HomeBody> {
     );
   }
 
-  List<BookmarkSummary> _filterItems(
-    List<BookmarkSummary> items,
+  List<DashboardItem> _filterItems(
+    List<DashboardItem> items,
     List<_HomeFilter> filters,
   ) {
     final query = _searchController.text.trim().toLowerCase();
@@ -230,12 +254,12 @@ class _HomeBodyState extends State<HomeBody> {
       orElse: () => filters.first,
     );
 
-    return items.where((bookmark) {
+    return items.where((item) {
       final searchable = [
-        bookmark.title,
-        bookmark.url,
-        bookmark.description,
-        ...bookmark.tags,
+        item.title,
+        item.subtitle,
+        item.description,
+        ...item.tags,
       ].join(' ').toLowerCase();
       final matchesSearch = query.isEmpty || searchable.contains(query);
       final matchesFilter =
@@ -245,31 +269,26 @@ class _HomeBodyState extends State<HomeBody> {
     }).toList();
   }
 
-  List<_HomeFilter> _filters(BuildContext context) => [
+  List<_HomeFilter> _filters(AppLocalizations l10n) => [
     _HomeFilter(
       id: 'all',
-      label: context.l10n.homeFilterAll,
+      label: l10n.homeFilterAll,
       keywords: const [],
     ),
     _HomeFilter(
-      id: 'design',
-      label: context.l10n.homeFilterDesign,
-      keywords: const ['design', 'ui', 'ux', 'figma'],
+      id: 'recent',
+      label: l10n.homeFilterRecent,
+      keywords: const ['recent', 'new'],
     ),
     _HomeFilter(
-      id: 'articles',
-      label: context.l10n.homeFilterArticles,
-      keywords: const ['article', 'blog', 'medium', 'read'],
-    ),
-    _HomeFilter(
-      id: 'inspiration',
-      label: context.l10n.homeFilterInspiration,
-      keywords: const ['inspiration', 'idea', 'creative', 'gallery'],
+      id: 'featured',
+      label: l10n.homeFilterFeatured,
+      keywords: const ['featured', 'important'],
     ),
     _HomeFilter(
       id: 'tools',
-      label: context.l10n.homeFilterTools,
-      keywords: const ['tool', 'app', 'extension', 'package'],
+      label: l10n.homeFilterTools,
+      keywords: const ['tool', 'app', 'utility'],
     ),
   ];
 }

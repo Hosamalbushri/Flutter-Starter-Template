@@ -191,7 +191,7 @@ void main() {
     expect(homeTitle, findsOneWidget);
     final homeBloc = tester.element(homeTitle).read<HomeBloc>();
     homeBloc.add(const HomeLoadRequested());
-    await _pumpUntilTrue(tester, () => homeBloc.state.totalBookmarks > 0);
+    await _pumpUntilTrue(tester, () => homeBloc.state.totalItems > 0);
     await shot('home');
 
     // ---- Profile (light mode) -----------------------------------------------

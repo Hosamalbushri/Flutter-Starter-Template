@@ -16,13 +16,23 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<ProfileUserIdCopied>(_onUserIdCopied);
   }
 
+  static const Duration refreshCooldown = Duration(seconds: 30);
+
   final AnalyticsService _analytics;
+  DateTime? _lastLoadedAt;
 
   Future<void> _onLoaded(
     ProfileLoaded event,
     Emitter<ProfileState> emit,
   ) async {
+    final now = DateTime.now();
+    if (!event.force &&
+        _lastLoadedAt != null &&
+        now.difference(_lastLoadedAt!) < refreshCooldown) {
+      return;
+    }
     final info = await PackageInfo.fromPlatform();
+    _lastLoadedAt = DateTime.now();
     emit(state.copyWith(packageInfo: info));
   }
 

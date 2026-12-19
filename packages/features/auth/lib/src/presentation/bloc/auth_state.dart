@@ -10,8 +10,9 @@ part 'auth_state.freezed.dart';
 sealed class AuthState with _$AuthState {
   const factory AuthState.initial() = AuthInitial;
   const factory AuthState.restoring() = AuthRestoring;
-  const factory AuthState.submitting() = AuthSubmitting;
+  const factory AuthState.submitting({AuthUser? activeUser}) = AuthSubmitting;
   const factory AuthState.authenticated(AuthUser user) = AuthAuthenticated;
   const factory AuthState.signingOut(AuthUser user) = AuthSigningOut;
-  const factory AuthState.failure(Failure failure) = AuthFailure;
+  const factory AuthState.failure(Failure failure, {AuthUser? activeUser}) =
+      AuthFailure;
 }

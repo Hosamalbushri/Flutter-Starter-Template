@@ -1,6 +1,6 @@
 import 'dart:convert';
-
-import 'package:csv/csv.dart';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import '../export/export_adapter.dart';
 import '../export/export_definition.dart';
@@ -39,18 +39,62 @@ class CsvExportAdapter implements ExportAdapter {
     cancellationToken?.throwIfCancelled();
 
     final targetColumns = _resolveColumns(dataset, definition);
-    final rowsMatrix = <List<dynamic>>[];
+    final totalRows = dataset.length;
+    const isWeb = bool.fromEnvironment('dart.library.js_interop');
 
-    // 1. Headers
-    if (definition.includeHeaders) {
-      final headerRow = targetColumns.map((col) => col.label).toList();
-      rowsMatrix.add(headerRow);
+    if (!isWeb && totalRows >= 1000 && onProgress == null) {
+      final bytes = await Isolate.run(
+        () => _encodeStreaming(
+          dataset,
+          definition,
+          targetColumns,
+          options,
+        ),
+      );
+      cancellationToken?.throwIfCancelled();
+      return bytes;
     }
 
-    // 2. Data rows
+    return _encodeStreaming(
+      dataset,
+      definition,
+      targetColumns,
+      options,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+  }
+
+  static Uint8List _encodeStreaming(
+    DocumentDataset dataset,
+    ExportDefinition definition,
+    List<DocumentColumn> targetColumns,
+    CsvExportOptions options, {
+    CancellationToken? cancellationToken,
+    DocumentProgressCallback? onProgress,
+  }) {
+    final out = BytesBuilder(copy: false);
+    if (options.addUtf8Bom) {
+      out.add(const [0xEF, 0xBB, 0xBF]);
+    }
+
+    final buf = StringBuffer();
+    final delim = options.fieldDelimiter;
+    final quote = options.quoteCharacter;
+    final escape = options.escapeCharacter ?? quote;
+    final eol = options.lineDelimiter;
+
+    if (definition.includeHeaders) {
+      for (var c = 0; c < targetColumns.length; c++) {
+        if (c > 0) buf.write(delim);
+        _writeCsvField(buf, targetColumns[c].label, delim, quote, escape);
+      }
+      buf.write(eol);
+    }
+
     final totalRows = dataset.length;
     for (var i = 0; i < totalRows; i++) {
-      if (i % 100 == 0) {
+      if (i % 1000 == 0) {
         cancellationToken?.throwIfCancelled();
         onProgress?.call(
           DocumentProgress(
@@ -60,37 +104,84 @@ class CsvExportAdapter implements ExportAdapter {
             message: 'Exporting row ${i + 1} of $totalRows...',
           ),
         );
+        if (buf.length > 0) {
+          out.add(utf8.encode(buf.toString()));
+          buf.clear();
+        }
       }
 
       final row = dataset[i];
-      final rowCells = <dynamic>[];
-
-      for (final col in targetColumns) {
-        final docVal = row[col.id];
-        rowCells.add(_serializeValue(docVal, definition));
+      for (var c = 0; c < targetColumns.length; c++) {
+        if (c > 0) buf.write(delim);
+        final docVal = row[targetColumns[c].id];
+        final cell = _serializeValueStatic(docVal, definition, options);
+        _writeCsvField(buf, cell, delim, quote, escape);
       }
-
-      rowsMatrix.add(rowCells);
+      if (i < totalRows - 1 || totalRows > 0) {
+        buf.write(eol);
+      }
     }
 
     cancellationToken?.throwIfCancelled();
-
-    final codec = Csv(
-      fieldDelimiter: options.fieldDelimiter,
-      lineDelimiter: options.lineDelimiter,
-      quoteCharacter: options.quoteCharacter,
-      escapeCharacter: options.escapeCharacter,
-    );
-
-    final encodedCsv = codec.encode(rowsMatrix);
-    final utf8Bytes = utf8.encode(encodedCsv);
-
-    if (options.addUtf8Bom) {
-      // UTF-8 BOM: 0xEF, 0xBB, 0xBF
-      return <int>[0xEF, 0xBB, 0xBF, ...utf8Bytes];
+    if (buf.length > 0) {
+      out.add(utf8.encode(buf.toString()));
     }
+    return out.takeBytes();
+  }
 
-    return utf8Bytes;
+  static void _writeCsvField(
+    StringBuffer buf,
+    String value,
+    String delim,
+    String quote,
+    String escape,
+  ) {
+    final needsQuote =
+        value.contains(delim) ||
+        value.contains(quote) ||
+        value.contains('\n') ||
+        value.contains('\r');
+    if (!needsQuote) {
+      buf.write(value);
+      return;
+    }
+    buf.write(quote);
+    if (value.contains(quote)) {
+      buf.write(value.replaceAll(quote, '$escape$quote'));
+    } else {
+      buf.write(value);
+    }
+    buf.write(quote);
+  }
+
+  static String _serializeValueStatic(
+    DocumentValue val,
+    ExportDefinition definition,
+    CsvExportOptions options,
+  ) {
+    if (val.isNull) return options.nullRepresentation;
+    switch (val) {
+      case TextDocumentValue(:final value):
+        if (definition.protectFormulas || options.sanitizeFormulaInjection) {
+          return ExportDefinition.sanitizeFormula(value);
+        }
+        return value;
+      case IntDocumentValue(:final value):
+        return value.toString();
+      case DecimalDocumentValue(:final value):
+        return value.toString();
+      case DateDocumentValue(:final value):
+        final y = value.year.toString().padLeft(4, '0');
+        final m = value.month.toString().padLeft(2, '0');
+        final d = value.day.toString().padLeft(2, '0');
+        return '$y-$m-$d';
+      case DateTimeDocumentValue(:final value):
+        return value.toIso8601String();
+      case BoolDocumentValue(:final value):
+        return value ? 'true' : 'false';
+      case NullDocumentValue():
+        return options.nullRepresentation;
+    }
   }
 
   List<DocumentColumn> _resolveColumns(
@@ -108,43 +199,5 @@ class CsvExportAdapter implements ExportAdapter {
       }
     }
     return result;
-  }
-
-  dynamic _serializeValue(
-    DocumentValue val,
-    ExportDefinition definition,
-  ) {
-    if (val.isNull) {
-      return options.nullRepresentation;
-    }
-
-    switch (val) {
-      case TextDocumentValue(:final value):
-        if (definition.protectFormulas || options.sanitizeFormulaInjection) {
-          return ExportDefinition.sanitizeFormula(value);
-        }
-        return value;
-
-      case IntDocumentValue(:final value):
-        return value;
-
-      case DecimalDocumentValue(:final value):
-        return value.toString();
-
-      case DateDocumentValue(:final value):
-        final y = value.year.toString().padLeft(4, '0');
-        final m = value.month.toString().padLeft(2, '0');
-        final d = value.day.toString().padLeft(2, '0');
-        return '$y-$m-$d';
-
-      case DateTimeDocumentValue(:final value):
-        return value.toIso8601String();
-
-      case BoolDocumentValue(:final value):
-        return value ? 'true' : 'false';
-
-      case NullDocumentValue():
-        return options.nullRepresentation;
-    }
   }
 }

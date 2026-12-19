@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "stock_count",
+  "package": "feature_stock_count",
+  "source": "sync",
+  "routePath": "/stock-count",
+  "routeNames": [
+    "feature-stock-count",
+    "feature-stock-count-session"
+  ],
+  "generatedFiles": {
+    "pubspec.yaml": "manual",
+    "lib/feature_stock_count.dart": "manual",
+    "lib/src/di.dart": "manual",
+    "lib/src/locator.dart": "manual",
+    "lib/src/presentation/stock_count_routes.dart": "manual"
+  }
+}

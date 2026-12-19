@@ -86,6 +86,42 @@ class ReportHeaderFooter {
   final bool includeDate;
 }
 
+/// A single row inside [ReportSummaryBlock].
+@immutable
+class ReportSummaryTableRow {
+  const ReportSummaryTableRow({
+    required this.label,
+    required this.debit,
+    required this.credit,
+    this.isBold = false,
+  });
+
+  final String label;
+  final String debit;
+  final String credit;
+  final bool isBold;
+}
+
+/// Structured accounting summary block rendered below the main report table.
+@immutable
+class ReportSummaryBlock {
+  const ReportSummaryBlock({
+    required this.titleLabel,
+    required this.debitLabel,
+    required this.creditLabel,
+    required this.rows,
+    this.amountInWords,
+    this.noticeText,
+  });
+
+  final String titleLabel;
+  final String debitLabel;
+  final String creditLabel;
+  final List<ReportSummaryTableRow> rows;
+  final String? amountInWords;
+  final String? noticeText;
+}
+
 /// Comprehensive specification for generating business reports.
 @immutable
 class ReportDefinition {
@@ -101,6 +137,7 @@ class ReportDefinition {
     this.filter,
     this.header,
     this.footer,
+    this.summaryBlock,
     this.textDirection = DocumentTextDirection.ltr,
     this.metadata = const DocumentMetadata(),
   }) : columns = List.unmodifiable(columns);
@@ -116,6 +153,7 @@ class ReportDefinition {
   final ReportFilterPredicate? filter;
   final ReportHeaderFooter? header;
   final ReportHeaderFooter? footer;
+  final ReportSummaryBlock? summaryBlock;
   final DocumentTextDirection textDirection;
   final DocumentMetadata metadata;
 
@@ -134,6 +172,7 @@ class ReportDefinition {
     ReportFilterPredicate? filter,
     ReportHeaderFooter? header,
     ReportHeaderFooter? footer,
+    ReportSummaryBlock? summaryBlock,
     DocumentTextDirection? textDirection,
     DocumentMetadata? metadata,
   }) => ReportDefinition(
@@ -148,6 +187,7 @@ class ReportDefinition {
     filter: filter ?? this.filter,
     header: header ?? this.header,
     footer: footer ?? this.footer,
+    summaryBlock: summaryBlock ?? this.summaryBlock,
     textDirection: textDirection ?? this.textDirection,
     metadata: metadata ?? this.metadata,
   );

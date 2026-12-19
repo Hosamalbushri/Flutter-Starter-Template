@@ -22,6 +22,9 @@ abstract interface class Session implements Listenable {
   /// The authenticated user, or `null` when no one is signed in.
   AuthUser? get currentUser;
 
+  /// All signed-in accounts currently persisted on this device.
+  List<AuthUser> get accounts;
+
   /// Whether a sign-out is currently in progress.
   bool get isSigningOut;
 
@@ -37,6 +40,12 @@ abstract interface class Session implements Listenable {
   /// Completes once the session status settles (authenticated,
   /// unauthenticated, or failed). Called by the splash gate on startup.
   Future<void> restore();
+
+  /// Switches the active account to [userId] (must exist in [accounts]).
+  Future<void> switchAccount(String userId);
+
+  /// Signs out of a single [userId] without clearing other saved accounts.
+  void signOutAccount(String userId);
 
   /// Ends the current session. UI reacts to the change via [isSigningOut]
   /// and [currentUser]; callers don't need to await.

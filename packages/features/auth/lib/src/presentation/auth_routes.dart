@@ -9,11 +9,17 @@ import 'screens/register_screen.dart';
 /// pushes registration so Android/system back returns to login; direct links
 /// and the registration screen's explicit actions fall back to `go`.
 abstract final class AuthRoutes {
-  /// The login screen.
+  /// The login screen (pass `?mode=add` to add another account while signed in).
   static const login = '/login';
+
+  /// Path to open login in add-account mode.
+  static const addAccount = '/login?mode=add';
 
   /// The registration screen.
   static const register = '/register';
+
+  /// Path to open registration in add-account mode.
+  static const addAccountRegister = '/register?mode=add';
 
   /// The change-password screen (nested under the profile tab, mounted by the
   /// app shell because it lives inside the profile branch).
@@ -27,10 +33,14 @@ abstract final class AuthRoutes {
 List<RouteBase> get authRoutes => [
   GoRoute(
     path: AuthRoutes.login,
-    builder: (context, state) => const LoginScreen(),
+    builder: (context, state) => LoginScreen(
+      isAddAccount: state.uri.queryParameters['mode'] == 'add',
+    ),
   ),
   GoRoute(
     path: AuthRoutes.register,
-    builder: (context, state) => const RegisterScreen(),
+    builder: (context, state) => RegisterScreen(
+      isAddAccount: state.uri.queryParameters['mode'] == 'add',
+    ),
   ),
 ];

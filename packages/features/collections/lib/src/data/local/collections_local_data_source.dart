@@ -43,7 +43,7 @@ class ObjectBoxCollectionsDataSource implements CollectionsLocalDataSource {
         .order(CollectionEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return _mergeStaged(query.find(), visibleOnly: true);
+      return _mergeStaged(await query.findAsync(), visibleOnly: true);
     } finally {
       query.close();
     }
@@ -56,7 +56,7 @@ class ObjectBoxCollectionsDataSource implements CollectionsLocalDataSource {
         .order(CollectionEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return _mergeStaged(query.find(), visibleOnly: false);
+      return _mergeStaged(await query.findAsync(), visibleOnly: false);
     } finally {
       query.close();
     }
@@ -64,14 +64,14 @@ class ObjectBoxCollectionsDataSource implements CollectionsLocalDataSource {
 
   @override
   Future<CollectionEntity?> getByUuid(String uuid) async {
+    if (_atomic.isActive) {
+      if (_stagedDeletes.contains(uuid)) return null;
+      final staged = _stagedPuts[uuid];
+      if (staged != null) return staged;
+    }
     final query = _box.query(CollectionEntity_.uuid.equals(uuid)).build();
     try {
-      if (_atomic.isActive) {
-        if (_stagedDeletes.contains(uuid)) return null;
-        final staged = _stagedPuts[uuid];
-        if (staged != null) return staged;
-      }
-      return query.findFirst();
+      return await query.findFirstAsync();
     } finally {
       query.close();
     }
@@ -92,7 +92,7 @@ class ObjectBoxCollectionsDataSource implements CollectionsLocalDataSource {
         .order(CollectionEntity_.updatedAt)
         .build();
     try {
-      return query.find();
+      return await query.findAsync();
     } finally {
       query.close();
     }

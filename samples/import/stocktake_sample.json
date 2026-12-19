@@ -1,0 +1,29 @@
+[
+  {
+    "item_number": "COF-001",
+    "item_name": "قهوة عربية محمصة",
+    "main_qty": 2,
+    "sub_qty": 5,
+    "analytical_qty": 10,
+    "sub_per_main": 12,
+    "analytical_per_sub": 24
+  },
+  {
+    "item_number": "TEA-002",
+    "item_name": "شاي أخضر فاخر",
+    "main_qty": 1,
+    "sub_qty": 8,
+    "analytical_qty": 0,
+    "sub_per_main": 10,
+    "analytical_per_sub": 20
+  },
+  {
+    "item_number": "SUG-003",
+    "item_name": "سكر ناعم 1 كجم",
+    "main_qty": 3,
+    "sub_qty": 2,
+    "analytical_qty": 5,
+    "sub_per_main": 6,
+    "analytical_per_sub": 12
+  }
+]
