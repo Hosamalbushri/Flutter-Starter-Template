@@ -1,8 +1,6 @@
-import 'dart:isolate';
-import 'dart:typed_data';
-
 import 'package:database/database.dart';
 import 'package:document_engine/document_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:wallet_statement_ledger/wallet_statement_ledger.dart';
 
@@ -138,10 +136,10 @@ class WalletStatementsRepositoryImpl implements WalletStatementsRepository {
 
       final bytes = filesBytes[i];
       try {
-        final fileLedger = await _parseSingleExcelFileInIsolate(
+        final fileLedger = await compute(_parseSingleExcelFileTopLevel, (
           bytes,
           groupingOptions,
-        );
+        ));
 
         lastSuccessfulFileName = fileName;
         final fileMeta = fileLedger.sourceMetadata.isNotEmpty
@@ -668,15 +666,13 @@ class WalletStatementsRepositoryImpl implements WalletStatementsRepository {
   }
 }
 
-/// Top-level helper so `Isolate.run` does not capture `this` (which holds
-/// non-sendable ObjectBox store / coordinator references).
-Future<ProcessedWalletLedger> _parseSingleExcelFileInIsolate(
-  Uint8List bytes,
-  LedgerGroupingOptions groupingOptions,
+/// Top-level tear-off for `compute` so no enclosing instance (`this`, ObjectBox
+/// store, or `AtomicWriteCoordinator`) can ever be captured in an isolate closure.
+ProcessedWalletLedger _parseSingleExcelFileTopLevel(
+  (Uint8List, LedgerGroupingOptions) args,
 ) {
-  return Isolate.run(
-    () => WalletLedgerProcessor(
-      parser: DescriptionParser(options: groupingOptions),
-    ).processExcelFiles([bytes]),
-  );
+  final (bytes, groupingOptions) = args;
+  return WalletLedgerProcessor(
+    parser: DescriptionParser(options: groupingOptions),
+  ).processExcelFiles([bytes]);
 }

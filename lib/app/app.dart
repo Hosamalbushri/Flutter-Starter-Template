@@ -18,9 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:network/network.dart';
 // fst:auth:end
 import 'package:shared_contracts/shared_contracts.dart';
-// fst:auth:start
 import 'package:shared_ui/shared_ui.dart';
-// fst:auth:end
 import 'package:storage/storage.dart';
 import 'package:theme/theme.dart';
 
@@ -327,7 +325,6 @@ class _AppState extends State<App> {
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) {
               var content = child ?? const SizedBox.shrink();
-              // fst:auth:start
               final appLock = _appLockStore;
               if (appLock != null) {
                 final l10n = context.l10n;
@@ -356,7 +353,6 @@ class _AppState extends State<App> {
                   child: content,
                 );
               }
-              // fst:auth:end
               final scale = themeState.textScale.scale;
               if (scale == null) return content;
               final mediaQuery = MediaQuery.of(context);

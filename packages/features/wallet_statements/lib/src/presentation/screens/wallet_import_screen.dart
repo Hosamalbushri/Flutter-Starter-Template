@@ -4,6 +4,7 @@ import 'package:app_ui/app_ui.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:localization/localization.dart';
 import 'package:wallet_statement_ledger/wallet_statement_ledger.dart';
 
@@ -225,7 +226,12 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          _ImportStepIndicator(currentStep: currentStep, isRtl: isRtl),
+          AppStepIndicator(
+            steps: isRtl
+                ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
+                : const ['Choose File', 'Review', 'Complete'],
+            currentStep: currentStep,
+          ),
           const SizedBox(height: AppSpacing.md),
           if (_coverage case final cov?
               when cov.hasData || cov.lastImportAt != null) ...[
@@ -242,7 +248,7 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
-                        'نطاق السجل المحاسبي المحفوظ',
+                        l10n.walletStatementsLedgerCoverageTitle,
                         style: context.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -255,18 +261,18 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
                     runSpacing: AppSpacing.sm,
                     children: [
                       if (cov.firstTransactionDate != null)
-                        _MetricPill(
-                          label: 'أول تاريخ حركة',
+                        AppMetricPill(
+                          label: l10n.walletStatementsFirstTxDateLabel,
                           value: _formatDate(cov.firstTransactionDate!),
                         ),
                       if (cov.lastTransactionDate != null)
-                        _MetricPill(
-                          label: 'آخر تاريخ حركة',
+                        AppMetricPill(
+                          label: l10n.walletStatementsLastTxDateLabel,
                           value: _formatDate(cov.lastTransactionDate!),
                         ),
                       if (cov.lastImportAt != null)
-                        _MetricPill(
-                          label: 'تاريخ آخر استيراد',
+                        AppMetricPill(
+                          label: l10n.walletStatementsLastImportAtLabel,
                           value: _formatDateTime(cov.lastImportAt!),
                         ),
                     ],
@@ -274,7 +280,9 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
                   if (cov.lastTransactionDate != null) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'للحفاظ على التسلسل المحاسبي، يُنصح بأن يبدأ الكشف الجديد من تاريخ ${_formatDate(cov.lastTransactionDate!)} أو قبله.',
+                      l10n.walletStatementsCoverageSequenceHint(
+                        _formatDate(cov.lastTransactionDate!),
+                      ),
                       style: context.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -401,7 +409,12 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        _ImportStepIndicator(currentStep: currentStep, isRtl: isRtl),
+        AppStepIndicator(
+          steps: isRtl
+              ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
+              : const ['Choose File', 'Review', 'Complete'],
+          currentStep: currentStep,
+        ),
         const SizedBox(height: AppSpacing.md),
         if (fileNames.isNotEmpty)
           _StageCard(
@@ -595,20 +608,20 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            _MetricPill(
+            AppMetricPill(
               label: l10n.walletStatementsNewMovementsLabel,
               value: '${summary.newTransactionsCount}',
             ),
-            _MetricPill(
+            AppMetricPill(
               label: l10n.walletStatementsDuplicatesSkippedLabel,
               value: '${summary.duplicatesSkippedCount}',
             ),
-            _MetricPill(
+            AppMetricPill(
               label: l10n.walletStatementsAccountsAffectedLabel,
               value: '${summary.accountsAffectedCount}',
             ),
             if (hasFailures)
-              _MetricPill(
+              AppMetricPill(
                 label: l10n.walletStatementsFailedFilesTitle,
                 value: '${summary.failedFiles.length}',
               ),
@@ -642,7 +655,7 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
           const Divider(height: 1),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'تنبيه التسلسل المحاسبي',
+            l10n.walletStatementsGapWarningTitle,
             style: context.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: context.semanticColors.warning,
@@ -653,7 +666,12 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: Text(
-                'الملف ${gap.fileName} يبدأ من ${_formatDate(gap.incomingStartDate)} بينما آخر حركة محفوظة بتاريخ ${_formatDate(gap.previousLastDate)} (فجوة ${gap.missingDays} يوم).',
+                l10n.walletStatementsGapWarningDetail(
+                  gap.fileName,
+                  _formatDate(gap.incomingStartDate),
+                  _formatDate(gap.previousLastDate),
+                  gap.missingDays,
+                ),
                 style: context.textTheme.bodySmall?.copyWith(
                   color: context.semanticColors.warning,
                 ),
@@ -665,174 +683,14 @@ class _WalletImportScreenState extends State<WalletImportScreen> {
   }
 }
 
-class _ImportStepIndicator extends StatelessWidget {
-  const _ImportStepIndicator({required this.currentStep, required this.isRtl});
-
-  final int currentStep;
-  final bool isRtl;
-
-  @override
-  Widget build(BuildContext context) {
-    final steps = isRtl
-        ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
-        : const ['Choose File', 'Review', 'Complete'];
-
-    return Row(
-      children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          Expanded(
-            child: _StepPill(
-              index: i + 1,
-              label: steps[i],
-              isActive: i == currentStep,
-              isCompleted: i < currentStep,
-            ),
-          ),
-          if (i < steps.length - 1) const SizedBox(width: AppSpacing.xs),
-        ],
-      ],
-    );
-  }
-}
-
-class _StepPill extends StatelessWidget {
-  const _StepPill({
-    required this.index,
-    required this.label,
-    required this.isActive,
-    required this.isCompleted,
-  });
-
-  final int index;
-  final String label;
-  final bool isActive;
-  final bool isCompleted;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final bgColor = isActive
-        ? colorScheme.primaryContainer
-        : isCompleted
-        ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
-        : colorScheme.surface;
-    final fgColor = isActive
-        ? colorScheme.onPrimaryContainer
-        : isCompleted
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurfaceVariant;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(
-          color: isActive
-              ? colorScheme.primary.withValues(alpha: 0.4)
-              : colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (isCompleted)
-            Icon(Icons.check_circle_rounded, size: 14, color: fgColor)
-          else
-            Text(
-              '$index.',
-              style: context.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: fgColor,
-              ),
-            ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: fgColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _StageCard extends StatelessWidget {
   const _StageCard({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.025),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-class _MetricPill extends StatelessWidget {
-  const _MetricPill({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      AppCard(padding: const EdgeInsets.all(AppSpacing.md), child: child);
 }
 
 class _WalletStatementGuideTable extends StatelessWidget {
@@ -912,70 +770,48 @@ class _ImportBottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colorScheme = context.colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.lg),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: hasReport
-            ? Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onReset,
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: Text(l10n.documentImportSelectFile),
-                    ),
+    return AppBottomActionBar(
+      child: hasReport
+          ? Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    variant: AppButtonVariant.outlined,
+                    icon: FontAwesomeIcons.arrowsRotate,
+                    label: l10n.documentImportSelectFile,
+                    onPressed: onReset,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: onDone,
-                      child: Text(l10n.documentImportCloseButton),
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    label: l10n.documentImportCloseButton,
+                    onPressed: onDone,
                   ),
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isLoading ? null : onSelectFile,
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: Text(l10n.documentImportSelectFile),
-                    ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    variant: AppButtonVariant.outlined,
+                    icon: FontAwesomeIcons.folderOpen,
+                    label: l10n.documentImportSelectFile,
+                    onPressed: isLoading ? null : onSelectFile,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canCommit ? onCommitImport : null,
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: Text(l10n.documentImportCommitButton),
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    icon: FontAwesomeIcons.check,
+                    label: l10n.documentImportCommitButton,
+                    onPressed: canCommit ? onCommitImport : null,
                   ),
-                ],
-              ),
-      ),
+                ),
+              ],
+            ),
     );
   }
 }

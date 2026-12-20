@@ -4,6 +4,26 @@ import 'stock_count_item.dart';
 import 'stock_count_session.dart';
 import 'stock_quantity_breakdown.dart';
 
+/// Stage of a long-running stock merge or comparison operation.
+enum StockOperationPhase { reading, processing, saving }
+
+/// Progress snapshot emitted during large session merge or comparison.
+@immutable
+class StockOperationProgress {
+  const StockOperationProgress({
+    required this.phase,
+    this.processed = 0,
+    this.total = 0,
+  });
+
+  final StockOperationPhase phase;
+  final int processed;
+  final int total;
+
+  double? get fraction =>
+      total > 0 ? (processed / total).clamp(0.0, 1.0) : null;
+}
+
 /// Result returned by merging two or more stock count sessions additively.
 @immutable
 class StockCountMergeResult {

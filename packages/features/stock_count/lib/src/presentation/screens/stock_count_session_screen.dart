@@ -32,6 +32,7 @@ import '../widgets/stock_filter_sort_presets.dart';
 import '../widgets/stock_link_barcode_sheet.dart';
 import '../widgets/stock_scan_speed_dial_fab.dart';
 import '../widgets/stock_search_filter_bar.dart';
+import '../widgets/stock_skeletons.dart';
 
 enum _DetailPhase { loading, failure, loaded }
 
@@ -67,6 +68,7 @@ typedef _SessionFilterBarSlice = ({
 
 typedef _SessionItemsSlice = ({
   List<StockCountItem> items,
+  bool isQuerying,
   bool isLoadingMore,
   String? lastScannedItemId,
   Set<String> pendingItemIds,
@@ -956,7 +958,7 @@ class _SessionPhaseBody extends StatelessWidget {
       builder: (context, state) {
         return switch (state) {
           StockCountDetailInitial() ||
-          StockCountDetailLoading() => const AppSkeletonList(hasLeading: false),
+          StockCountDetailLoading() => const StockSessionDetailSkeletonView(),
           StockCountDetailFailure(:final message) => AppErrorView(
             title: l10n.stockCountTitle,
             message: message,
@@ -1210,17 +1212,6 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
               );
             },
           ),
-          BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
-            selector: (s) => s is StockCountDetailLoaded && s.isQuerying,
-            builder: (context, isQuerying) {
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: isQuerying
-                    ? const LinearProgressIndicator(minHeight: 2.5)
-                    : const SizedBox(height: 2.5),
-              );
-            },
-          ),
           StockBackgroundImportBanner(
             taskKey: 'stock_count_import_${scope.sessionId}',
             onOpenImport: scope.onImport,
@@ -1366,6 +1357,7 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                     if (state is! StockCountDetailLoaded) return null;
                     return (
                       items: state.items,
+                      isQuerying: state.isQuerying,
                       isLoadingMore: state.isLoadingMore,
                       lastScannedItemId: state.lastScannedItemId,
                       pendingItemIds: state.pendingItemIds,
@@ -1377,6 +1369,10 @@ class _SessionLoadedBodyState extends State<_SessionLoadedBody> {
                   },
                   builder: (context, vm) {
                     if (vm == null) return const SizedBox.shrink();
+
+                    if (vm.isQuerying) {
+                      return const StockItemsSkeletonList();
+                    }
 
                     if (vm.items.isEmpty) {
                       if (vm.totalItems > 0) {

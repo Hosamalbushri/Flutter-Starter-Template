@@ -1,4 +1,5 @@
-import 'package:network/network.dart';
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
 
 import '../models/company_dto.dart';
 import '../models/company_request.dart';

@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:feature_stock_count/feature_stock_count.dart';
+import 'package:feature_stock_count/src/domain/entities/stock_merge_compare.dart';
 import 'package:feature_stock_count/src/domain/repositories/stock_count_repository.dart';
 import 'package:feature_stock_count/src/domain/usecases/apply_batch_counts.dart';
 import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart';
+import 'package:feature_stock_count/src/domain/usecases/create_session_from_comparison.dart';
 import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart';
 import 'package:feature_stock_count/src/domain/usecases/delete_stock_session.dart';
 import 'package:feature_stock_count/src/domain/usecases/finalize_stock_session.dart';
@@ -21,6 +23,7 @@ import 'package:feature_stock_count/src/presentation/bloc/stock_count_detail/sto
 import 'package:feature_stock_count/src/presentation/bloc/stock_sessions/stock_sessions_bloc.dart';
 import 'package:feature_stock_count/src/presentation/bloc/stock_sessions/stock_sessions_event.dart';
 import 'package:feature_stock_count/src/presentation/bloc/stock_sessions/stock_sessions_state.dart';
+import 'package:feature_stock_count/src/presentation/services/stock_operation_task_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rev_sync/rev_sync.dart';
@@ -29,7 +32,14 @@ class _MockRepo extends Mock implements StockCountRepository {}
 
 class _MockSyncController extends Mock implements StockCountSyncController {}
 
+class _FakeCreateSessionInput extends Fake implements CreateStockSessionInput {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(_FakeCreateSessionInput());
+  });
+
+  tearDown(StockOperationTaskManager.instance.clearAll);
   final now = DateTime(2026);
   final session1 = StockCountSession(
     id: 's1',
@@ -344,6 +354,7 @@ void main() {
         final cubit = StockComparisonCubit(
           CompareStockSessionsUseCase(repo),
           SetItemCountedQtyUseCase(repo),
+          CreateSessionFromComparisonUseCase(repo),
         );
         await cubit.load('s1', 's2');
         final loaded = cubit.state as StockComparisonLoaded;
@@ -367,5 +378,145 @@ void main() {
         await cubit.close();
       },
     );
+
+    test(
+      'emits StockComparisonLoading with progress phases before loaded',
+      () async {
+        final repo = _MockRepo();
+        when(() => repo.getSession('s1')).thenAnswer((_) async => session1);
+        when(() => repo.getSession('s2')).thenAnswer((_) async => session2);
+        when(() => repo.listItems('s1')).thenAnswer((_) async => [item1]);
+        when(() => repo.listItems('s2')).thenAnswer((_) async => [item1]);
+
+        final cubit = StockComparisonCubit(
+          CompareStockSessionsUseCase(repo),
+          SetItemCountedQtyUseCase(repo),
+          CreateSessionFromComparisonUseCase(repo),
+        );
+        final loadingPhases = <StockOperationPhase?>[];
+        final sub = cubit.stream.listen((s) {
+          if (s is StockComparisonLoading) {
+            loadingPhases.add(s.progress?.phase);
+          }
+        });
+
+        await cubit.load('s1', 's2');
+        await Future<void>.delayed(Duration.zero);
+        await sub.cancel();
+
+        expect(loadingPhases, contains(StockOperationPhase.reading));
+        expect(cubit.state, isA<StockComparisonLoaded>());
+        await cubit.close();
+      },
+    );
+
+    test(
+      'creates a new session from resolved comparison with zero conflicts',
+      () async {
+        final repo = _MockRepo();
+        final counted = item1.copyWith(
+          countedBreakdown: const StockQuantityBreakdown(main: 5),
+          isCounted: true,
+        );
+        when(() => repo.getSession('s1')).thenAnswer((_) async => session1);
+        when(() => repo.getSession('s2')).thenAnswer((_) async => session2);
+        when(() => repo.listItems('s1')).thenAnswer((_) async => [counted]);
+        when(() => repo.listItems('s2')).thenAnswer((_) async => [counted]);
+        final created = session1.copyWith(
+          id: 'from-cmp-1',
+          title: 'Resolved Audit',
+        );
+        when(() => repo.createSession(any())).thenAnswer((_) async => created);
+        when(
+          () => repo.importItems(
+            sessionId: 'from-cmp-1',
+            items: any(named: 'items'),
+          ),
+        ).thenAnswer((_) async => 1);
+        when(
+          () => repo.getSession('from-cmp-1'),
+        ).thenAnswer((_) async => created);
+
+        final cubit = StockComparisonCubit(
+          CompareStockSessionsUseCase(repo),
+          SetItemCountedQtyUseCase(repo),
+          CreateSessionFromComparisonUseCase(repo),
+        );
+        await cubit.load('s1', 's2');
+        await cubit.createSessionFromComparison(
+          title: 'Resolved Audit',
+          warehouseName: 'Main',
+        );
+
+        final after = cubit.state as StockComparisonLoaded;
+        expect(after.effect, isA<StockComparisonSessionCreatedEffect>());
+        verify(
+          () => repo.importItems(
+            sessionId: 'from-cmp-1',
+            items: any(named: 'items'),
+          ),
+        ).called(1);
+        await cubit.close();
+      },
+    );
+  });
+
+  group('StockSessionsBloc merge progress', () {
+    test('emits isMerging=true with progress then isMerging=false', () async {
+      final repo = _MockRepo();
+      final syncCtrl = _MockSyncController();
+      final streamCtrl = StreamController<SyncStatus>.broadcast();
+      when(() => syncCtrl.statusStream).thenAnswer((_) => streamCtrl.stream);
+      when(() => syncCtrl.statusNow).thenReturn(SyncStatus.idle);
+      when(repo.listSessions).thenAnswer(
+        (_) async => [session1, session2],
+      );
+      when(() => repo.getSession('s1')).thenAnswer((_) async => session1);
+      when(() => repo.getSession('s2')).thenAnswer((_) async => session2);
+      when(() => repo.listItems('s1')).thenAnswer((_) async => [item1]);
+      when(() => repo.listItems('s2')).thenAnswer((_) async => [item1]);
+      final merged = session1.copyWith(id: 'merged-1', title: 'Merged');
+      when(
+        () => repo.createSession(any()),
+      ).thenAnswer((_) async => merged);
+      when(
+        () => repo.importItems(
+          sessionId: 'merged-1',
+          items: any(named: 'items'),
+        ),
+      ).thenAnswer((_) async => 1);
+      when(() => repo.getSession('merged-1')).thenAnswer((_) async => merged);
+
+      final bloc = StockSessionsBloc(
+        ListStockSessionsUseCase(repo),
+        CreateStockSessionUseCase(repo),
+        DeleteStockSessionUseCase(repo),
+        MergeStockSessionsUseCase(repo),
+        syncCtrl,
+      );
+      final mergingFlags = <bool>[];
+      final sub = bloc.stream.listen((s) {
+        if (s is StockSessionsLoaded) {
+          mergingFlags.add(s.isMerging);
+        }
+      });
+
+      bloc.add(const StockSessionsLoadRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      bloc.add(const StockSessionSelectionToggled('s1'));
+      bloc.add(const StockSessionSelectionToggled('s2'));
+      bloc.add(
+        const StockSessionsMerged(title: 'Merged', warehouseName: 'Main'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await sub.cancel();
+
+      expect(mergingFlags, contains(true));
+      expect((bloc.state as StockSessionsLoaded).isMerging, isFalse);
+      expect((bloc.state as StockSessionsLoaded).sessions.first.id, 'merged-1');
+
+      await bloc.close();
+      await streamCtrl.close();
+    });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:app_ui/app_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 /// Lifecycle interface for an optional feature's background sync.
 abstract interface class FeatureSyncController {
@@ -70,6 +71,15 @@ abstract class FeatureModule {
 
   /// Optional cards or embedded tabs contributed to the fixed Workspace Hub.
   List<FeatureHubEntry> get hubEntries => const [];
+
+  /// Optional widgets contributed dynamically to the composable Home screen.
+  List<HomeWidgetEntry> get homeWidgets => const [];
+
+  /// Usage quotas contributed by this feature to the Activation screen.
+  List<ActivationQuotaDescriptor> get activationQuotas => const [];
+
+  /// Paid features contributed by this feature to the Activation screen.
+  List<PaidFeature> get activationFeatures => const [];
 }
 
 /// A startup failure attributed to a specific optional feature.

@@ -468,7 +468,12 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          _ImportStepIndicator(currentStep: currentStep, isRtl: isRtl),
+          AppStepIndicator(
+            steps: isRtl
+                ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
+                : const ['Choose File', 'Review', 'Complete'],
+            currentStep: currentStep,
+          ),
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.symmetric(
@@ -637,7 +642,12 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        _ImportStepIndicator(currentStep: currentStep, isRtl: isRtl),
+        AppStepIndicator(
+          steps: isRtl
+              ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
+              : const ['Choose File', 'Review', 'Complete'],
+          currentStep: currentStep,
+        ),
         const SizedBox(height: AppSpacing.md),
         if (_fileName != null)
           _StageCard(
@@ -770,14 +780,14 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _MetricPill(
+                      child: AppMetricPill(
                         label: l10n.documentImportValidRows(plan.validCount),
                         value: '${plan.validCount}',
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: _MetricPill(
+                      child: AppMetricPill(
                         label: l10n.documentImportInvalidRows(
                           plan.invalidCount,
                         ),
@@ -826,26 +836,26 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: [
-                    _MetricPill(
+                    AppMetricPill(
                       label: l10n.documentImportCreatedCount(
                         report.createdCount,
                       ),
                       value: '${report.createdCount}',
                     ),
-                    _MetricPill(
+                    AppMetricPill(
                       label: l10n.documentImportUpdatedCount(
                         report.updatedCount,
                       ),
                       value: '${report.updatedCount}',
                     ),
-                    _MetricPill(
+                    AppMetricPill(
                       label: l10n.documentImportSkippedCount(
                         report.skippedCount,
                       ),
                       value: '${report.skippedCount}',
                     ),
                     if (report.failedCount > 0)
-                      _MetricPill(
+                      AppMetricPill(
                         label: l10n.documentImportFailedCount(
                           report.failedCount,
                         ),
@@ -867,111 +877,6 @@ class _UnifiedImportScreenState extends State<UnifiedImportScreen> {
         DuplicatePolicy.update => l10n.documentImportPolicyUpdate,
         DuplicatePolicy.create => l10n.documentImportPolicyCreate,
       };
-}
-
-class _ImportStepIndicator extends StatelessWidget {
-  const _ImportStepIndicator({
-    required this.currentStep,
-    required this.isRtl,
-  });
-
-  final int currentStep;
-  final bool isRtl;
-
-  @override
-  Widget build(BuildContext context) {
-    final steps = isRtl
-        ? const ['اختيار الملف', 'المعاينة', 'الاكتمال']
-        : const ['Choose File', 'Review', 'Complete'];
-
-    return Row(
-      children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          Expanded(
-            child: _StepPill(
-              index: i + 1,
-              label: steps[i],
-              isActive: i == currentStep,
-              isCompleted: i < currentStep,
-            ),
-          ),
-          if (i < steps.length - 1) const SizedBox(width: AppSpacing.xs),
-        ],
-      ],
-    );
-  }
-}
-
-class _StepPill extends StatelessWidget {
-  const _StepPill({
-    required this.index,
-    required this.label,
-    required this.isActive,
-    required this.isCompleted,
-  });
-
-  final int index;
-  final String label;
-  final bool isActive;
-  final bool isCompleted;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final bgColor = isActive
-        ? colorScheme.primaryContainer
-        : isCompleted
-        ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
-        : colorScheme.surface;
-    final fgColor = isActive
-        ? colorScheme.onPrimaryContainer
-        : isCompleted
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurfaceVariant;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(
-          color: isActive
-              ? colorScheme.primary.withValues(alpha: 0.4)
-              : colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (isCompleted)
-            Icon(Icons.check_circle_rounded, size: 14, color: fgColor)
-          else
-            Text(
-              '$index.',
-              style: context.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: fgColor,
-              ),
-            ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: fgColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _ExcelPreviewTable extends StatelessWidget {
@@ -1121,67 +1026,10 @@ class _StageCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.025),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-class _MetricPill extends StatelessWidget {
-  const _MetricPill({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(AppSpacing.md),
+    child: child,
+  );
 }
 
 class _ImportSchemaGuideSheet extends StatelessWidget {
@@ -1306,83 +1154,59 @@ class _ImportBottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colorScheme = context.colorScheme;
     final limitMessage = l10n.activationQuotaExceeded(
       EntitlementsScope.maybeOf(context)?.quotaFor(QuotaKey.documents).limit ??
           0,
     );
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.lg),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: hasReport
-            ? Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onReset,
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: Text(l10n.documentImportSelectFile),
+    return AppBottomActionBar(
+      child: hasReport
+          ? Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onReset,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(l10n.documentImportSelectFile),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onDone,
+                    child: Text(l10n.documentImportCloseButton),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isLoading ? null : onSelectFile,
+                    icon: const Icon(Icons.folder_open_rounded, size: 18),
+                    label: Text(l10n.documentImportSelectFile),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: QuotaActionGate(
+                    quotaKey: QuotaKey.documents,
+                    limitReachedTitle: l10n.activationUsageLimits,
+                    limitReachedMessage: limitMessage,
+                    upgradeLabel: l10n.activationUpgradeButton,
+                    cancelLabel: l10n.commonCancel,
+                    onUpgradeTap: () => context.push<void>('/activation'),
+                    onPressed: onCommitImport,
+                    builder: (context, gatedOnPressed) => FilledButton.icon(
+                      onPressed: canCommit ? gatedOnPressed : null,
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: Text(l10n.documentImportCommitButton),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: onDone,
-                      child: Text(l10n.documentImportCloseButton),
-                    ),
-                  ),
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isLoading ? null : onSelectFile,
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: Text(l10n.documentImportSelectFile),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: QuotaActionGate(
-                      quotaKey: QuotaKey.documents,
-                      limitReachedTitle: l10n.activationUsageLimits,
-                      limitReachedMessage: limitMessage,
-                      upgradeLabel: l10n.activationUpgradeButton,
-                      cancelLabel: l10n.commonCancel,
-                      onUpgradeTap: () => context.push<void>('/activation'),
-                      onPressed: onCommitImport,
-                      builder: (context, gatedOnPressed) => FilledButton.icon(
-                        onPressed: canCommit ? gatedOnPressed : null,
-                        icon: const Icon(Icons.check_rounded, size: 18),
-                        label: Text(l10n.documentImportCommitButton),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-      ),
+                ),
+              ],
+            ),
     );
   }
 }

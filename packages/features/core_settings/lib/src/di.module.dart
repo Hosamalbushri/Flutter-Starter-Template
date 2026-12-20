@@ -15,8 +15,8 @@ import 'package:feature_core_settings/src/data/local/company_local_data_source.d
     as _i66;
 import 'package:feature_core_settings/src/data/local/package_settings_local_data_source.dart'
     as _i232;
-import 'package:feature_core_settings/src/data/sync/core_settings_sync_service.dart'
-    as _i454;
+import 'package:feature_core_settings/src/data/sync/core_settings_sync_module.dart'
+    as _i11;
 import 'package:feature_core_settings/src/domain/services/core_settings_sync_controller.dart'
     as _i467;
 import 'package:feature_core_settings/src/domain/usecases/company_usecases.dart'
@@ -30,15 +30,17 @@ import 'package:feature_core_settings/src/presentation/bloc/core_settings_cubit.
 import 'package:feature_core_settings/src/presentation/bloc/package_settings_cubit.dart'
     as _i20;
 import 'package:injectable/injectable.dart' as _i526;
-import 'package:network/network.dart' as _i372;
-import 'package:rev_sync/rev_sync.dart' as _i520;
 
 class FeatureCoreSettingsPackageModule extends _i526.MicroPackageModule {
   // initializes the registration of main-scope dependencies inside of GetIt
   @override
   _i687.FutureOr<void> init(_i526.GetItHelper gh) {
     final coreSettingsRemoteModule = _$CoreSettingsRemoteModule();
+    final coreSettingsSyncModule = _$CoreSettingsSyncModule();
     gh.factory<_i810.CoreSettingsCubit>(() => _i810.CoreSettingsCubit());
+    gh.lazySingleton<_i635.CoreSettingsRemoteDataSource>(
+      () => coreSettingsRemoteModule.provideCoreSettingsRemoteDataSource(),
+    );
     gh.factory<_i972.ListPackageSectionsUseCase>(
       () => _i972.ListPackageSectionsUseCase(
         gh<_i818.PackageSettingsRepository>(),
@@ -104,25 +106,20 @@ class FeatureCoreSettingsPackageModule extends _i526.MicroPackageModule {
     gh.lazySingleton<_i66.CompanyLocalDataSource>(
       () => _i66.ObjectBoxCompanyDataSource(gh<_i252.Store>()),
     );
-    gh.lazySingleton<_i635.CoreSettingsRemoteDataSource>(
-      () => coreSettingsRemoteModule.provideCoreSettingsRemoteDataSource(
-        gh<_i372.Dio>(),
-      ),
-    );
     gh.lazySingleton<_i232.PackageSettingsLocalDataSource>(
       () => _i232.ObjectBoxPackageSettingsDataSource(gh<_i252.Store>()),
     );
     gh.lazySingleton<_i467.CoreSettingsSyncController>(
-      () => _i454.CoreSettingsSyncService(
+      () => coreSettingsSyncModule.provideCoreSettingsSyncController(
         gh<_i66.CompanyLocalDataSource>(),
         gh<_i232.PackageSettingsLocalDataSource>(),
         gh<_i818.PackageSettingsRepository>(),
         gh<_i635.CoreSettingsRemoteDataSource>(),
-        gh<_i520.ConnectivitySource>(),
-        gh<_i520.SyncCursorStore>(),
       ),
     );
   }
 }
 
 class _$CoreSettingsRemoteModule extends _i494.CoreSettingsRemoteModule {}
+
+class _$CoreSettingsSyncModule extends _i11.CoreSettingsSyncModule {}

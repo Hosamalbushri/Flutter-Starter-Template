@@ -10,14 +10,16 @@ import 'package:localization/localization.dart';
 import 'package:rev_sync/rev_sync.dart';
 
 import '../../domain/entities/stock_count_session.dart';
+import '../../domain/entities/stock_merge_compare.dart';
 import '../../locator.dart';
 import '../bloc/stock_sessions/stock_sessions_bloc.dart';
 import '../bloc/stock_sessions/stock_sessions_event.dart';
 import '../bloc/stock_sessions/stock_sessions_state.dart';
 import '../stock_count_routes.dart';
-import '../widgets/stock_bottom_dock.dart';
+import '../widgets/stock_background_operations_banner.dart';
 import '../widgets/stock_progress_bar.dart';
 import '../widgets/stock_search_filter_bar.dart';
+import '../widgets/stock_skeletons.dart';
 import '../widgets/stock_status_badge.dart';
 import 'stock_count_session_screen.dart';
 
@@ -29,6 +31,8 @@ typedef _SessionsScaffoldSlice = ({
   int selectedCount,
   SyncStatus syncStatus,
   bool isSyncing,
+  bool isMerging,
+  StockOperationProgress? mergeProgress,
   bool hasVisibleSessions,
 });
 
@@ -47,6 +51,7 @@ typedef _SessionsListSlice = ({
   List<StockCountSession> visibleSessions,
   Set<String> selectedSessionIds,
   bool isSelectionMode,
+  bool isQuerying,
 });
 
 class StockSessionsListScreen extends StatelessWidget {
@@ -71,6 +76,25 @@ class _StockSessionsListView extends StatefulWidget {
 
 class _StockSessionsListViewState extends State<_StockSessionsListView> {
   int _lastHandledEffectId = 0;
+  StreamSubscription<AppShellTab>? _tabSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabSubscription = AppTabRefreshScope.maybeOf(context)?.listen((_) {
+      if (mounted) {
+        context.read<StockSessionsBloc>().add(
+          const StockSessionsLoadRequested(),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_tabSubscription?.cancel());
+    super.dispose();
+  }
 
   Future<void> _openCreateSheet(BuildContext context) async {
     final l10n = context.l10n;
@@ -204,6 +228,8 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
                   selectedCount: 0,
                   syncStatus: SyncStatus.idle,
                   isSyncing: false,
+                  isMerging: false,
+                  mergeProgress: null,
                   hasVisibleSessions: false,
                 ),
                 StockSessionsFailure() => (
@@ -212,6 +238,8 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
                   selectedCount: 0,
                   syncStatus: SyncStatus.idle,
                   isSyncing: false,
+                  isMerging: false,
+                  mergeProgress: null,
                   hasVisibleSessions: false,
                 ),
                 StockSessionsLoaded() => (
@@ -220,6 +248,8 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
                   selectedCount: state.selectedSessionIds.length,
                   syncStatus: state.syncStatus,
                   isSyncing: state.isSyncing,
+                  isMerging: state.isMerging,
+                  mergeProgress: state.mergeProgress,
                   hasVisibleSessions: state.visibleSessions.isNotEmpty,
                 ),
               };
@@ -302,7 +332,7 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
                 bottomNavigationBar: vm.isSelectionMode
                     ? _ContextualSelectionBar(
                         selectedCount: vm.selectedCount,
-                        onCompare: vm.selectedCount == 2
+                        onCompare: !vm.isMerging && vm.selectedCount == 2
                             ? () {
                                 final state = context
                                     .read<StockSessionsBloc>()
@@ -319,15 +349,39 @@ class _StockSessionsListViewState extends State<_StockSessionsListView> {
                                 );
                               }
                             : null,
-                        onMerge: vm.selectedCount >= 2
+                        onMerge: !vm.isMerging && vm.selectedCount >= 2
                             ? () => _openMergeSheet(context)
                             : null,
-                        onClear: () => context.read<StockSessionsBloc>().add(
-                          const StockSessionSelectionCleared(),
-                        ),
+                        onClear: vm.isMerging
+                            ? () {}
+                            : () => context.read<StockSessionsBloc>().add(
+                                const StockSessionSelectionCleared(),
+                              ),
                       )
                     : null,
-                body: const _SessionsPhaseBody(),
+                body: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StockBackgroundOperationsBanner(
+                      onOpenMergedSession: (sessionId) {
+                        context.read<StockSessionsBloc>().add(
+                          const StockSessionsLoadRequested(),
+                        );
+                        unawaited(
+                          context.push(StockCountRoutes.session(sessionId)),
+                        );
+                      },
+                      onOpenComparison: (sessionIdA, sessionIdB) {
+                        unawaited(
+                          context.push(
+                            StockCountRoutes.compare(sessionIdA, sessionIdB),
+                          ),
+                        );
+                      },
+                    ),
+                    const Expanded(child: _SessionsPhaseBody()),
+                  ],
+                ),
               );
             },
           ),
@@ -352,7 +406,7 @@ class _SessionsPhaseBody extends StatelessWidget {
       builder: (context, state) {
         return switch (state) {
           StockSessionsInitial() ||
-          StockSessionsLoading() => const AppSkeletonList(hasLeading: true),
+          StockSessionsLoading() => const StockSessionsSkeletonView(),
           StockSessionsFailure(:final message) => AppErrorView(
             title: l10n.stockCountTitle,
             message: message,
@@ -378,6 +432,7 @@ class _SessionsLoadedContent extends StatefulWidget {
 class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
   final _searchCtrl = TextEditingController();
   final _searchFocusNode = FocusNode();
+  final _collapseSearchNotifier = ValueNotifier<int>(0);
   String? _selectedDetailSessionId;
 
   @override
@@ -393,6 +448,7 @@ class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
   void dispose() {
     _searchCtrl.dispose();
     _searchFocusNode.dispose();
+    _collapseSearchNotifier.dispose();
     super.dispose();
   }
 
@@ -479,6 +535,8 @@ class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
                     searchController: _searchCtrl,
                     searchFocusNode: _searchFocusNode,
                     searchHint: l10n.stockCountSearchHint,
+                    collapsibleSearch: true,
+                    collapseSearchListenable: _collapseSearchNotifier,
                     onSearchChanged: (value) =>
                         context.read<StockSessionsBloc>().add(
                           StockSessionsSearchChanged(value),
@@ -562,10 +620,15 @@ class _SessionsLoadedContentState extends State<_SessionsLoadedContent> {
                           visibleSessions: state.visibleSessions,
                           selectedSessionIds: state.selectedSessionIds,
                           isSelectionMode: state.isSelectionMode,
+                          isQuerying: state.isQuerying,
                         );
                       },
                       builder: (context, vm) {
                         if (vm == null) return const SizedBox.shrink();
+
+                        if (vm.isQuerying) {
+                          return const StockSessionsSkeletonList();
+                        }
 
                         if (vm.sessions.isEmpty) {
                           return AppEmptyView(
@@ -973,80 +1036,119 @@ class _ContextualSelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = context.colorScheme;
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
 
-    return StockBottomDock(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 400 || textScale > 1.15;
-          final clearBtn = IconButton(
-            constraints: const BoxConstraints(
-              minWidth: kMinInteractiveDimension,
-              minHeight: kMinInteractiveDimension,
-            ),
-            tooltip: l10n.commonCancel,
-            onPressed: onClear,
-            icon: const FaIcon(
-              FontAwesomeIcons.xmark,
-              size: AppIconSize.md,
-            ),
-          );
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.lg),
+        ),
+        border: Border(
+          top: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stackButtons =
+                  constraints.maxWidth < 300 || textScale > 1.35;
 
-          if (isNarrow) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppButton(
-                        label: l10n.stockCountCompareSessions,
-                        icon: FontAwesomeIcons.codeCompare,
-                        variant: AppButtonVariant.outlined,
-                        size: AppButtonSize.small,
-                        onPressed: onCompare,
+              final compareButton = AppButton(
+                label: l10n.stockCountCompareSessions,
+                icon: FontAwesomeIcons.codeCompare,
+                variant: AppButtonVariant.outlined,
+                size: AppButtonSize.small,
+                expand: true,
+                onPressed: onCompare,
+              );
+
+              final mergeButton = AppButton(
+                label: l10n.stockCountMergeSessions,
+                icon: FontAwesomeIcons.objectGroup,
+                size: AppButtonSize.small,
+                expand: true,
+                onPressed: onMerge,
+              );
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                        ),
+                        child: Text(
+                          l10n.stockCountSelectedCount(selectedCount),
+                          style: context.textTheme.labelMedium?.copyWith(
+                            color: scheme.onPrimaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: onClear,
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: scheme.onSurfaceVariant,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xxs,
+                          ),
+                        ),
+                        icon: const FaIcon(
+                          FontAwesomeIcons.xmark,
+                          size: AppIconSize.xs,
+                        ),
+                        label: Text(l10n.commonCancel),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (stackButtons) ...[
+                    compareButton,
+                    const SizedBox(height: AppSpacing.xs),
+                    mergeButton,
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: compareButton),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: mergeButton),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    clearBtn,
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                AppButton(
-                  label: l10n.stockCountMergeSessions,
-                  icon: FontAwesomeIcons.objectGroup,
-                  size: AppButtonSize.small,
-                  expand: true,
-                  onPressed: onMerge,
-                ),
-              ],
-            );
-          }
-
-          return Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: l10n.stockCountCompareSessions,
-                  icon: FontAwesomeIcons.codeCompare,
-                  variant: AppButtonVariant.outlined,
-                  onPressed: onCompare,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  label: l10n.stockCountMergeSessions,
-                  icon: FontAwesomeIcons.objectGroup,
-                  onPressed: onMerge,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              clearBtn,
-            ],
-          );
-        },
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

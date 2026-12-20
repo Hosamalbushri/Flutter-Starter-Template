@@ -142,9 +142,7 @@ dependencies:
   # fst:feature:wallet_statements:start
   feature_wallet_statements: ^0.1.0
   # fst:feature:wallet_statements:end
-  # fst:backend:start
   feature_activation: ^0.1.0
-  # fst:backend:end
   # fst:feature:stock_count:start
   feature_stock_count: ^0.1.0
   # fst:feature:stock_count:end

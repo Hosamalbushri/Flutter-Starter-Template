@@ -219,21 +219,66 @@ class _WalletStatementsViewState extends State<_WalletStatementsView> {
           title: l10n.walletStatementsTitle,
           padding: EdgeInsets.zero,
           actions: [
-            if (hasData)
-              IconButton(
-                tooltip: l10n.walletStatementsClearAll,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _confirmClear(context),
+            PopupMenuButton<String>(
+              icon: const FaIcon(
+                FontAwesomeIcons.ellipsisVertical,
+                size: AppIconSize.md,
               ),
-            IconButton(
-              tooltip: l10n.walletStatementsAddTxTooltip,
-              icon: const Icon(Icons.add_circle_outline),
-              onPressed: () => AddWalletTransactionSheet.show(context),
-            ),
-            IconButton(
-              tooltip: l10n.walletStatementsImportTooltip,
-              icon: const Icon(Icons.upload_file),
-              onPressed: () => _openImportScreen(context),
+              onSelected: (action) {
+                switch (action) {
+                  case 'import':
+                    _openImportScreen(context);
+                  case 'add_tx':
+                    AddWalletTransactionSheet.show(context);
+                  case 'clear_all':
+                    _confirmClear(context);
+                }
+              },
+              itemBuilder: (menuCtx) => [
+                PopupMenuItem<String>(
+                  value: 'import',
+                  child: Row(
+                    children: [
+                      const FaIcon(
+                        FontAwesomeIcons.fileImport,
+                        size: AppIconSize.sm,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: Text(l10n.walletStatementsImportTooltip)),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'add_tx',
+                  child: Row(
+                    children: [
+                      const FaIcon(FontAwesomeIcons.plus, size: AppIconSize.sm),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: Text(l10n.walletStatementsAddTxTooltip)),
+                    ],
+                  ),
+                ),
+                if (hasData)
+                  PopupMenuItem<String>(
+                    value: 'clear_all',
+                    child: Row(
+                      children: [
+                        FaIcon(
+                          FontAwesomeIcons.trashCan,
+                          size: AppIconSize.sm,
+                          color: context.colorScheme.error,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            l10n.walletStatementsClearAll,
+                            style: TextStyle(color: context.colorScheme.error),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ],
           floatingActionButton: hasData
@@ -284,8 +329,8 @@ class _WalletStatementsViewState extends State<_WalletStatementsView> {
     AppLocalizations l10n,
   ) {
     return switch (state) {
-      WalletStatementsInitial() ||
-      WalletStatementsLoading() => const AppSkeletonList(hasLeading: true),
+      WalletStatementsInitial() || WalletStatementsLoading() =>
+        const _WalletAccountsSkeletonList(showHeader: true),
       WalletStatementsError(:final message) => AppErrorView(
         title: l10n.walletStatementsErrorTitle,
         message: message,
@@ -436,7 +481,7 @@ class _WalletStatementsViewState extends State<_WalletStatementsView> {
           _LedgerCoverageStrip(coverage: snapshot.coverage),
         Expanded(
           child: isQuerying
-              ? const AppSkeletonList(hasLeading: true)
+              ? const _WalletAccountsSkeletonList(showHeader: false)
               : groupedAccounts.isEmpty
               ? AppEmptyView(message: l10n.walletStatementsNoMatches)
               : ListView.separated(
@@ -454,7 +499,7 @@ class _WalletStatementsViewState extends State<_WalletStatementsView> {
                     if (index >= groupedAccounts.length) {
                       return const Padding(
                         padding: EdgeInsets.all(AppSpacing.lg),
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(child: AppLoading(size: AppIconSize.md)),
                       );
                     }
                     final group = groupedAccounts[index];
@@ -535,6 +580,177 @@ class _WalletStatementsViewState extends State<_WalletStatementsView> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Skeleton list matching the wallet accounts page, tabs, and account cards.
+class _WalletAccountsSkeletonList extends StatelessWidget {
+  const _WalletAccountsSkeletonList({required this.showHeader});
+
+  final bool showHeader;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSkeletonList(
+      itemCount: 7,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.xxxxl + AppSpacing.xxl,
+      ),
+      header: showHeader ? const _WalletPageSkeletonHeader() : null,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+      itemBuilder: (_, index) => _WalletAccountSkeletonCard(index: index),
+    );
+  }
+}
+
+class _WalletPageSkeletonHeader extends StatelessWidget {
+  const _WalletPageSkeletonHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Matches _WalletSummaryHeader
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLowest,
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              AppSkeleton.line(width: 176, height: 12),
+              AppSkeleton.line(width: 64, height: 12),
+            ],
+          ),
+        ),
+        // Matches collapsed AppSearchFilterBar (tabs + divider + search + sort)
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              const Expanded(
+                child: AppSkeletonTabs(
+                  tabCount: 4,
+                  tabWidths: [68, 76, 84, 72],
+                  height: 34,
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: SizedBox(
+                  height: 22,
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: scheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+              const AppSkeleton.circle(size: 36),
+              const SizedBox(width: AppSpacing.xs),
+              const AppSkeleton.circle(size: 36),
+            ],
+          ),
+        ),
+        // Matches _LedgerCoverageStrip
+        Container(
+          margin: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.lg,
+            0,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.3),
+            ),
+          ),
+          child: const Row(
+            children: [
+              AppSkeleton.circle(size: 14),
+              SizedBox(width: AppSpacing.sm),
+              Expanded(child: AppSkeleton.line(height: 11)),
+              SizedBox(width: AppSpacing.xxl),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WalletAccountSkeletonCard extends StatelessWidget {
+  const _WalletAccountSkeletonCard({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleWidth = switch (index % 3) {
+      0 => 152.0,
+      1 => 124.0,
+      _ => 170.0,
+    };
+    final subtitleWidth = switch (index % 3) {
+      0 => 196.0,
+      1 => 168.0,
+      _ => 184.0,
+    };
+    final amountWidth = index.isEven ? 74.0 : 60.0;
+
+    return AppSkeletonCard(
+      child: Row(
+        children: [
+          const AppSkeleton.circle(size: 40),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppSkeleton.line(width: titleWidth, height: 14),
+                const SizedBox(height: AppSpacing.xs),
+                AppSkeleton.line(width: subtitleWidth, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AppSkeleton.line(width: amountWidth, height: 14),
+              const SizedBox(height: AppSpacing.xs),
+              const AppSkeleton.line(width: 44, height: 11),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -752,16 +968,24 @@ class _LedgerCoverageStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = context.colorScheme;
     final parts = <String>[];
     if (coverage.firstTransactionDate != null &&
         coverage.lastTransactionDate != null) {
       parts.add(
-        'الفترة: ${_fmtDate(coverage.firstTransactionDate!)} → ${_fmtDate(coverage.lastTransactionDate!)}',
+        l10n.walletStatementsCoveragePeriodShort(
+          _fmtDate(coverage.firstTransactionDate!),
+          _fmtDate(coverage.lastTransactionDate!),
+        ),
       );
     }
     if (coverage.lastImportAt != null) {
-      parts.add('آخر استيراد: ${_fmtDateTime(coverage.lastImportAt!)}');
+      parts.add(
+        l10n.walletStatementsLastImportShort(
+          _fmtDateTime(coverage.lastImportAt!),
+        ),
+      );
     }
     if (parts.isEmpty) return const SizedBox.shrink();
 

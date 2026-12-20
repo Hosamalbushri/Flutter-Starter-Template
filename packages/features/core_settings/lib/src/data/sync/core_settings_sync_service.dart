@@ -1,6 +1,5 @@
 import 'package:core_settings/core_settings.dart';
 import 'package:database/database.dart';
-import 'package:injectable/injectable.dart';
 import 'package:rev_sync/rev_sync.dart';
 
 import '../../domain/services/core_settings_sync_controller.dart';
@@ -12,7 +11,6 @@ import 'package_settings_sync_adapter.dart';
 
 /// Offline-first sync orchestrator for `core_settings` companies and
 /// per-package settings.
-@LazySingleton(as: CoreSettingsSyncController)
 class CoreSettingsSyncService implements CoreSettingsSyncController {
   /// Creates a [CoreSettingsSyncService] and attaches the ObjectBox sync
   /// bridge to [PackageSettingsRepository].

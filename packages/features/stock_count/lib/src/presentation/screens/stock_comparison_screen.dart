@@ -2,15 +2,18 @@ import 'package:app_ui/app_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 
 import '../../domain/entities/stock_merge_compare.dart';
 import '../../domain/entities/stock_quantity_breakdown.dart';
 import '../../locator.dart';
 import '../bloc/stock_comparison/stock_comparison_cubit.dart';
+import '../stock_count_routes.dart';
 import '../widgets/quick_count_bottom_sheet.dart';
 import '../widgets/stock_count_export_helper.dart';
 import '../widgets/stock_search_filter_bar.dart';
+import '../widgets/stock_skeletons.dart';
 import '../widgets/stock_status_badge.dart';
 
 typedef _ComparisonFilterBarSlice = ({
@@ -89,6 +92,37 @@ class _StockComparisonView extends StatefulWidget {
 class _StockComparisonViewState extends State<_StockComparisonView> {
   int _lastHandledEffectId = 0;
 
+  Future<void> _openCreateSessionSheet(BuildContext context) async {
+    final l10n = context.l10n;
+    final cubit = context.read<StockComparisonCubit>();
+    final state = cubit.state;
+    if (state is! StockComparisonLoaded) return;
+    final report = state.report;
+    final result =
+        await showModalBottomSheet<({String title, String warehouse})>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => _ComparisonSessionFormSheet(
+            sheetTitle: l10n.stockCountCreateSessionFromComparison,
+            confirmLabel: l10n.stockCountCreateSessionFromComparison,
+            titleLabel: l10n.stockCountSessionTitle,
+            warehouseLabel: l10n.stockCountWarehouse,
+            cancelLabel: l10n.commonCancel,
+            titleRequiredError: l10n.stockCountSessionTitleRequired,
+            warehouseRequiredError: l10n.stockCountWarehouseRequired,
+            initialTitle: '${report.sessionA.title} + ${report.sessionB.title}',
+            initialWarehouse: report.sessionA.warehouseName,
+          ),
+        );
+    if (result != null && context.mounted) {
+      await cubit.createSessionFromComparison(
+        title: result.title,
+        warehouseName: result.warehouse,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -114,6 +148,15 @@ class _StockComparisonViewState extends State<_StockComparisonView> {
                 message: l10n.stockCountConflictResolved,
                 variant: AppSnackbarVariant.success,
               );
+            case StockComparisonSessionCreatedEffect(:final session):
+              AppSnackbar.show(
+                context,
+                message: l10n.stockCountSessionCreatedFromComparison(
+                  session.title,
+                ),
+                variant: AppSnackbarVariant.success,
+              );
+              context.pushReplacement(StockCountRoutes.session(session.id));
             case StockComparisonErrorEffect(:final message):
               AppSnackbar.show(
                 context,
@@ -122,38 +165,62 @@ class _StockComparisonViewState extends State<_StockComparisonView> {
               );
           }
         },
-        child: BlocSelector<StockComparisonCubit, StockComparisonState, bool>(
-          selector: (state) => state is StockComparisonLoaded,
-          builder: (context, isLoaded) {
-            return AppScaffold(
-              title: l10n.stockCountComparisonTitle,
-              padding: EdgeInsets.zero,
-              actions: isLoaded
-                  ? [
-                      IconButton(
-                        icon: const FaIcon(
-                          FontAwesomeIcons.print,
-                          size: AppIconSize.md,
-                        ),
-                        tooltip: l10n.stockCountExportPdf,
-                        onPressed: () {
-                          final state = context
-                              .read<StockComparisonCubit>()
-                              .state;
-                          if (state is StockComparisonLoaded) {
-                            StockCountExportHelper.openComparisonPreview(
-                              context,
-                              report: state.report,
-                            );
-                          }
-                        },
-                      ),
-                    ]
-                  : null,
-              body: const _ComparisonPhaseBody(),
-            );
-          },
-        ),
+        child:
+            BlocSelector<
+              StockComparisonCubit,
+              StockComparisonState,
+              ({bool isLoaded, bool canCreateSession, bool isSaving})
+            >(
+              selector: (state) => state is StockComparisonLoaded
+                  ? (
+                      isLoaded: true,
+                      canCreateSession: state.report.conflictCount == 0,
+                      isSaving: state.isResolving,
+                    )
+                  : (isLoaded: false, canCreateSession: false, isSaving: false),
+              builder: (context, vm) {
+                return AppScaffold(
+                  title: l10n.stockCountComparisonTitle,
+                  padding: EdgeInsets.zero,
+                  actions: vm.isLoaded
+                      ? [
+                          IconButton(
+                            icon: const FaIcon(
+                              FontAwesomeIcons.print,
+                              size: AppIconSize.md,
+                            ),
+                            tooltip: l10n.stockCountExportPdf,
+                            onPressed: () {
+                              final state = context
+                                  .read<StockComparisonCubit>()
+                                  .state;
+                              if (state is StockComparisonLoaded) {
+                                StockCountExportHelper.openComparisonPreview(
+                                  context,
+                                  report: state.report,
+                                );
+                              }
+                            },
+                          ),
+                        ]
+                      : null,
+                  bottomNavigationBar: vm.canCreateSession
+                      ? AppBottomActionBar(
+                          child: AppButton(
+                            label: l10n.stockCountCreateSessionFromComparison,
+                            icon: FontAwesomeIcons.fileCirclePlus,
+                            expand: true,
+                            isLoading: vm.isSaving,
+                            onPressed: vm.isSaving
+                                ? null
+                                : () => _openCreateSessionSheet(context),
+                          ),
+                        )
+                      : null,
+                  body: const _ComparisonPhaseBody(),
+                );
+              },
+            ),
       ),
     );
   }
@@ -177,8 +244,9 @@ class _ComparisonPhaseBody extends StatelessWidget {
       },
       builder: (context, state) {
         return switch (state) {
-          StockComparisonInitial() ||
-          StockComparisonLoading() => const AppSkeletonList(hasLeading: false),
+          StockComparisonInitial() => const StockComparisonSkeletonView(),
+          StockComparisonLoading(:final progress) =>
+            StockComparisonSkeletonView(progress: progress),
           StockComparisonFailure(:final message) => AppErrorView(
             title: l10n.stockCountComparisonTitle,
             message: message,
@@ -761,6 +829,122 @@ class _MetricCol extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ComparisonSessionFormSheet extends StatefulWidget {
+  const _ComparisonSessionFormSheet({
+    required this.sheetTitle,
+    required this.confirmLabel,
+    required this.titleLabel,
+    required this.warehouseLabel,
+    required this.cancelLabel,
+    required this.titleRequiredError,
+    required this.warehouseRequiredError,
+    required this.initialTitle,
+    required this.initialWarehouse,
+  });
+
+  final String sheetTitle;
+  final String confirmLabel;
+  final String titleLabel;
+  final String warehouseLabel;
+  final String cancelLabel;
+  final String titleRequiredError;
+  final String warehouseRequiredError;
+  final String initialTitle;
+  final String initialWarehouse;
+
+  @override
+  State<_ComparisonSessionFormSheet> createState() =>
+      _ComparisonSessionFormSheetState();
+}
+
+class _ComparisonSessionFormSheetState
+    extends State<_ComparisonSessionFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _titleCtrl;
+  late final TextEditingController _warehouseCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.initialTitle);
+    _warehouseCtrl = TextEditingController(text: widget.initialWarehouse);
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _warehouseCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() != true) return;
+    Navigator.of(context).pop((
+      title: _titleCtrl.text.trim(),
+      warehouse: _warehouseCtrl.text.trim(),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.sheetTitle, style: context.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              controller: _titleCtrl,
+              label: widget.titleLabel,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? widget.titleRequiredError
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              controller: _warehouseCtrl,
+              label: widget.warehouseLabel,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? widget.warehouseRequiredError
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: widget.cancelLabel,
+                    variant: AppButtonVariant.outlined,
+                    expand: true,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    label: widget.confirmLabel,
+                    expand: true,
+                    onPressed: _submit,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

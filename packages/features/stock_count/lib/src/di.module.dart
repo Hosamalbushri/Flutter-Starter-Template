@@ -26,6 +26,8 @@ import 'package:feature_stock_count/src/domain/usecases/apply_batch_counts.dart'
     as _i487;
 import 'package:feature_stock_count/src/domain/usecases/compare_stock_sessions.dart'
     as _i392;
+import 'package:feature_stock_count/src/domain/usecases/create_session_from_comparison.dart'
+    as _i592;
 import 'package:feature_stock_count/src/domain/usecases/create_stock_session.dart'
     as _i94;
 import 'package:feature_stock_count/src/domain/usecases/delete_stock_session.dart'
@@ -91,6 +93,11 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
     gh.factory<_i392.CompareStockSessionsUseCase>(
       () => _i392.CompareStockSessionsUseCase(gh<_i368.StockCountRepository>()),
     );
+    gh.factory<_i592.CreateSessionFromComparisonUseCase>(
+      () => _i592.CreateSessionFromComparisonUseCase(
+        gh<_i368.StockCountRepository>(),
+      ),
+    );
     gh.factory<_i94.CreateStockSessionUseCase>(
       () => _i94.CreateStockSessionUseCase(gh<_i368.StockCountRepository>()),
     );
@@ -130,12 +137,6 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
     gh.lazySingleton<_i510.StockCountImportDelegate>(
       () => _i510.StockCountImportDelegate(gh<_i368.StockCountRepository>()),
     );
-    gh.factory<_i436.StockComparisonCubit>(
-      () => _i436.StockComparisonCubit(
-        gh<_i392.CompareStockSessionsUseCase>(),
-        gh<_i948.SetItemCountedQtyUseCase>(),
-      ),
-    );
     gh.factory<_i391.StockSessionsBloc>(
       () => _i391.StockSessionsBloc(
         gh<_i952.ListStockSessionsUseCase>(),
@@ -143,6 +144,13 @@ class FeatureStockCountPackageModule extends _i526.MicroPackageModule {
         gh<_i968.DeleteStockSessionUseCase>(),
         gh<_i885.MergeStockSessionsUseCase>(),
         gh<_i86.StockCountSyncController>(),
+      ),
+    );
+    gh.factory<_i436.StockComparisonCubit>(
+      () => _i436.StockComparisonCubit(
+        gh<_i392.CompareStockSessionsUseCase>(),
+        gh<_i948.SetItemCountedQtyUseCase>(),
+        gh<_i592.CreateSessionFromComparisonUseCase>(),
       ),
     );
     gh.factory<_i222.StockCountDetailBloc>(

@@ -171,6 +171,109 @@ class AppSkeleton extends StatelessWidget {
   }
 }
 
+/// Wraps a custom skeleton [child] layout in a synchronized [AppShimmer]
+/// with a fast fade-in transition.
+///
+/// Use this when a screen needs a loading skeleton that mirrors its exact
+/// layout (headers, tabs, cards, grids, etc.).
+class AppSkeletonView extends StatelessWidget {
+  const AppSkeletonView({
+    super.key,
+    required this.child,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShimmer(
+      enabled: enabled,
+      child: child,
+    ).animateFadeIn(duration: AppDurations.fast);
+  }
+}
+
+/// A horizontal row of pill-shaped skeleton placeholders mimicking a tab bar
+/// or filter chip strip.
+class AppSkeletonTabs extends StatelessWidget {
+  const AppSkeletonTabs({
+    super.key,
+    this.tabCount = 4,
+    this.tabWidths = const [72, 88, 96, 80],
+    this.height = 34,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.sm,
+    ),
+  });
+
+  final int tabCount;
+  final List<double> tabWidths;
+  final double height;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        child: Row(
+          children: [
+            for (var i = 0; i < tabCount; i++) ...[
+              AppSkeleton(
+                width: tabWidths[i % tabWidths.length],
+                height: height,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AppRadius.full),
+                ),
+              ),
+              if (i < tabCount - 1) const SizedBox(width: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A card-shaped skeleton container matching [AppCard] styling so screens can
+/// compose custom card skeletons without duplicating card decoration.
+class AppSkeletonCard extends StatelessWidget {
+  const AppSkeletonCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.md,
+    ),
+    this.borderRadius = AppRadius.lg,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// A skeleton placeholder shaped like a [ListTile]: a leading square, a wide
 /// title line, and a shorter subtitle line.
 class AppSkeletonListTile extends StatelessWidget {
@@ -211,26 +314,55 @@ class AppSkeletonListTile extends StatelessWidget {
   }
 }
 
-/// A shimmering list of [AppSkeletonListTile]s for full-screen list loading.
+/// A shimmering list of skeleton items for full-screen or section loading.
+///
+/// Defaults to [AppSkeletonListTile]s separated by [Divider]s, and accepts
+/// custom [itemBuilder], [separatorBuilder], [padding], and [header] widgets
+/// so each screen can mirror its actual layout.
 class AppSkeletonList extends StatelessWidget {
   const AppSkeletonList({
     super.key,
     this.itemCount = 8,
     this.hasLeading = true,
+    this.itemBuilder,
+    this.separatorBuilder,
+    this.padding,
+    this.header,
+    this.shrinkWrap = false,
+    this.physics = const NeverScrollableScrollPhysics(),
   });
 
   final int itemCount;
   final bool hasLeading;
+  final IndexedWidgetBuilder? itemBuilder;
+  final IndexedWidgetBuilder? separatorBuilder;
+  final EdgeInsetsGeometry? padding;
+  final Widget? header;
+  final bool shrinkWrap;
+  final ScrollPhysics? physics;
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (_, _) => AppSkeletonListTile(hasLeading: hasLeading),
-      ),
-    ).animateFadeIn(duration: AppDurations.fast);
+    final list = ListView.separated(
+      shrinkWrap: shrinkWrap,
+      physics: physics,
+      padding: padding,
+      itemCount: itemCount,
+      separatorBuilder: separatorBuilder ?? (_, _) => const Divider(height: 1),
+      itemBuilder:
+          itemBuilder ?? (_, _) => AppSkeletonListTile(hasLeading: hasLeading),
+    );
+
+    return AppSkeletonView(
+      child: header == null
+          ? list
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header!,
+                Expanded(child: list),
+              ],
+            ),
+    );
   }
 }

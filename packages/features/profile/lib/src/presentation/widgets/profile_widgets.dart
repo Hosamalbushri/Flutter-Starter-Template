@@ -15,9 +15,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localization/localization.dart';
 import 'package:shared_contracts/shared_contracts.dart';
-// fst:auth:start
 import 'package:shared_ui/shared_ui.dart';
-// fst:auth:end
 import 'package:storage/storage.dart';
 import 'package:theme/theme.dart';
 
@@ -27,6 +25,7 @@ import '../bloc/profile_state.dart';
 part 'profile_header.dart';
 part 'profile_account.dart';
 // fst:auth:end
+part 'profile_security_plan.dart';
 part 'profile_appearance.dart';
 part 'profile_about.dart';
 
@@ -94,6 +93,11 @@ class _ProfileBodyState extends State<ProfileBody> {
                   ).animateSlideUp(delay: 80.ms),
                   const SizedBox(height: AppSpacing.lg),
                   // fst:auth:end
+                  _TelegramSettingsGroup(
+                    title: context.l10n.profileSectionGeneral,
+                    child: const _SecurityAndPlanCard(),
+                  ).animateSlideUp(delay: 110.ms),
+                  const SizedBox(height: AppSpacing.lg),
                   _TelegramSettingsGroup(
                     title: context.l10n.profileSectionAppearance,
                     child: const _AppearanceCard(),
@@ -172,7 +176,6 @@ class _TelegramSettingsGroup extends StatelessWidget {
   }
 }
 
-// fst:auth:start
 /// Telegram-style indented hairline separator between rows within a group.
 class _SettingsDivider extends StatelessWidget {
   const _SettingsDivider();
@@ -188,7 +191,6 @@ class _SettingsDivider extends StatelessWidget {
     );
   }
 }
-// fst:auth:end
 
 class ProfileSettingsTile extends StatelessWidget {
   const ProfileSettingsTile({

@@ -288,6 +288,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSectionAccount => 'الحساب';
 
   @override
+  String get profileSectionGeneral => 'عام';
+
+  @override
   String get profileAccountSectionSubtitle => 'خيارات الأمان والخصوصية';
 
   @override
@@ -2981,4 +2984,105 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get walletStatementsCurrencyUsd => 'دولار أمريكي';
+
+  @override
+  String get walletStatementsLedgerCoverageTitle =>
+      'نطاق السجل المحاسبي المحفوظ';
+
+  @override
+  String get walletStatementsFirstTxDateLabel => 'أول تاريخ حركة';
+
+  @override
+  String get walletStatementsLastTxDateLabel => 'آخر تاريخ حركة';
+
+  @override
+  String get walletStatementsLastImportAtLabel => 'تاريخ آخر استيراد';
+
+  @override
+  String walletStatementsCoverageSequenceHint(Object lastDate) {
+    return 'للحفاظ على التسلسل المحاسبي، يُنصح بأن يبدأ الكشف الجديد من تاريخ $lastDate أو قبله.';
+  }
+
+  @override
+  String get walletStatementsGapWarningTitle => 'تنبيه التسلسل المحاسبي';
+
+  @override
+  String walletStatementsGapWarningDetail(
+    Object days,
+    Object fileName,
+    Object incomingDate,
+    Object previousDate,
+  ) {
+    return 'الملف $fileName يبدأ من $incomingDate بينما آخر حركة محفوظة بتاريخ $previousDate (فجوة $days يوم).';
+  }
+
+  @override
+  String walletStatementsCoveragePeriodShort(Object fromDate, Object toDate) {
+    return 'الفترة: $fromDate ← $toDate';
+  }
+
+  @override
+  String walletStatementsLastImportShort(Object dateTime) {
+    return 'آخر استيراد: $dateTime';
+  }
+
+  @override
+  String get stockCountOperationReading => 'جاري قراءة أصناف الجلسات...';
+
+  @override
+  String get stockCountOperationMerging => 'جاري دمج ومعالجة الأصناف...';
+
+  @override
+  String get stockCountOperationComparing => 'جاري مطابقة وفرز الأصناف...';
+
+  @override
+  String get stockCountOperationSaving => 'جاري حفظ الجلسة المدمجة...';
+
+  @override
+  String stockCountOperationItemsProgress(int processed, int total) {
+    return '$processed من $total صنف';
+  }
+
+  @override
+  String stockCountBackgroundMergeRunning(String title) {
+    return 'دمج بالخلفية: $title';
+  }
+
+  @override
+  String stockCountBackgroundMergeDone(int count) {
+    return 'اكتمل الدمج ($count صنف)';
+  }
+
+  @override
+  String stockCountBackgroundMergeFailed(String title) {
+    return 'تعذر الدمج: $title';
+  }
+
+  @override
+  String get stockCountBackgroundCompareRunning => 'مقارنة بالخلفية';
+
+  @override
+  String stockCountBackgroundCompareDone(int count) {
+    return 'اكتملت المقارنة ($count صنف)';
+  }
+
+  @override
+  String get stockCountBackgroundCompareFailed => 'تعذرت المقارنة';
+
+  @override
+  String get stockCountBackgroundOpenSession => 'فتح الجلسة';
+
+  @override
+  String get stockCountBackgroundViewProgress => 'متابعة';
+
+  @override
+  String get stockCountBackgroundViewResult => 'عرض النتيجة';
+
+  @override
+  String get stockCountCreateSessionFromComparison => 'اعتماد وحفظ كجلسة';
+
+  @override
+  String stockCountSessionCreatedFromComparison(String title) {
+    return 'تم إنشاء الجلسة \"$title\" من المقارنة';
+  }
 }

@@ -154,27 +154,18 @@ class _AddWalletTransactionSheetState extends State<AddWalletTransactionSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.walletStatementsAccountTypeLabel,
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  ChoiceChip(
-                    label: Text(l10n.walletStatementsKindSubscriber),
-                    selected: _accountKind == AccountKind.subscriber,
-                    onSelected: (_) =>
-                        setState(() => _accountKind = AccountKind.subscriber),
-                  ),
-                  ChoiceChip(
-                    label: Text(l10n.walletStatementsKindPoint),
-                    selected: _accountKind == AccountKind.point,
-                    onSelected: (_) =>
-                        setState(() => _accountKind = AccountKind.point),
-                  ),
-                ],
+              AppSelector<AccountKind>(
+                label: l10n.walletStatementsAccountTypeLabel,
+                value: _accountKind,
+                items: const [AccountKind.subscriber, AccountKind.point],
+                itemLabel: (k) => k == AccountKind.point
+                    ? l10n.walletStatementsKindPoint
+                    : l10n.walletStatementsKindSubscriber,
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _accountKind = value);
+                  }
+                },
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(
@@ -217,27 +208,27 @@ class _AddWalletTransactionSheetState extends State<AddWalletTransactionSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.walletStatementsCurrencyLabel,
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final preset in [
-                    l10n.walletStatementsCurrencyYer,
-                    l10n.walletStatementsCurrencySar,
-                    l10n.walletStatementsCurrencyUsd,
-                  ])
-                    ChoiceChip(
-                      label: Text(preset),
-                      selected: _currencyController.text.trim() == preset,
-                      onSelected: (_) => setState(() {
-                        _currencyController.text = preset;
-                      }),
-                    ),
+              AppSelector<String>(
+                label: l10n.walletStatementsCurrencyLabel,
+                value:
+                    [
+                      l10n.walletStatementsCurrencyYer,
+                      l10n.walletStatementsCurrencySar,
+                      l10n.walletStatementsCurrencyUsd,
+                    ].contains(_currencyController.text.trim())
+                    ? _currencyController.text.trim()
+                    : l10n.walletStatementsCurrencyYer,
+                items: [
+                  l10n.walletStatementsCurrencyYer,
+                  l10n.walletStatementsCurrencySar,
+                  l10n.walletStatementsCurrencyUsd,
                 ],
+                itemLabel: (c) => c,
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _currencyController.text = value);
+                  }
+                },
               ),
               const SizedBox(height: AppSpacing.md),
               Row(

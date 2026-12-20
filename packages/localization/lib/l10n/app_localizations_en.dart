@@ -285,6 +285,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSectionAccount => 'Account';
 
   @override
+  String get profileSectionGeneral => 'General';
+
+  @override
   String get profileAccountSectionSubtitle => 'Security and privacy controls';
 
   @override
@@ -2941,4 +2944,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletStatementsCurrencyUsd => 'US Dollar';
+
+  @override
+  String get walletStatementsLedgerCoverageTitle => 'Persisted Ledger Coverage';
+
+  @override
+  String get walletStatementsFirstTxDateLabel => 'First Transaction Date';
+
+  @override
+  String get walletStatementsLastTxDateLabel => 'Last Transaction Date';
+
+  @override
+  String get walletStatementsLastImportAtLabel => 'Last Import Date';
+
+  @override
+  String walletStatementsCoverageSequenceHint(Object lastDate) {
+    return 'To preserve accounting continuity, start your next export on or before $lastDate.';
+  }
+
+  @override
+  String get walletStatementsGapWarningTitle => 'Accounting Continuity Warning';
+
+  @override
+  String walletStatementsGapWarningDetail(
+    Object days,
+    Object fileName,
+    Object incomingDate,
+    Object previousDate,
+  ) {
+    return 'File $fileName starts on $incomingDate while the latest saved movement is $previousDate ($days-day gap).';
+  }
+
+  @override
+  String walletStatementsCoveragePeriodShort(Object fromDate, Object toDate) {
+    return 'Period: $fromDate → $toDate';
+  }
+
+  @override
+  String walletStatementsLastImportShort(Object dateTime) {
+    return 'Last import: $dateTime';
+  }
+
+  @override
+  String get stockCountOperationReading => 'Reading session items...';
+
+  @override
+  String get stockCountOperationMerging => 'Merging and processing items...';
+
+  @override
+  String get stockCountOperationComparing => 'Comparing and sorting items...';
+
+  @override
+  String get stockCountOperationSaving => 'Saving merged session...';
+
+  @override
+  String stockCountOperationItemsProgress(int processed, int total) {
+    return '$processed of $total items';
+  }
+
+  @override
+  String stockCountBackgroundMergeRunning(String title) {
+    return 'Merging in background: $title';
+  }
+
+  @override
+  String stockCountBackgroundMergeDone(int count) {
+    return 'Merge complete ($count items)';
+  }
+
+  @override
+  String stockCountBackgroundMergeFailed(String title) {
+    return 'Merge failed: $title';
+  }
+
+  @override
+  String get stockCountBackgroundCompareRunning => 'Comparing in background';
+
+  @override
+  String stockCountBackgroundCompareDone(int count) {
+    return 'Comparison complete ($count items)';
+  }
+
+  @override
+  String get stockCountBackgroundCompareFailed => 'Comparison failed';
+
+  @override
+  String get stockCountBackgroundOpenSession => 'Open Session';
+
+  @override
+  String get stockCountBackgroundViewProgress => 'View Progress';
+
+  @override
+  String get stockCountBackgroundViewResult => 'View Result';
+
+  @override
+  String get stockCountCreateSessionFromComparison => 'Save as Session';
+
+  @override
+  String stockCountSessionCreatedFromComparison(String title) {
+    return 'Created session \"$title\" from comparison';
+  }
 }

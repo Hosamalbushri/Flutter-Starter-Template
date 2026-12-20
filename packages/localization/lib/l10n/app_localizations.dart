@@ -614,6 +614,12 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get profileSectionAccount;
 
+  /// No description provided for @profileSectionGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get profileSectionGeneral;
+
   /// No description provided for @profileAccountSectionSubtitle.
   ///
   /// In en, this message translates to:
@@ -5389,6 +5395,161 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'US Dollar'**
   String get walletStatementsCurrencyUsd;
+
+  /// No description provided for @walletStatementsLedgerCoverageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Persisted Ledger Coverage'**
+  String get walletStatementsLedgerCoverageTitle;
+
+  /// No description provided for @walletStatementsFirstTxDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First Transaction Date'**
+  String get walletStatementsFirstTxDateLabel;
+
+  /// No description provided for @walletStatementsLastTxDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Transaction Date'**
+  String get walletStatementsLastTxDateLabel;
+
+  /// No description provided for @walletStatementsLastImportAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Import Date'**
+  String get walletStatementsLastImportAtLabel;
+
+  /// No description provided for @walletStatementsCoverageSequenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To preserve accounting continuity, start your next export on or before {lastDate}.'**
+  String walletStatementsCoverageSequenceHint(Object lastDate);
+
+  /// No description provided for @walletStatementsGapWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting Continuity Warning'**
+  String get walletStatementsGapWarningTitle;
+
+  /// No description provided for @walletStatementsGapWarningDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'File {fileName} starts on {incomingDate} while the latest saved movement is {previousDate} ({days}-day gap).'**
+  String walletStatementsGapWarningDetail(
+    Object days,
+    Object fileName,
+    Object incomingDate,
+    Object previousDate,
+  );
+
+  /// No description provided for @walletStatementsCoveragePeriodShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: {fromDate} → {toDate}'**
+  String walletStatementsCoveragePeriodShort(Object fromDate, Object toDate);
+
+  /// No description provided for @walletStatementsLastImportShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Last import: {dateTime}'**
+  String walletStatementsLastImportShort(Object dateTime);
+
+  /// No description provided for @stockCountOperationReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading session items...'**
+  String get stockCountOperationReading;
+
+  /// No description provided for @stockCountOperationMerging.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging and processing items...'**
+  String get stockCountOperationMerging;
+
+  /// No description provided for @stockCountOperationComparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing and sorting items...'**
+  String get stockCountOperationComparing;
+
+  /// No description provided for @stockCountOperationSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving merged session...'**
+  String get stockCountOperationSaving;
+
+  /// No description provided for @stockCountOperationItemsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{processed} of {total} items'**
+  String stockCountOperationItemsProgress(int processed, int total);
+
+  /// No description provided for @stockCountBackgroundMergeRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging in background: {title}'**
+  String stockCountBackgroundMergeRunning(String title);
+
+  /// No description provided for @stockCountBackgroundMergeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge complete ({count} items)'**
+  String stockCountBackgroundMergeDone(int count);
+
+  /// No description provided for @stockCountBackgroundMergeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge failed: {title}'**
+  String stockCountBackgroundMergeFailed(String title);
+
+  /// No description provided for @stockCountBackgroundCompareRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing in background'**
+  String get stockCountBackgroundCompareRunning;
+
+  /// No description provided for @stockCountBackgroundCompareDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison complete ({count} items)'**
+  String stockCountBackgroundCompareDone(int count);
+
+  /// No description provided for @stockCountBackgroundCompareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison failed'**
+  String get stockCountBackgroundCompareFailed;
+
+  /// No description provided for @stockCountBackgroundOpenSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Session'**
+  String get stockCountBackgroundOpenSession;
+
+  /// No description provided for @stockCountBackgroundViewProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'View Progress'**
+  String get stockCountBackgroundViewProgress;
+
+  /// No description provided for @stockCountBackgroundViewResult.
+  ///
+  /// In en, this message translates to:
+  /// **'View Result'**
+  String get stockCountBackgroundViewResult;
+
+  /// No description provided for @stockCountCreateSessionFromComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as Session'**
+  String get stockCountCreateSessionFromComparison;
+
+  /// No description provided for @stockCountSessionCreatedFromComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Created session \"{title}\" from comparison'**
+  String stockCountSessionCreatedFromComparison(String title);
 }
 
 class _AppLocalizationsDelegate

@@ -255,14 +255,22 @@ class _UnifiedReportPreviewScreenState
     }
     setState(() => _isPrinting = true);
     try {
-      final bytes = await _buildFullPdfBytes();
-      if (bytes == null || !mounted) return;
-      final printed = await Printing.layoutPdf(
-        name: widget.config.title,
-        onLayout: (_) async => bytes,
-      );
-      if (printed) {
-        entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
+      Future<bool> task() async {
+        final bytes = await _buildFullPdfBytes();
+        if (bytes == null || !mounted) return false;
+        return Printing.layoutPdf(
+          name: widget.config.title,
+          onLayout: (_) async => bytes,
+        );
+      }
+
+      if (entitlements != null) {
+        await entitlements.runQuotaAction(
+          key: QuotaKey.documents,
+          action: task,
+        );
+      } else {
+        await task();
       }
     } on Object catch (e, st) {
       debugPrint('UnifiedReportPreviewScreen._printPdf error: $e\n$st');
@@ -286,14 +294,22 @@ class _UnifiedReportPreviewScreenState
     }
     setState(() => _isPrinting = true);
     try {
-      final bytes = await _buildFullPdfBytes();
-      if (bytes == null || !mounted) return;
-      final shared = await Printing.sharePdf(
-        bytes: bytes,
-        filename: '${widget.config.safeFileNamePrefix}.pdf',
-      );
-      if (shared) {
-        entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
+      Future<bool> task() async {
+        final bytes = await _buildFullPdfBytes();
+        if (bytes == null || !mounted) return false;
+        return Printing.sharePdf(
+          bytes: bytes,
+          filename: '${widget.config.safeFileNamePrefix}.pdf',
+        );
+      }
+
+      if (entitlements != null) {
+        await entitlements.runQuotaAction(
+          key: QuotaKey.documents,
+          action: task,
+        );
+      } else {
+        await task();
       }
     } on Object catch (e, st) {
       debugPrint('UnifiedReportPreviewScreen._sharePdf error: $e\n$st');
@@ -318,26 +334,41 @@ class _UnifiedReportPreviewScreenState
     final l10n = context.l10n;
     setState(() => _isPrinting = true);
     try {
-      final dataset = _dataset ?? await widget.config.resolveDataset();
-      _dataset = dataset;
-      final evaluated = const ReportEngine().evaluate(
-        widget.config.reportDefinition,
-        dataset,
-      );
-      final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
-      final adapter = ThermalReportAdapter(
-        paperWidth:
-            resolvedSettings?.thermalPaperWidth ??
-            widget.config.thermalPaperWidth,
-      );
-      final bytes = adapter.renderReport(evaluated);
-      if (widget.config.onThermalPrintBytes != null) {
-        await widget.config.onThermalPrintBytes!(bytes);
+      Uint8List? renderedBytes;
+      Future<bool> task() async {
+        final dataset = _dataset ?? await widget.config.resolveDataset();
+        _dataset = dataset;
+        final evaluated = const ReportEngine().evaluate(
+          widget.config.reportDefinition,
+          dataset,
+        );
+        final resolvedSettings = UnifiedPrintHelper.settingsResolver?.call();
+        final adapter = ThermalReportAdapter(
+          paperWidth:
+              resolvedSettings?.thermalPaperWidth ??
+              widget.config.thermalPaperWidth,
+        );
+        final bytes = adapter.renderReport(evaluated);
+        renderedBytes = bytes;
+        if (widget.config.onThermalPrintBytes != null) {
+          await widget.config.onThermalPrintBytes!(bytes);
+        }
+        return true;
       }
-      entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
-      if (!mounted) return;
+
+      final completed = entitlements != null
+          ? await entitlements.runQuotaAction(
+              key: QuotaKey.documents,
+              action: task,
+            )
+          : await task();
+      if (!mounted || !completed || renderedBytes == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.documentThermalSuccessBytes(bytes.length))),
+        SnackBar(
+          content: Text(
+            l10n.documentThermalSuccessBytes(renderedBytes!.length),
+          ),
+        ),
       );
     } on Object {
       if (!mounted) return;
@@ -394,14 +425,28 @@ class _UnifiedReportPreviewScreenState
         exportBytes = raw is Uint8List ? raw : Uint8List.fromList(raw);
       }
 
-      final uri = await FilePicker.saveFile(
-        fileName: '${widget.config.safeFileNamePrefix}.$format',
-        bytes: exportBytes,
-        mimeType: _mimeTypeFor(format),
-      );
-      if (uri != null) {
-        entitlements?.adjustLocalUsage(QuotaKey.documents, 1);
-      }
+      final uri = entitlements != null
+          ? await (() async {
+              Uri? savedUri;
+              await entitlements.runQuotaAction(
+                key: QuotaKey.documents,
+                action: () async {
+                  savedUri = await FilePicker.saveFile(
+                    fileName: '${widget.config.safeFileNamePrefix}.$format',
+                    bytes: exportBytes,
+                    mimeType: _mimeTypeFor(format),
+                  );
+                  return savedUri != null;
+                },
+              );
+              return savedUri;
+            })()
+          : await FilePicker.saveFile(
+              fileName: '${widget.config.safeFileNamePrefix}.$format',
+              bytes: exportBytes,
+              mimeType: _mimeTypeFor(format),
+            );
+      if (uri == null) return;
     } on Object {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

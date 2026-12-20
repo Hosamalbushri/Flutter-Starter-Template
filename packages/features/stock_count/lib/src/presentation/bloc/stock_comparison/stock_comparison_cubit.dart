@@ -6,10 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../domain/entities/stock_count_item.dart';
+import '../../../domain/entities/stock_count_session.dart';
 import '../../../domain/entities/stock_merge_compare.dart';
 import '../../../domain/entities/stock_quantity_breakdown.dart';
 import '../../../domain/usecases/compare_stock_sessions.dart';
+import '../../../domain/usecases/create_session_from_comparison.dart';
 import '../../../domain/usecases/record_item_count.dart';
+import '../../services/stock_operation_task_manager.dart';
 
 enum StockComparisonFilter { all, conflicts, matched, singleSided }
 
@@ -27,6 +30,12 @@ final class StockComparisonResolvedEffect extends StockComparisonEffect {
   const StockComparisonResolvedEffect(super.id);
 }
 
+final class StockComparisonSessionCreatedEffect extends StockComparisonEffect {
+  const StockComparisonSessionCreatedEffect(super.id, this.session);
+
+  final StockCountSession session;
+}
+
 final class StockComparisonErrorEffect extends StockComparisonEffect {
   const StockComparisonErrorEffect(super.id, this.message);
 
@@ -42,7 +51,9 @@ final class StockComparisonInitial extends StockComparisonState {
 }
 
 final class StockComparisonLoading extends StockComparisonState {
-  const StockComparisonLoading();
+  const StockComparisonLoading({this.progress});
+
+  final StockOperationProgress? progress;
 }
 
 @immutable
@@ -186,41 +197,82 @@ final class StockComparisonFailure extends StockComparisonState {
 
 @injectable
 class StockComparisonCubit extends Cubit<StockComparisonState> {
-  StockComparisonCubit(this._compareSessions, this._setItemCountedQty)
-    : super(const StockComparisonInitial());
+  StockComparisonCubit(
+    this._compareSessions,
+    this._setItemCountedQty, [
+    this._createSessionFromComparison,
+  ]) : super(const StockComparisonInitial());
 
   final CompareStockSessionsUseCase _compareSessions;
   final SetItemCountedQtyUseCase _setItemCountedQty;
+  final CreateSessionFromComparisonUseCase? _createSessionFromComparison;
   int _effectSeq = 0;
   Timer? _searchDebounce;
 
   int _nextEffectId() => ++_effectSeq;
 
-  Future<void> load(String sessionIdA, String sessionIdB) async {
+  Future<void> load(
+    String sessionIdA,
+    String sessionIdB, {
+    bool forceRefresh = false,
+  }) async {
     _searchDebounce?.cancel();
-    emit(const StockComparisonLoading());
-    final res = await _compareSessions(
-      CompareStockSessionsParams(
-        sessionIdA: sessionIdA,
-        sessionIdB: sessionIdB,
-      ),
+    final attached = StockOperationTaskManager.instance.startOrAttachComparison(
+      sessionIdA: sessionIdA,
+      sessionIdB: sessionIdB,
+      useCase: _compareSessions,
+      forceRefresh: forceRefresh,
     );
-    if (isClosed) return;
-    switch (res) {
-      case Ok(value: final report):
-        emit(
-          StockComparisonLoaded(
-            report: report,
-            filteredRows: _computeFilteredRows(
-              report,
-              StockComparisonFilter.all,
-              StockComparisonSort.conflictsFirst,
-              '',
-            ),
+
+    final task = attached.task;
+    final inFlight = attached.inFlightFuture;
+
+    if (inFlight == null && task.report != null) {
+      final report = task.report!;
+      emit(
+        StockComparisonLoaded(
+          report: report,
+          filteredRows: _computeFilteredRows(
+            report,
+            StockComparisonFilter.all,
+            StockComparisonSort.conflictsFirst,
+            '',
           ),
-        );
-      case Err(:final failure):
-        emit(StockComparisonFailure(failure.message));
+        ),
+      );
+      return;
+    }
+
+    emit(StockComparisonLoading(progress: task.progress));
+
+    void onTaskTick() {
+      if (!isClosed && task.isRunning && state is StockComparisonLoading) {
+        emit(StockComparisonLoading(progress: task.progress));
+      }
+    }
+
+    StockOperationTaskManager.instance.addListener(onTaskTick);
+    try {
+      final res = await inFlight!;
+      if (isClosed) return;
+      switch (res) {
+        case Ok(value: final report):
+          emit(
+            StockComparisonLoaded(
+              report: report,
+              filteredRows: _computeFilteredRows(
+                report,
+                StockComparisonFilter.all,
+                StockComparisonSort.conflictsFirst,
+                '',
+              ),
+            ),
+          );
+        case Err(:final failure):
+          emit(StockComparisonFailure(failure.message));
+      }
+    } finally {
+      StockOperationTaskManager.instance.removeListener(onTaskTick);
     }
   }
 
@@ -391,6 +443,12 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
       }
     }
 
+    StockOperationTaskManager.instance.clearComparisonTask(
+      StockOperationTaskManager.compareKey(
+        report.sessionA.id,
+        report.sessionB.id,
+      ),
+    );
     final reloaded = await _compareSessions(
       CompareStockSessionsParams(
         sessionIdA: report.sessionA.id,
@@ -411,6 +469,59 @@ class StockComparisonCubit extends Cubit<StockComparisonState> {
           ),
         );
       case Err(:final failure):
+        emit(
+          latest.copyWith(
+            isResolving: false,
+            effect: StockComparisonErrorEffect(
+              _nextEffectId(),
+              failure.message,
+            ),
+          ),
+        );
+    }
+  }
+
+  /// Saves the resolved comparison report as a brand-new stock count session.
+  Future<void> createSessionFromComparison({
+    required String title,
+    required String warehouseName,
+  }) async {
+    final current = state;
+    final useCase = _createSessionFromComparison;
+    if (useCase == null ||
+        current is! StockComparisonLoaded ||
+        current.isResolving ||
+        current.report.conflictCount > 0) {
+      return;
+    }
+
+    emit(current.copyWith(isResolving: true, effect: null));
+    final started = StockOperationTaskManager.instance
+        .startCreateSessionFromComparison(
+          useCase: useCase,
+          report: current.report,
+          title: title,
+          warehouseName: warehouseName,
+        );
+    final res = await started.future;
+    if (isClosed) return;
+    final latest = state;
+    if (latest is! StockComparisonLoaded) return;
+
+    switch (res) {
+      case Ok(value: final session):
+        StockOperationTaskManager.instance.clearSaveTask(started.taskKey);
+        emit(
+          latest.copyWith(
+            isResolving: false,
+            effect: StockComparisonSessionCreatedEffect(
+              _nextEffectId(),
+              session,
+            ),
+          ),
+        );
+      case Err(:final failure):
+        StockOperationTaskManager.instance.clearSaveTask(started.taskKey);
         emit(
           latest.copyWith(
             isResolving: false,

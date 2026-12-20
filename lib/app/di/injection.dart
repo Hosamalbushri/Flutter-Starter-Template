@@ -8,9 +8,7 @@ import 'package:database/database.dart';
 // fst:document:engine:start
 import 'package:document_engine/document_engine.dart';
 // fst:document:engine:end
-// fst:backend:start
 import 'package:feature_activation/feature_activation.dart';
-// fst:backend:end
 // fst:auth:start
 import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
@@ -109,9 +107,7 @@ String? get activeStoreAccountId => _activeStoreAccountId;
     // fst:document:center:start
     ExternalModule(FeatureDocumentCenterPackageModule),
     // fst:document:center:end
-    // fst:backend:start
     ExternalModule(FeatureActivationPackageModule),
-    // fst:backend:end
     // fst:feature:stock_count:start
     ExternalModule(FeatureStockCountPackageModule),
     // fst:feature:stock_count:end
@@ -180,9 +176,7 @@ Future<void> switchAccountScope(String? accountId) async {
   // fst:document:center:start
   await FeatureDocumentCenterPackageModule().init(gh);
   // fst:document:center:end
-  // fst:backend:start
   await FeatureActivationPackageModule().init(gh);
-  // fst:backend:end
   // fst:feature:stock_count:start
   await FeatureStockCountPackageModule().init(gh);
   // fst:feature:stock_count:end

@@ -41,7 +41,7 @@ final FeatureHubEntry coreSettingsHubEntry = FeatureHubEntry(
   titleBuilder: (context) => context.l10n.coreSettingsTitle,
   subtitleBuilder: (context) => context.l10n.coreSettingsSubtitle,
   routePath: CoreSettingsRoutes.root,
-  order: 40,
+  order: 999,
 );
 
 /// The core_settings feature's routes, mounted by the host app.

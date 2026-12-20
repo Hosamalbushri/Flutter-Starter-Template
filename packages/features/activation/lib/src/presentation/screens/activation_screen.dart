@@ -14,22 +14,45 @@ import '../bloc/activation_state.dart';
 
 /// Subscription, usage limits, and license key activation screen.
 class ActivationScreen extends StatelessWidget {
-  const ActivationScreen({super.key});
+  const ActivationScreen({
+    super.key,
+    this.quotas,
+    this.features,
+  });
+
+  /// Host-provided resolver returning usage quotas for enabled feature modules.
+  static List<ActivationQuotaDescriptor> Function()? quotasResolver;
+
+  /// Host-provided resolver returning paid features for enabled feature modules.
+  static List<PaidFeature> Function()? featuresResolver;
+
+  final List<ActivationQuotaDescriptor>? quotas;
+  final List<PaidFeature>? features;
 
   @override
   Widget build(BuildContext context) {
     final userId = SessionScope.maybeOf(context)?.currentUser?.id ?? 'guest';
     return BlocProvider<ActivationCubit>(
       create: (_) => getIt<ActivationCubit>()..load(userId),
-      child: _ActivationView(userId: userId),
+      child: _ActivationView(
+        userId: userId,
+        quotas: quotas ?? quotasResolver?.call(),
+        features: features ?? featuresResolver?.call(),
+      ),
     );
   }
 }
 
 class _ActivationView extends StatefulWidget {
-  const _ActivationView({required this.userId});
+  const _ActivationView({
+    required this.userId,
+    this.quotas,
+    this.features,
+  });
 
   final String userId;
+  final List<ActivationQuotaDescriptor>? quotas;
+  final List<PaidFeature>? features;
 
   @override
   State<_ActivationView> createState() => _ActivationViewState();
@@ -98,15 +121,41 @@ class _ActivationViewState extends State<_ActivationView> {
           }
 
           final snapshot = state.snapshot;
+          final resolvedQuotas =
+              widget.quotas ??
+              [
+                ActivationQuotaDescriptor(
+                  quotaKey: QuotaKey.items.id,
+                  labelBuilder: (ctx) => ctx.l10n.activationItemsQuota,
+                  order: 10,
+                ),
+                ActivationQuotaDescriptor(
+                  quotaKey: QuotaKey.documents.id,
+                  labelBuilder: (ctx) => ctx.l10n.activationDocumentsQuota,
+                  order: 20,
+                ),
+              ];
+          final resolvedFeatures = widget.features ?? PaidFeature.values;
+          final hasSession = SessionScope.maybeOf(context) != null;
 
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               _PlanHeroCard(snapshot: snapshot),
-              const SizedBox(height: AppSpacing.md),
-              _UsageLimitsCard(snapshot: snapshot),
-              const SizedBox(height: AppSpacing.md),
-              _PaidFeaturesCard(snapshot: snapshot),
+              if (resolvedQuotas.isNotEmpty || hasSession) ...[
+                const SizedBox(height: AppSpacing.md),
+                _UsageLimitsCard(
+                  snapshot: snapshot,
+                  quotas: resolvedQuotas,
+                ),
+              ],
+              if (resolvedFeatures.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                _PaidFeaturesCard(
+                  snapshot: snapshot,
+                  features: resolvedFeatures,
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               _DeviceAndRedeemCard(
                 deviceCode: state.deviceCode,
@@ -249,9 +298,13 @@ class _PlanHeroCard extends StatelessWidget {
 }
 
 class _UsageLimitsCard extends StatelessWidget {
-  const _UsageLimitsCard({required this.snapshot});
+  const _UsageLimitsCard({
+    required this.snapshot,
+    required this.quotas,
+  });
 
   final EntitlementsSnapshot snapshot;
+  final List<ActivationQuotaDescriptor> quotas;
 
   @override
   Widget build(BuildContext context) {
@@ -273,20 +326,15 @@ class _UsageLimitsCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            QuotaUsageBanner(
-              quotaKey: QuotaKey.items,
-              label: l10n.activationItemsQuota,
-              unlimitedLabel: l10n.activationUnlimited,
-              upgradeLabel: l10n.activationUpgradeButton,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            QuotaUsageBanner(
-              quotaKey: QuotaKey.documents,
-              label: l10n.activationDocumentsQuota,
-              unlimitedLabel: l10n.activationUnlimited,
-              upgradeLabel: l10n.activationUpgradeButton,
-            ),
+            for (final descriptor in quotas) ...[
+              const SizedBox(height: AppSpacing.sm),
+              QuotaUsageBanner(
+                quotaKeyId: descriptor.quotaKey,
+                label: descriptor.labelBuilder(context),
+                unlimitedLabel: l10n.activationUnlimited,
+                upgradeLabel: l10n.activationUpgradeButton,
+              ),
+            ],
             if (session != null) ...[
               const SizedBox(height: AppSpacing.sm),
               _AccountsQuotaTile(
@@ -371,9 +419,13 @@ class _AccountsQuotaTile extends StatelessWidget {
 }
 
 class _PaidFeaturesCard extends StatelessWidget {
-  const _PaidFeaturesCard({required this.snapshot});
+  const _PaidFeaturesCard({
+    required this.snapshot,
+    required this.features,
+  });
 
   final EntitlementsSnapshot snapshot;
+  final List<PaidFeature> features;
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +446,7 @@ class _PaidFeaturesCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            for (final feature in PaidFeature.values)
+            for (final feature in features)
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,

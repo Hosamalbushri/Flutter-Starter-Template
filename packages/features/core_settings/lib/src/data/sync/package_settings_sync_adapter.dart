@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:database/database.dart';
-import 'package:network/network.dart';
+import 'package:dio/dio.dart';
 import 'package:rev_sync/rev_sync.dart';
 
 import '../datasources/core_settings_remote_data_source.dart';

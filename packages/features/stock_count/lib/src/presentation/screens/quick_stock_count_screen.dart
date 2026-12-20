@@ -22,6 +22,7 @@ import '../widgets/stock_count_scan_actions.dart';
 import '../widgets/stock_count_session_actions.dart';
 import '../widgets/stock_filter_sort_presets.dart';
 import '../widgets/stock_search_filter_bar.dart';
+import '../widgets/stock_skeletons.dart';
 import '../widgets/stock_unit_tier_selector.dart';
 
 typedef _QuickFilterBarSlice = ({
@@ -51,6 +52,7 @@ typedef _QuickSpotlightSlice = ({
 
 typedef _QuickGridSlice = ({
   List<StockCountItem> items,
+  bool isQuerying,
   bool isLoadingMore,
   String? lastScannedItemId,
   StockCountUnitLevel activeUnit,
@@ -244,7 +246,7 @@ class _QuickCountPhaseBody extends StatelessWidget {
           (prev is StockCountDetailLoaded) != (curr is StockCountDetailLoaded),
       builder: (context, state) {
         if (state is! StockCountDetailLoaded) {
-          return const AppSkeletonList(hasLeading: false);
+          return const StockQuickCountSkeletonView();
         }
         return const _QuickCountLoadedBody();
       },
@@ -552,20 +554,6 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
         SliverToBoxAdapter(
           child:
               BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
-                selector: (s) => s is StockCountDetailLoaded && s.isQuerying,
-                builder: (context, isQuerying) {
-                  return AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: isQuerying
-                        ? const LinearProgressIndicator(minHeight: 2.5)
-                        : const SizedBox(height: 2.5),
-                  );
-                },
-              ),
-        ),
-        SliverToBoxAdapter(
-          child:
-              BlocSelector<StockCountDetailBloc, StockCountDetailState, bool>(
                 selector: (s) =>
                     s is StockCountDetailLoaded && s.isProcessingAction,
                 builder: (context, isProcessing) {
@@ -735,6 +723,7 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
             if (state is! StockCountDetailLoaded) return null;
             return (
               items: state.items,
+              isQuerying: state.isQuerying,
               isLoadingMore: state.isLoadingMore,
               lastScannedItemId: state.lastScannedItemId,
               activeUnit: state.activeUnit,
@@ -746,6 +735,12 @@ class _QuickCountLoadedBodyState extends State<_QuickCountLoadedBody> {
           builder: (context, vm) {
             if (vm == null) {
               return const SliverToBoxAdapter(child: SizedBox.shrink());
+            }
+
+            if (vm.isQuerying) {
+              return const SliverFillRemaining(
+                child: StockQuickCountSkeletonGrid(),
+              );
             }
 
             if (vm.items.isEmpty) {

@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/activation.dart';
 import '../../domain/repositories/activation_repository.dart';
+import '../../locator.dart';
 import '../datasources/activation_local_data_source.dart';
 import '../datasources/activation_remote_data_source.dart';
 import '../datasources/device_fingerprint_service.dart';
@@ -18,6 +19,18 @@ class ActivationRepositoryImpl implements ActivationRepository {
     this._deviceFingerprint, [
     Dio? dio,
   ]) : _remote = dio == null ? null : ActivationRemoteDataSource(dio);
+
+  @factoryMethod
+  factory ActivationRepositoryImpl.fromDi(
+    ActivationLocalDataSource local,
+    OfflineLicenseVerifier offlineVerifier,
+    DeviceFingerprintService deviceFingerprint,
+  ) => ActivationRepositoryImpl(
+    local,
+    offlineVerifier,
+    deviceFingerprint,
+    getIt.isRegistered<Dio>() ? getIt<Dio>() : null,
+  );
 
   final ActivationLocalDataSource _local;
   final OfflineLicenseVerifier _offlineVerifier;

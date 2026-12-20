@@ -17,3 +17,4 @@ export 'src/presentation/screens/account_statement_detail_screen.dart';
 export 'src/presentation/screens/wallet_import_screen.dart';
 export 'src/presentation/screens/wallet_statements_screen.dart';
 export 'src/presentation/wallet_statements_routes.dart';
+export 'src/presentation/widgets/wallet_home_widget.dart';

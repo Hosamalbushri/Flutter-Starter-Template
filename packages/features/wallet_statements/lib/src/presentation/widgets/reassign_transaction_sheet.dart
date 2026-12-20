@@ -214,9 +214,34 @@ class _ReassignTransactionSheetState extends State<ReassignTransactionSheet> {
               ),
               const SizedBox(height: AppSpacing.sm),
               if (_loadingCandidates)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                  child: Center(child: CircularProgressIndicator()),
+                AppSkeletonList(
+                  itemCount: 3,
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.xs),
+                  itemBuilder: (_, _) => const AppSkeletonCard(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        AppSkeleton.circle(size: 32),
+                        SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppSkeleton.line(width: 132, height: 13),
+                              SizedBox(height: AppSpacing.xxs),
+                              AppSkeleton.line(width: 96, height: 11),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 )
               else if (_candidates.isEmpty)
                 Padding(
@@ -299,27 +324,18 @@ class _ReassignTransactionSheetState extends State<ReassignTransactionSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      l10n.walletStatementsAccountTypeLabel,
-                      style: theme.textTheme.labelMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      children: [
-                        ChoiceChip(
-                          label: Text(l10n.walletStatementsKindSubscriber),
-                          selected: _newKind == AccountKind.subscriber,
-                          onSelected: (_) =>
-                              setState(() => _newKind = AccountKind.subscriber),
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.walletStatementsKindPoint),
-                          selected: _newKind == AccountKind.point,
-                          onSelected: (_) =>
-                              setState(() => _newKind = AccountKind.point),
-                        ),
-                      ],
+                    AppSelector<AccountKind>(
+                      label: l10n.walletStatementsAccountTypeLabel,
+                      value: _newKind,
+                      items: const [AccountKind.subscriber, AccountKind.point],
+                      itemLabel: (k) => k == AccountKind.point
+                          ? l10n.walletStatementsKindPoint
+                          : l10n.walletStatementsKindSubscriber,
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _newKind = value);
+                        }
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(

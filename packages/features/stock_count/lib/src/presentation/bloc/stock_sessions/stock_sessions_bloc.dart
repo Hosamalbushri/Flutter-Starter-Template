@@ -9,11 +9,13 @@ import 'package:rev_sync/rev_sync.dart';
 
 import '../../../domain/entities/stock_count_item.dart';
 import '../../../domain/entities/stock_count_session.dart';
+import '../../../domain/entities/stock_merge_compare.dart';
 import '../../../domain/services/stock_count_sync_controller.dart';
 import '../../../domain/usecases/create_stock_session.dart';
 import '../../../domain/usecases/delete_stock_session.dart';
 import '../../../domain/usecases/list_stock_sessions.dart';
 import '../../../domain/usecases/merge_stock_sessions.dart';
+import '../../services/stock_operation_task_manager.dart';
 import 'stock_sessions_event.dart';
 import 'stock_sessions_state.dart';
 
@@ -122,6 +124,9 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     StockSessionsSort? sort,
     Set<String>? selectedSessionIds,
     SyncStatus? syncStatus,
+    bool? isQuerying,
+    bool? isMerging,
+    StockOperationProgress? mergeProgress,
     StockSessionsEffect? effect,
   }) {
     final nextSessions = sessions ?? current.sessions;
@@ -165,6 +170,11 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
       sort: nextSort,
       selectedSessionIds: selectedSessionIds ?? current.selectedSessionIds,
       syncStatus: syncStatus ?? current.syncStatus,
+      isQuerying: isQuerying ?? false,
+      isMerging: isMerging ?? current.isMerging,
+      mergeProgress: isMerging == false
+          ? null
+          : (mergeProgress ?? current.mergeProgress),
       cachedVisibleSessions: nextVisible,
       cachedActiveCount: nextActive,
       cachedCompletedCount: nextCompleted,
@@ -197,6 +207,8 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
       final prev = state;
       if (prev is! StockSessionsLoaded) {
         emit(const StockSessionsState.loading());
+      } else if (event.completer == null) {
+        emit(prev.copyWith(isQuerying: true, effect: null));
       }
       final result = await _listSessions();
       if (emit.isDone) return;
@@ -265,30 +277,46 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     emit(_updateLoaded(latest, searchQuery: effectiveQuery));
   }
 
-  void _onFilterChanged(
+  Future<void> _onFilterChanged(
     StockSessionsFilterChanged event,
     Emitter<StockSessionsState> emit,
-  ) {
+  ) async {
     final current = state;
-    if (current is StockSessionsLoaded && current.filter != event.filter) {
-      emit(_updateLoaded(current, filter: event.filter));
+    if (current is! StockSessionsLoaded || current.filter == event.filter) {
+      return;
+    }
+    emit(
+      current.copyWith(filter: event.filter, isQuerying: true, effect: null),
+    );
+    await Future<void>.delayed(Duration.zero);
+    if (emit.isDone) return;
+    final latest = state;
+    if (latest is StockSessionsLoaded) {
+      emit(_updateLoaded(latest, filter: event.filter, isQuerying: false));
     }
   }
 
-  void _onSortChanged(
+  Future<void> _onSortChanged(
     StockSessionsSortChanged event,
     Emitter<StockSessionsState> emit,
-  ) {
+  ) async {
     final current = state;
-    if (current is StockSessionsLoaded && current.sort != event.sort) {
-      emit(_updateLoaded(current, sort: event.sort));
+    if (current is! StockSessionsLoaded || current.sort == event.sort) {
+      return;
+    }
+    emit(current.copyWith(sort: event.sort, isQuerying: true, effect: null));
+    await Future<void>.delayed(Duration.zero);
+    if (emit.isDone) return;
+    final latest = state;
+    if (latest is StockSessionsLoaded) {
+      emit(_updateLoaded(latest, sort: event.sort, isQuerying: false));
     }
   }
 
-  void _onResetFilters(
+  Future<void> _onResetFilters(
     StockSessionsResetFilters event,
     Emitter<StockSessionsState> emit,
-  ) {
+  ) async {
     _searchEpoch++;
     final current = state;
     if (current is! StockSessionsLoaded) return;
@@ -298,13 +326,28 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
       return;
     }
     emit(
-      _updateLoaded(
-        current,
+      current.copyWith(
         searchQuery: '',
         filter: StockSessionsFilter.all,
         sort: StockSessionsSort.recentFirst,
+        isQuerying: true,
+        effect: null,
       ),
     );
+    await Future<void>.delayed(Duration.zero);
+    if (emit.isDone) return;
+    final latest = state;
+    if (latest is StockSessionsLoaded) {
+      emit(
+        _updateLoaded(
+          latest,
+          searchQuery: '',
+          filter: StockSessionsFilter.all,
+          sort: StockSessionsSort.recentFirst,
+          isQuerying: false,
+        ),
+      );
+    }
   }
 
   Future<void> _onCreate(
@@ -470,35 +513,70 @@ class StockSessionsBloc extends Bloc<StockSessionsEvent, StockSessionsState> {
     final current = state;
     if (current is! StockSessionsLoaded) return;
 
-    final result = await _mergeSessions(
-      MergeStockSessionsParams(
-        sessionIds: current.selectedSessionIds.toList(growable: false),
-        title: event.title,
-        warehouseName: event.warehouseName,
+    final sessionIds = current.selectedSessionIds.toList(growable: false);
+    final started = StockOperationTaskManager.instance.startMerge(
+      useCase: _mergeSessions,
+      sessionIds: sessionIds,
+      title: event.title,
+      warehouseName: event.warehouseName,
+    );
+
+    void onManagerTick() {
+      if (emit.isDone) return;
+      final task = StockOperationTaskManager.instance.mergeTaskFor(
+        started.taskKey,
+      );
+      final s = state;
+      if (task != null && task.isRunning && s is StockSessionsLoaded) {
+        emit(s.copyWith(mergeProgress: task.progress, effect: null));
+      }
+    }
+
+    StockOperationTaskManager.instance.addListener(onManagerTick);
+
+    emit(
+      _updateLoaded(
+        current,
+        selectedSessionIds: const {},
+        isMerging: true,
+        mergeProgress: const StockOperationProgress(
+          phase: StockOperationPhase.reading,
+        ),
       ),
     );
-    if (emit.isDone) return;
 
-    final latest = state;
-    if (latest is! StockSessionsLoaded) return;
+    try {
+      final result = await started.future;
+      if (emit.isDone) return;
 
-    switch (result) {
-      case Ok(:final value):
-        emit(
-          _updateLoaded(
-            latest,
-            sessions: [value.mergedSession, ...latest.sessions],
-            selectedSessionIds: const {},
-            effect: StockSessionsMergedEffect(_nextEffectId(), value),
-          ),
-        );
-      case Err(:final failure):
-        emit(
-          _updateLoaded(
-            latest,
-            effect: StockSessionsErrorEffect(_nextEffectId(), failure.message),
-          ),
-        );
+      final latest = state;
+      if (latest is! StockSessionsLoaded) return;
+
+      switch (result) {
+        case Ok(:final value):
+          emit(
+            _updateLoaded(
+              latest,
+              sessions: [value.mergedSession, ...latest.sessions],
+              selectedSessionIds: const {},
+              isMerging: false,
+              effect: StockSessionsMergedEffect(_nextEffectId(), value),
+            ),
+          );
+        case Err(:final failure):
+          emit(
+            _updateLoaded(
+              latest,
+              isMerging: false,
+              effect: StockSessionsErrorEffect(
+                _nextEffectId(),
+                failure.message,
+              ),
+            ),
+          );
+      }
+    } finally {
+      StockOperationTaskManager.instance.removeListener(onManagerTick);
     }
   }
 

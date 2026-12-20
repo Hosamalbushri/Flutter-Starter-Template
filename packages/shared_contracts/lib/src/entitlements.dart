@@ -1,5 +1,5 @@
 import 'package:architecture/architecture.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Subscription / activation tier for the current account.
 enum SubscriptionPlan {
@@ -157,6 +157,36 @@ abstract interface class EntitlementsReader implements Listenable {
   Future<void> clearAccountCache(String userId);
 }
 
+/// Metering semantics for a [QuotaKey].
+enum QuotaMeteringMode {
+  /// Reflects current live count of entities (increases on create, decreases on delete).
+  activeCapacity,
+
+  /// Monotonic cumulative counter (e.g. exports/prints) that never decreases on delete.
+  cumulative,
+
+  /// Monotonic counter that resets on a new calendar month (protected against clock rollback).
+  monthly,
+}
+
+/// Returns the default [QuotaMeteringMode] for [key].
+QuotaMeteringMode defaultQuotaMeteringMode(String key) => switch (key) {
+  'documents' => QuotaMeteringMode.cumulative,
+  _ => QuotaMeteringMode.activeCapacity,
+};
+
+/// Optional capability implemented by [EntitlementsReader] implementations
+/// that support serialized, atomic reserve-execute-commit/rollback quota checks.
+// Single-method capability interface for optional atomic quota support.
+// ignore: one_member_abstracts
+abstract interface class AtomicQuotaExecutor {
+  Future<Result<T>> runWithQuotaKeyAtomic<T>({
+    required String quotaKey,
+    int amount = 1,
+    required Future<Result<T>> Function() action,
+  });
+}
+
 /// One-line domain-layer enforcement helpers for current and future UseCases.
 extension EntitlementsGuard on EntitlementsReader {
   /// Returns `Ok(null)` if [amount] units of [key] can be consumed, or
@@ -177,6 +207,74 @@ extension EntitlementsGuard on EntitlementsReader {
       );
     }
     return const Ok<void>(null);
+  }
+
+  /// Atomically checks and reserves [amount] units of [key], executes [action],
+  /// and commits usage on `Ok` or rolls back on `Err`/exception.
+  Future<Result<T>> runWithQuota<T>({
+    required QuotaKey key,
+    int amount = 1,
+    required Future<Result<T>> Function() action,
+  }) => runWithQuotaKey<T>(
+    quotaKey: key.id,
+    amount: amount,
+    action: action,
+  );
+
+  /// Convenience wrapper for UI actions returning `bool` (`true` = commit,
+  /// `false` = rollback) without requiring `package:architecture` imports.
+  Future<bool> runQuotaAction({
+    required QuotaKey key,
+    int amount = 1,
+    required Future<bool> Function() action,
+  }) async {
+    final result = await runWithQuota<bool>(
+      key: key,
+      amount: amount,
+      action: () async {
+        final ok = await action();
+        return ok ? const Ok<bool>(true) : const Err<bool>(UnknownFailure());
+      },
+    );
+    return result is Ok<bool>;
+  }
+
+  /// Extensible string-key version of [runWithQuota].
+  Future<Result<T>> runWithQuotaKey<T>({
+    required String quotaKey,
+    int amount = 1,
+    required Future<Result<T>> Function() action,
+  }) async {
+    final Object self = this;
+    if (self is AtomicQuotaExecutor) {
+      return self.runWithQuotaKeyAtomic<T>(
+        quotaKey: quotaKey,
+        amount: amount,
+        action: action,
+      );
+    }
+    final guard = guardQuotaKey(quotaKey, amount: amount);
+    if (guard case Err<void>(:final failure)) {
+      return Err<T>(failure);
+    }
+    final result = await action();
+    if (result case Ok<T>()) {
+      adjustLocalUsageKey(quotaKey, amount);
+    }
+    return result;
+  }
+
+  /// Guards [action] behind [feature] entitlement check.
+  Future<Result<T>> runWithFeature<T>({
+    required PaidFeature feature,
+    String requiredPlan = 'pro',
+    required Future<Result<T>> Function() action,
+  }) async {
+    final guard = guardFeature(feature, requiredPlan: requiredPlan);
+    if (guard case Err<void>(:final failure)) {
+      return Err<T>(failure);
+    }
+    return action();
   }
 
   /// Returns `Ok(null)` if [feature] is unlocked, or `Err(FeatureLockedFailure)`.
@@ -202,7 +300,7 @@ extension EntitlementsGuard on EntitlementsReader {
   }
 
   /// Maximum number of simultaneous accounts allowed on the free plan.
-  static const int freeMaxAccounts = 2;
+  static const int freeMaxAccounts = 1;
 
   /// Returns `true` if another account can be added given [currentAccountCount].
   bool canAddAccount(int currentAccountCount) =>
@@ -222,4 +320,24 @@ extension EntitlementsGuard on EntitlementsReader {
     }
     return const Ok<void>(null);
   }
+}
+
+/// Descriptor contributed by an optional feature module so the Activation
+/// screen displays only the usage quotas owned by currently enabled packages.
+@immutable
+class ActivationQuotaDescriptor {
+  const ActivationQuotaDescriptor({
+    required this.quotaKey,
+    required this.labelBuilder,
+    this.order = 100,
+  });
+
+  /// Stable quota identifier (e.g. `QuotaKey.documents.id`).
+  final String quotaKey;
+
+  /// Localized display label for the quota row in the Activation screen.
+  final String Function(BuildContext context) labelBuilder;
+
+  /// Relative sort order in the Usage Limits card (lower appears first).
+  final int order;
 }

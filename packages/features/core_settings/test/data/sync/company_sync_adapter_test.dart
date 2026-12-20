@@ -1,12 +1,12 @@
 import 'package:core_settings/core_settings.dart';
 import 'package:database/database.dart';
+import 'package:dio/dio.dart';
 import 'package:feature_core_settings/src/data/datasources/core_settings_remote_data_source.dart';
 import 'package:feature_core_settings/src/data/local/company_entity_mapper.dart';
 import 'package:feature_core_settings/src/data/models/company_dto.dart';
 import 'package:feature_core_settings/src/data/models/company_request.dart';
 import 'package:feature_core_settings/src/data/sync/core_settings_sync_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:network/network.dart';
 import 'package:rev_sync/rev_sync.dart';
 import 'package:test_utils/test_utils.dart';
 

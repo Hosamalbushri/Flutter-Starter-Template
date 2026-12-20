@@ -162,6 +162,7 @@
   "profileSectionAppearance": "Appearance",
   "profileAppearanceSectionSubtitle": "Theme, color and language",
   "profileSectionAccount": "Account",
+  "profileSectionGeneral": "General",
   "profileAccountSectionSubtitle": "Security and privacy controls",
   "profileChangePassword": "Change Password",
   "profileChangePasswordSubtitle": "Update your account security credentials",
@@ -1488,5 +1489,75 @@
   "walletStatementsDoneAction": "Done",
   "walletStatementsCurrencyYer": "Yemeni Rial",
   "walletStatementsCurrencySar": "Saudi Riyal",
-  "walletStatementsCurrencyUsd": "US Dollar"
+  "walletStatementsCurrencyUsd": "US Dollar",
+  "walletStatementsLedgerCoverageTitle": "Persisted Ledger Coverage",
+  "walletStatementsFirstTxDateLabel": "First Transaction Date",
+  "walletStatementsLastTxDateLabel": "Last Transaction Date",
+  "walletStatementsLastImportAtLabel": "Last Import Date",
+  "walletStatementsCoverageSequenceHint": "To preserve accounting continuity, start your next export on or before {lastDate}.",
+  "walletStatementsGapWarningTitle": "Accounting Continuity Warning",
+  "walletStatementsGapWarningDetail": "File {fileName} starts on {incomingDate} while the latest saved movement is {previousDate} ({days}-day gap).",
+  "walletStatementsCoveragePeriodShort": "Period: {fromDate} → {toDate}",
+  "walletStatementsLastImportShort": "Last import: {dateTime}",
+  "stockCountOperationReading": "Reading session items...",
+  "stockCountOperationMerging": "Merging and processing items...",
+  "stockCountOperationComparing": "Comparing and sorting items...",
+  "stockCountOperationSaving": "Saving merged session...",
+  "stockCountOperationItemsProgress": "{processed} of {total} items",
+  "@stockCountOperationItemsProgress": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountBackgroundMergeRunning": "Merging in background: {title}",
+  "@stockCountBackgroundMergeRunning": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountBackgroundMergeDone": "Merge complete ({count} items)",
+  "@stockCountBackgroundMergeDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountBackgroundMergeFailed": "Merge failed: {title}",
+  "@stockCountBackgroundMergeFailed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountBackgroundCompareRunning": "Comparing in background",
+  "stockCountBackgroundCompareDone": "Comparison complete ({count} items)",
+  "@stockCountBackgroundCompareDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountBackgroundCompareFailed": "Comparison failed",
+  "stockCountBackgroundOpenSession": "Open Session",
+  "stockCountBackgroundViewProgress": "View Progress",
+  "stockCountBackgroundViewResult": "View Result",
+  "stockCountCreateSessionFromComparison": "Save as Session",
+  "stockCountSessionCreatedFromComparison": "Created session \"{title}\" from comparison",
+  "@stockCountSessionCreatedFromComparison": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

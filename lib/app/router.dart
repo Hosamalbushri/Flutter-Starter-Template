@@ -116,7 +116,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   const HomeRoute();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => const HomeScreen();
+  Widget build(BuildContext context, GoRouterState state) =>
+      HomeScreen(widgets: enabledHomeWidgets);
 }
 
 class WorkspaceHubRoute extends GoRouteData with $WorkspaceHubRoute {

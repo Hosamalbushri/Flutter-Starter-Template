@@ -3,9 +3,7 @@ import 'package:barcode_qr/barcode_qr.dart';
 // fst:package:core_settings:start
 import 'package:core_settings/core_settings.dart';
 // fst:package:core_settings:end
-// fst:backend:start
 import 'package:feature_activation/feature_activation.dart';
-// fst:backend:end
 // fst:feature:core_settings:start
 import 'package:feature_core_settings/feature_core_settings.dart';
 // fst:feature:core_settings:end
@@ -21,10 +19,13 @@ import 'package:feature_stock_count/feature_stock_count.dart';
 // fst:feature:wallet_statements:start
 import 'package:feature_wallet_statements/feature_wallet_statements.dart';
 // fst:feature:wallet_statements:end
-
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // fst:feature:_router:start
 import 'package:go_router/go_router.dart';
 // fst:feature:_router:end
+import 'package:localization/localization.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 // fst:package:core_settings:start
 import 'package:shared_ui/shared_ui.dart';
 // fst:package:core_settings:end
@@ -49,9 +50,7 @@ const List<FeatureModule> enabledFeatures = [
   // fst:document:center:start
   _DocumentCenterModule(),
   // fst:document:center:end
-  // fst:backend:start
   _ActivationModule(),
-  // fst:backend:end
   // fst:feature:stock_count:start
   _StockCountModule(),
   // fst:feature:stock_count:end
@@ -64,11 +63,45 @@ const List<FeatureModule> enabledFeatures = [
   // fst:enabled-features — `fst add-feature` inserts new modules above this line
 ];
 
-/// Hub entries contributed by enabled feature modules and built-in packages.
+/// Hub entries contributed by enabled feature modules.
 List<FeatureHubEntry> get enabledHubEntries => [
-  barcodeQrHubEntry,
   for (final module in enabledFeatures) ...module.hubEntries,
 ];
+
+/// Dynamic Home widgets contributed by enabled feature modules, sorted by order.
+List<HomeWidgetEntry> get enabledHomeWidgets {
+  final items = [
+    for (final module in enabledFeatures) ...module.homeWidgets,
+  ]..sort((a, b) => a.order.compareTo(b.order));
+  return items;
+}
+
+/// Usage quotas contributed by currently enabled feature modules.
+List<ActivationQuotaDescriptor> get enabledActivationQuotas {
+  final byKey = <String, ActivationQuotaDescriptor>{};
+  for (final module in enabledFeatures) {
+    for (final quota in module.activationQuotas) {
+      byKey.putIfAbsent(quota.quotaKey, () => quota);
+    }
+  }
+  final list = byKey.values.toList()
+    ..sort((a, b) => a.order.compareTo(b.order));
+  return list;
+}
+
+/// Paid features contributed by currently enabled feature modules and pillars.
+List<PaidFeature> get enabledActivationFeatures {
+  final features = <PaidFeature>{
+    for (final module in enabledFeatures) ...module.activationFeatures,
+    // fst:backend:start
+    PaidFeature.cloudSync,
+    // fst:backend:end
+    // fst:auth:start
+    PaidFeature.multiAccount,
+    // fst:auth:end
+  };
+  return PaidFeature.values.where(features.contains).toList(growable: false);
+}
 
 // fst:feature:notifications:start
 final class _NotificationsModule extends FeatureModule {
@@ -95,6 +128,24 @@ final class _NotificationsModule extends FeatureModule {
   // feature left after `fst create --exclude-feature bookmarks,collections`.
   @override
   Iterable<RouteBase> get routes => const <RouteBase>[];
+
+  @override
+  List<HomeWidgetEntry> get homeWidgets => [
+    HomeWidgetEntry(
+      id: 'notifications_bell',
+      slot: HomeWidgetSlot.appBarAction,
+      order: 10,
+      builder: (context) => IconButton(
+        key: const ValueKey('home-top-bar-notifications'),
+        tooltip: context.l10n.notificationsAppBarTitle,
+        onPressed: () => context.push(NotificationsRoutes.feed),
+        icon: const FaIcon(
+          FontAwesomeIcons.bell,
+          size: AppIconSize.sm,
+        ),
+      ),
+    ),
+  ];
 }
 // fst:feature:notifications:end
 
@@ -109,7 +160,18 @@ final class _DocumentCenterModule extends FeatureModule {
   Iterable<RouteBase> get routes => documentCenterRoutes;
 
   @override
-  List<FeatureHubEntry> get hubEntries => [documentCenterHubEntry];
+  List<ActivationQuotaDescriptor> get activationQuotas => [
+    ActivationQuotaDescriptor(
+      quotaKey: QuotaKey.documents.id,
+      labelBuilder: (context) => context.l10n.activationDocumentsQuota,
+      order: 20,
+    ),
+  ];
+
+  @override
+  List<PaidFeature> get activationFeatures => const [
+    PaidFeature.documentExport,
+  ];
 
   @override
   Future<void> initialize() async {
@@ -125,7 +187,6 @@ final class _DocumentCenterModule extends FeatureModule {
 }
 // fst:document:center:end
 
-// fst:backend:start
 final class _ActivationModule extends FeatureModule {
   const _ActivationModule();
 
@@ -134,8 +195,13 @@ final class _ActivationModule extends FeatureModule {
 
   @override
   Iterable<RouteBase> get routes => activationRoutes;
+
+  @override
+  Future<void> initialize() async {
+    ActivationScreen.quotasResolver = () => enabledActivationQuotas;
+    ActivationScreen.featuresResolver = () => enabledActivationFeatures;
+  }
 }
-// fst:backend:end
 
 // fst:feature:stock_count:start
 final class _StockCountModule extends FeatureModule {
@@ -156,6 +222,20 @@ final class _StockCountModule extends FeatureModule {
 
   @override
   List<FeatureHubEntry> get hubEntries => [stockCountHubEntry];
+
+  @override
+  List<ActivationQuotaDescriptor> get activationQuotas => [
+    ActivationQuotaDescriptor(
+      quotaKey: QuotaKey.items.id,
+      labelBuilder: (context) => context.l10n.activationItemsQuota,
+      order: 10,
+    ),
+  ];
+
+  @override
+  List<PaidFeature> get activationFeatures => const [
+    PaidFeature.unlimitedItems,
+  ];
 
   @override
   Future<void> initialize() async {
@@ -218,6 +298,23 @@ final class _WalletStatementsModule extends FeatureModule {
 
   @override
   List<FeatureHubEntry> get hubEntries => [walletStatementsHubEntry];
+
+  @override
+  List<HomeWidgetEntry> get homeWidgets => [walletStatementsHomeWidget];
+
+  @override
+  List<ActivationQuotaDescriptor> get activationQuotas => [
+    ActivationQuotaDescriptor(
+      quotaKey: QuotaKey.items.id,
+      labelBuilder: (context) => context.l10n.activationItemsQuota,
+      order: 10,
+    ),
+  ];
+
+  @override
+  List<PaidFeature> get activationFeatures => const [
+    PaidFeature.unlimitedItems,
+  ];
 }
 // fst:feature:wallet_statements:end
 
