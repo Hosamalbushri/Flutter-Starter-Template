@@ -57,6 +57,16 @@ void main() {
       );
     });
 
+    test('rejects malformed UTF-8 CSV bytes', () {
+      expect(
+        () => adapter.preparePlan(
+          const [0x69, 0x64, 0x0A, 0xC3, 0x28],
+          ImportDefinition(targetDefinition: schema),
+        ),
+        throwsA(isA<DocumentParseFailure>()),
+      );
+    });
+
     test('does not allow committing a header-only document', () async {
       final plan = await adapter.preparePlan(
         utf8.encode('id,name,price,stock,active'),
@@ -244,6 +254,62 @@ void main() {
         ),
         throwsStateError,
       );
+    });
+
+    test('rejects duplicate values declared unique by the schema', () async {
+      final uniqueSchema = DocumentDefinition(
+        id: 'unique-products',
+        title: 'Unique products',
+        columns: [
+          DocumentColumn.text(
+            id: 'code',
+            label: 'Code',
+            isRequired: true,
+            isUnique: true,
+          ),
+        ],
+      );
+
+      final plan = await adapter.preparePlan(
+        utf8.encode('code\nABC\nABC'),
+        ImportDefinition(targetDefinition: uniqueSchema, allowPartial: true),
+      );
+
+      expect(plan.validCount, 1);
+      expect(plan.invalidCount, 1);
+      expect(
+        plan.invalidRows.single.issues.single.code,
+        ValidationErrorCode.duplicateValue,
+      );
+    });
+
+    test('never maps or imports computed/internal schema fields', () async {
+      final protectedSchema = DocumentDefinition(
+        id: 'protected-products',
+        title: 'Protected products',
+        columns: [
+          DocumentColumn.text(id: 'name', label: 'Name', isRequired: true),
+          DocumentColumn.text(
+            id: 'computedTotal',
+            label: 'Computed Total',
+            isRequired: true,
+            isImportable: false,
+          ),
+        ],
+      );
+      final definition = ImportDefinition(
+        targetDefinition: protectedSchema,
+        columnMappings: const {'internal': 'computedTotal'},
+      );
+
+      expect(definition.resolveTargetColumnId('computedTotal'), isNull);
+      expect(definition.resolveTargetColumnId('internal'), isNull);
+      final plan = await adapter.preparePlan(
+        utf8.encode('name,computedTotal\nVisible,forged'),
+        definition,
+      );
+      expect(plan.validCount, 1);
+      expect(plan.validRows.single.cells, isNot(contains('computedTotal')));
     });
   });
 

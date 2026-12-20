@@ -1,7 +1,11 @@
+import 'package:app_ui/app_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:localization/localization.dart';
 
 import 'screens/bookmark_detail_screen.dart';
 import 'screens/bookmark_form_screen.dart';
+import 'screens/bookmarks_list_screen.dart';
 
 /// Canonical navigation paths owned by the bookmarks feature.
 ///
@@ -29,12 +33,25 @@ abstract final class BookmarksRoutes {
   static String edit(String id) => '/bookmarks/$id/edit';
 }
 
+/// Hub card contributed by the bookmarks feature to the Workspace Hub tab.
+final FeatureHubEntry bookmarksHubEntry = FeatureHubEntry(
+  id: 'bookmarks',
+  icon: Icons.bookmarks_outlined,
+  titleBuilder: (context) => context.l10n.navBookmarks,
+  subtitleBuilder: (context) => context.l10n.bookmarksAppBarTitle,
+  routePath: BookmarksRoutes.list,
+  order: 10,
+);
+
 /// The bookmarks feature's non-shell routes, mounted by the host app.
 ///
-/// The list tab itself lives in the app shell; these are the full-screen
-/// routes the feature owns. `create` precedes the `:id` template so the literal
-/// `/bookmarks/new` segment matches before the parameterized one.
+/// `create` precedes the `:id` template so the literal `/bookmarks/new`
+/// segment matches before the parameterized one.
 List<RouteBase> get bookmarksRoutes => [
+  GoRoute(
+    path: BookmarksRoutes.list,
+    builder: (context, state) => const BookmarksListScreen(),
+  ),
   GoRoute(
     path: BookmarksRoutes.create,
     builder: (context, state) => const BookmarkFormScreen(),

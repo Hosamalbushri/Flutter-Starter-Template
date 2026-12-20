@@ -1,6 +1,7 @@
 import '../model/document_row.dart';
 import '../progress/cancellation_token.dart';
 import 'import_definition.dart';
+import 'import_persistence_adapter.dart';
 import 'import_report.dart';
 
 /// Contract for a feature or domain delegate that persists imported tabular rows.
@@ -26,5 +27,20 @@ abstract interface class DocumentImportDelegate {
     required List<DocumentRow> validRows,
     required DuplicatePolicy duplicatePolicy,
     CancellationToken? cancellationToken,
+  });
+}
+
+/// Extended import delegate supporting incremental streaming persistence
+/// without materializing all rows in memory.
+abstract interface class StreamingDocumentImportDelegate
+    implements DocumentImportDelegate {
+  /// Whether streaming persistence is supported for the given [format].
+  bool supportsStreamingFormat(String format);
+
+  /// Creates a transactional persistence adapter for streaming imports.
+  ImportPersistenceAdapter createStreamingPersistenceAdapter({
+    required DuplicatePolicy duplicatePolicy,
+    Map<String, String> columnMappings = const {},
+    String? jobId,
   });
 }

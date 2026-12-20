@@ -28,3 +28,7 @@ dev_dependencies:
     sdk: flutter
 
   test_utils: ^0.1.0
+
+flutter:
+  assets:
+    - assets/icons/logo.png

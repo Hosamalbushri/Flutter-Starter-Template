@@ -188,8 +188,75 @@ void main() {
         expect(persistence.inTransaction, isFalse);
       },
     );
+
+    test('cancellation during a database write waits and rolls back', () async {
+      final service = StandardDocumentEngineService();
+      final persistence = _TransactionalTestPersistence(
+        saveDelay: const Duration(milliseconds: 20),
+      );
+      final token = CancellationToken();
+      final plan = _planWithRows(200);
+
+      final execution = service.executeImport(
+        plan,
+        persistence,
+        chunkSize: 20,
+        cancellationToken: token,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      token.cancel();
+
+      await expectLater(
+        execution,
+        throwsA(isA<DocumentCancellationFailure>()),
+      );
+      expect(persistence.writeInFlight, isFalse);
+      expect(persistence.committedIds, isEmpty);
+      expect(persistence.rollbackCount, 1);
+    });
+
+    test(
+      'retry after a partial failure does not duplicate committed rows',
+      () async {
+        final service = StandardDocumentEngineService();
+        final persistence = _TransactionalTestPersistence(failOnChunk: 3);
+        final plan = _planWithRows(250);
+
+        await expectLater(
+          service.executeImport(plan, persistence, chunkSize: 50),
+          throwsStateError,
+        );
+        expect(persistence.committedIds, isEmpty);
+        expect(persistence.rollbackCount, 1);
+
+        persistence.failOnChunk = null;
+        final count = await service.executeImport(
+          plan,
+          persistence,
+          chunkSize: 50,
+        );
+
+        expect(count, 250);
+        expect(persistence.committedIds.length, 250);
+        expect(persistence.committedIds.toSet().length, 250);
+      },
+    );
   });
 }
+
+ImportPlan _planWithRows(int count) => ImportPlan(
+  totalInspected: count,
+  validRows: List.generate(
+    count,
+    (index) => DocumentRow.fromRaw(
+      index: index,
+      rawCells: {'id': index, 'name': 'Item $index'},
+    ),
+  ),
+  invalidRows: const [],
+  warnings: const [],
+  canCommit: true,
+);
 
 class _FailingPersistenceAdapter implements ImportPersistenceAdapter {
   bool wasRolledBack = false;
@@ -232,4 +299,55 @@ class _PartialWritePersistenceAdapter implements ImportPersistenceAdapter {
 
   @override
   Future<void> rollbackTransaction() async => wasRolledBack = true;
+}
+
+class _TransactionalTestPersistence implements ImportPersistenceAdapter {
+  _TransactionalTestPersistence({this.failOnChunk, this.saveDelay});
+
+  int? failOnChunk;
+  final Duration? saveDelay;
+  final Set<int> committedIds = {};
+  final Set<int> _stagingIds = {};
+  int _chunk = 0;
+  int rollbackCount = 0;
+  bool writeInFlight = false;
+
+  @override
+  Future<void> beginTransaction() async {
+    _stagingIds.clear();
+    _chunk = 0;
+  }
+
+  @override
+  Future<int> saveChunk(
+    List<DocumentRow> rows, {
+    CancellationToken? cancellationToken,
+  }) async {
+    writeInFlight = true;
+    try {
+      final delay = saveDelay;
+      if (delay != null) await Future<void>.delayed(delay);
+      cancellationToken?.throwIfCancelled();
+      _chunk++;
+      for (final row in rows) {
+        _stagingIds.add(row['id'].asInt!);
+      }
+      if (_chunk == failOnChunk) throw StateError('partial write failure');
+      return rows.length;
+    } finally {
+      writeInFlight = false;
+    }
+  }
+
+  @override
+  Future<void> commitTransaction() async {
+    committedIds.addAll(_stagingIds);
+    _stagingIds.clear();
+  }
+
+  @override
+  Future<void> rollbackTransaction() async {
+    rollbackCount++;
+    _stagingIds.clear();
+  }
 }

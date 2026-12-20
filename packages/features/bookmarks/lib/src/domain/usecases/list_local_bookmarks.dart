@@ -1,5 +1,6 @@
 import 'package:architecture/architecture.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../entities/bookmark.dart';
 import '../repositories/bookmarks_repository.dart';
@@ -10,12 +11,17 @@ import '../repositories/bookmarks_repository.dart';
 /// read-triggers-sync feedback loop that `ListBookmarksUseCase` would cause.
 @injectable
 class ListLocalBookmarksUseCase extends NoParamUseCase<List<Bookmark>> {
-  const ListLocalBookmarksUseCase(this._repository);
+  const ListLocalBookmarksUseCase(this._repository, [this._entitlements]);
 
   final BookmarksRepository _repository;
+  final EntitlementsReader? _entitlements;
 
   @override
-  Future<Result<List<Bookmark>>> call([NoParams param = noParams]) {
-    return runResultGuarded(_repository.listLocal);
+  Future<Result<List<Bookmark>>> call([NoParams param = noParams]) async {
+    final result = await runResultGuarded(_repository.listLocal);
+    if (result case Ok<List<Bookmark>>(:final value)) {
+      _entitlements?.syncLocalUsage(QuotaKey.bookmarks, value.length);
+    }
+    return result;
   }
 }

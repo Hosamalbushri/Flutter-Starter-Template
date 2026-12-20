@@ -27,6 +27,13 @@ class DocumentColumn {
     this.isHidden = false,
     this.width,
     this.validator,
+    this.description,
+    this.isUnique = false,
+    this.defaultValue,
+    this.exampleValue,
+    this.isImportable = true,
+    this.supportedAliases = const [],
+    this.groupLabel,
   });
 
   /// Factory for text column.
@@ -38,6 +45,13 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
+    String? groupLabel,
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -47,6 +61,13 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
+    groupLabel: groupLabel,
   );
 
   /// Factory for integer column.
@@ -58,6 +79,13 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
+    String? groupLabel,
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -67,6 +95,13 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
+    groupLabel: groupLabel,
   );
 
   /// Factory for decimal column.
@@ -79,6 +114,12 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -89,6 +130,12 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
   );
 
   /// Factory for date column.
@@ -101,6 +148,12 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -111,6 +164,12 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
   );
 
   /// Factory for dateTime column.
@@ -123,6 +182,12 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -133,6 +198,12 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
   );
 
   /// Factory for boolean column.
@@ -144,6 +215,12 @@ class DocumentColumn {
     bool isHidden = false,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool isUnique = false,
+    Object? defaultValue,
+    String? exampleValue,
+    bool isImportable = true,
+    List<String> supportedAliases = const [],
   }) => DocumentColumn(
     id: id,
     label: label,
@@ -153,6 +230,12 @@ class DocumentColumn {
     isHidden: isHidden,
     width: width,
     validator: validator,
+    description: description,
+    isUnique: isUnique,
+    defaultValue: defaultValue,
+    exampleValue: exampleValue,
+    isImportable: isImportable,
+    supportedAliases: supportedAliases,
   );
 
   final String id;
@@ -164,6 +247,28 @@ class DocumentColumn {
   final bool isHidden;
   final double? width;
   final ColumnValidator? validator;
+
+  /// Optional human-readable explanation of this column for import guidance.
+  final String? description;
+
+  /// Whether values in this column must be unique across the dataset.
+  final bool isUnique;
+
+  /// Optional fallback default value when cell is missing or empty.
+  final Object? defaultValue;
+
+  /// Concrete sample value for documentation and CSV templates.
+  final String? exampleValue;
+
+  /// Whether this column can be imported from external files.
+  final bool isImportable;
+
+  /// Supported alias names (e.g. Arabic and English synonyms) for automatic header mapping.
+  final List<String> supportedAliases;
+
+  /// Optional super-header label used to group adjacent columns under a
+  /// shared parent header (e.g. `الكمية الدفترية` -> `رئيسي | فرعي | تحليلي`).
+  final String? groupLabel;
 
   /// Coerces a raw value into a [DocumentValue] adhering to this column's type.
   DocumentValue parseValue(Object? raw) {
@@ -254,6 +359,12 @@ class DocumentColumn {
     bool? isHidden,
     double? width,
     ColumnValidator? validator,
+    String? description,
+    bool? isUnique,
+    Object? defaultValue,
+    String? exampleValue,
+    bool? isImportable,
+    List<String>? supportedAliases,
   }) => DocumentColumn(
     id: id ?? this.id,
     label: label ?? this.label,
@@ -264,6 +375,12 @@ class DocumentColumn {
     isHidden: isHidden ?? this.isHidden,
     width: width ?? this.width,
     validator: validator ?? this.validator,
+    description: description ?? this.description,
+    isUnique: isUnique ?? this.isUnique,
+    defaultValue: defaultValue ?? this.defaultValue,
+    exampleValue: exampleValue ?? this.exampleValue,
+    isImportable: isImportable ?? this.isImportable,
+    supportedAliases: supportedAliases ?? this.supportedAliases,
   );
 
   @override
@@ -277,7 +394,10 @@ class DocumentColumn {
           other.formatPattern == formatPattern &&
           other.isRequired == isRequired &&
           other.isHidden == isHidden &&
-          other.width == width);
+          other.width == width &&
+          other.description == description &&
+          other.isUnique == isUnique &&
+          other.isImportable == isImportable);
 
   @override
   int get hashCode => Object.hash(
@@ -289,6 +409,9 @@ class DocumentColumn {
     isRequired,
     isHidden,
     width,
+    description,
+    isUnique,
+    isImportable,
   );
 
   @override

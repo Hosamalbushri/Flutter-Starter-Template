@@ -63,10 +63,25 @@ workspace:
   # fst:document:engine:start
   - packages/document_engine
   # fst:document:engine:end
+  - packages/barcode_qr
+  # fst:package:core_settings:start
+  - packages/core_settings
+  # fst:package:core_settings:end
+  - packages/wallet_statement_ledger
   # fst:packages — `fst create-package` inserts reusable packages above this line
   # fst:document:center:start
   - packages/features/document_center
   # fst:document:center:end
+  - packages/features/activation
+  # fst:feature:stock_count:start
+  - packages/features/stock_count
+  # fst:feature:stock_count:end
+  # fst:feature:core_settings:start
+  - packages/features/core_settings
+  # fst:feature:core_settings:end
+  # fst:feature:wallet_statements:start
+  - packages/features/wallet_statements
+  # fst:feature:wallet_statements:end
   # fst:features — `fst add-feature` inserts new feature packages above this line
 
 # Dependencies specify other packages that your package needs in order to work.
@@ -79,6 +94,9 @@ dependencies:
   app_ui: ^0.1.0
   analytics: ^0.1.0
   config: ^0.1.0
+  # fst:package:core_settings:start
+  core_settings: ^0.1.0
+  # fst:package:core_settings:end
   architecture: ^0.1.0
   # fst:network:start
   network: ^0.1.0
@@ -102,6 +120,7 @@ dependencies:
   # fst:document:engine:start
   document_engine: ^0.1.0
   # fst:document:engine:end
+  barcode_qr: ^0.1.0
   # fst:auth:start
   feature_auth: ^0.1.0
   # fst:auth:end
@@ -120,6 +139,16 @@ dependencies:
   # fst:document:center:start
   feature_document_center: ^0.1.0
   # fst:document:center:end
+  # fst:feature:wallet_statements:start
+  feature_wallet_statements: ^0.1.0
+  # fst:feature:wallet_statements:end
+  feature_activation: ^0.1.0
+  # fst:feature:stock_count:start
+  feature_stock_count: ^0.1.0
+  # fst:feature:stock_count:end
+  # fst:feature:core_settings:start
+  feature_core_settings: ^0.1.0
+  # fst:feature:core_settings:end
   # fst:feature-deps — `fst add-feature` inserts new feature deps above this line
 
   flutter:

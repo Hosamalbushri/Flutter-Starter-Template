@@ -288,6 +288,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSectionAccount => 'الحساب';
 
   @override
+  String get profileSectionGeneral => 'عام';
+
+  @override
   String get profileAccountSectionSubtitle => 'خيارات الأمان والخصوصية';
 
   @override
@@ -933,6 +936,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentImportValidateButton => 'التحقق من البيانات';
 
   @override
+  String get documentImportGuidedWizardButton => 'استيراد متدفق موجّه';
+
+  @override
+  String get documentImportStreamingWorkerLabel => 'معالج الاستيراد المتدفق';
+
+  @override
+  String get documentImportLegacyWorkerLabel => 'استيراد في الذاكرة';
+
+  @override
   String get documentImportCommitButton => 'تأكيد الاستيراد';
 
   @override
@@ -1172,4 +1184,1905 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentSaveFailure => 'تعذر حفظ الملف المُصدّر.';
+
+  @override
+  String get documentImportWizardTitle => 'معالج الاستيراد الإرشادي';
+
+  @override
+  String get documentImportGuideTitle => 'دليل الاستيراد وشرح الحقول';
+
+  @override
+  String get documentImportHowItWorks => 'كيفية عمل الاستيراد';
+
+  @override
+  String get documentImportStep1Title => '١. تجهيز الملف';
+
+  @override
+  String get documentImportStep1Desc =>
+      'استخدم ملفات CSV أو XLSX أو JSON بترميز UTF-8. الحد الأقصى لحجم الملف هو 10 ميجابايت (حتى 100,000 سجل).';
+
+  @override
+  String get documentImportStep2Title => '٢. مطابقة الأعمدة تلقائياً';
+
+  @override
+  String get documentImportStep2Desc =>
+      'يتعرف النظام تلقائياً على رؤوس الأعمدة المكتوبة بالعربية أو الإنجليزية ويطابقها مع حقول النظام.';
+
+  @override
+  String get documentImportStep3Title => '٣. المعاينة وسياسة التكرار';
+
+  @override
+  String get documentImportStep3Desc =>
+      'عاين عينة من السجلات وتحقق من الحقول الإلزامية وحدد سياسة التعامل مع التكرار (تخطي، تحديث، أو إنشاء جديد).';
+
+  @override
+  String get documentImportStep4Title => '٤. استيراد في الخلفية دون تعطيل';
+
+  @override
+  String get documentImportStep4Desc =>
+      'يتم الاستيراد بسلاسة في الخلفية، ويمكنك مغادرة هذا المعالج أو التنقل بين الصفحات بحرية دون توقف.';
+
+  @override
+  String get documentImportSupportedFields => 'الحقول المدعومة ومخطط البيانات';
+
+  @override
+  String get documentImportRequiredBadge => 'إلزامي';
+
+  @override
+  String get documentImportOptionalBadge => 'اختياري';
+
+  @override
+  String get documentImportUniqueBadge => 'فريد';
+
+  @override
+  String documentImportFieldType(String type) {
+    return 'النوع: $type';
+  }
+
+  @override
+  String documentImportAliases(String aliases) {
+    return 'الرؤوس المقبولة: $aliases';
+  }
+
+  @override
+  String documentImportExample(String example) {
+    return 'مثال: $example';
+  }
+
+  @override
+  String get documentImportSampleCsvButton => 'نسخ / استعراض نموذج CSV';
+
+  @override
+  String get documentImportSampleCsvCopied =>
+      'تم نسخ نموذج ملف CSV إلى الحافظة';
+
+  @override
+  String get documentImportContinueBackground => 'متابعة في الخلفية';
+
+  @override
+  String get documentImportOperationsCenterTitle => 'مركز عمليات الاستيراد';
+
+  @override
+  String get documentImportActiveJobs => 'العمليات الجارية';
+
+  @override
+  String get documentImportJobHistory => 'سجل العمليات السابقة';
+
+  @override
+  String get documentImportNoActiveJobs =>
+      'لا توجد عمليات استيراد جارية حالياً.';
+
+  @override
+  String get documentImportNoJobHistory => 'لم يتم تسجيل أي عمليات سابقة بعد.';
+
+  @override
+  String get documentImportClearHistory => 'مسح السجل';
+
+  @override
+  String get documentImportRetryButton => 'إعادة المحاولة';
+
+  @override
+  String get documentImportCancelButton => 'إلغاء العملية';
+
+  @override
+  String get documentImportStatusPending => 'قيد الانتظار';
+
+  @override
+  String get documentImportStatusValidating => 'جاري الفحص';
+
+  @override
+  String get documentImportStatusRunning => 'جاري المعالجة';
+
+  @override
+  String get documentImportStatusCompleted => 'مكتملة';
+
+  @override
+  String get documentImportStatusFailed => 'فشلت';
+
+  @override
+  String get documentImportStatusCancelled => 'ملغاة';
+
+  @override
+  String get documentImportColumnMappingTitle => 'مطابقة الأعمدة';
+
+  @override
+  String get documentImportSourceColumn => 'عمود الملف';
+
+  @override
+  String get documentImportTargetColumn => 'حقل النظام';
+
+  @override
+  String get documentImportIgnoreColumn => 'تجاهل (عدم الاستيراد)';
+
+  @override
+  String documentImportRequiredMissingWarning(String field) {
+    return 'تنبيه: الحقل الإلزامي \"$field\" لم تتم مطابقته مع أي عمود.';
+  }
+
+  @override
+  String documentImportDuplicateTargetWarning(String field) {
+    return 'لا يمكن مطابقة الحقل \"$field\" مع أكثر من عمود في الملف.';
+  }
+
+  @override
+  String documentImportBackgroundNotification(int current, int total) {
+    return 'جاري الاستيراد في الخلفية ($current/$total)...';
+  }
+
+  @override
+  String get documentImportUnmappedColumns =>
+      'أعمدة الملف التالية غير مطابقة وسيتم تجاهلها:';
+
+  @override
+  String get accountsSwitchTitle => 'الحسابات';
+
+  @override
+  String get accountsSwitchAction => 'تبديل الحساب';
+
+  @override
+  String get accountsSwitchSubtitle => 'التنقل بين الحسابات المسجلة';
+
+  @override
+  String get accountsAddAction => 'إضافة حساب آخر';
+
+  @override
+  String get accountsActiveBadge => 'نشط';
+
+  @override
+  String get accountsRemoveAction => 'تسجيل الخروج من هذا الحساب';
+
+  @override
+  String get appLockTitle => 'قفل التطبيق';
+
+  @override
+  String get appLockSubtitle => 'طلب رمز مرور من 4 أرقام لفتح التطبيق';
+
+  @override
+  String get appLockEnterPasscode => 'أدخل رمز المرور';
+
+  @override
+  String get appLockSetPasscode => 'تعيين رمز مرور من 4 أرقام';
+
+  @override
+  String get appLockConfirmPasscode => 'تأكيد رمز المرور';
+
+  @override
+  String get appLockCurrentPasscode => 'أدخل رمز المرور الحالي';
+
+  @override
+  String get appLockMismatch => 'رمزا المرور غير متطابقين، حاول مجدداً.';
+
+  @override
+  String get appLockWrongPasscode => 'رمز المرور غير صحيح، حاول مجدداً.';
+
+  @override
+  String appLockLockedOut(int seconds) {
+    return 'محاولات كثيرة خاطئة. حاول بعد $seconds ثانية.';
+  }
+
+  @override
+  String get appLockChangePasscode => 'تغيير رمز المرور';
+
+  @override
+  String get appLockAutoLockTitle => 'القفل التلقائي';
+
+  @override
+  String get appLockTimeoutImmediate => 'فوراً';
+
+  @override
+  String get appLockTimeout1Min => 'بعد دقيقة واحدة';
+
+  @override
+  String get appLockTimeout5Min => 'بعد 5 دقائق';
+
+  @override
+  String get appLockTimeout15Min => 'بعد 15 دقيقة';
+
+  @override
+  String get appLockLockNow => 'قفل الآن';
+
+  @override
+  String get appLockBiometricsTitle => 'الفتح بالبصمة / الوجه';
+
+  @override
+  String get appLockBiometricsSubtitle =>
+      'استخدم البصمة الحيوية لفتح التطبيق بسرعة';
+
+  @override
+  String get appLockBiometricsReason => 'تحقق من هويتك لفتح التطبيق';
+
+  @override
+  String get appLockEnabledBadge => 'مفعّل';
+
+  @override
+  String get appLockDisabledBadge => 'معطّل';
+
+  @override
+  String get activationTitle => 'الاشتراك والتفعيل';
+
+  @override
+  String get activationSubtitle =>
+      'إدارة الباقة، حدود الاستخدام، ومفاتيح التفعيل';
+
+  @override
+  String get activationCurrentPlan => 'الباقة الحالية';
+
+  @override
+  String get activationPlanFree => 'مجانية';
+
+  @override
+  String get activationPlanPro => 'احترافية (Pro)';
+
+  @override
+  String get activationPlanEnterprise => 'مؤسسات (Enterprise)';
+
+  @override
+  String activationExpiresOn(String date) {
+    return 'تنتهي في $date';
+  }
+
+  @override
+  String get activationLifetime => 'مدى الحياة / بدون انتهاء';
+
+  @override
+  String get activationOfflineGrace => 'وضع السماح بدون إنترنت مفعّل';
+
+  @override
+  String get activationUsageLimits => 'حدود الاستخدام';
+
+  @override
+  String get activationBookmarksQuota => 'الإشارات المرجعية';
+
+  @override
+  String get activationCollectionsQuota => 'المجموعات';
+
+  @override
+  String get activationDocumentsQuota => 'المستندات';
+
+  @override
+  String get activationUnlimited => 'غير محدود';
+
+  @override
+  String get activationPaidFeatures => 'الميزات المشمولة';
+
+  @override
+  String get activationRedeemTitle => 'التفعيل باستخدام مفتاح رخصة';
+
+  @override
+  String get activationRedeemHint => 'أدخل مفتاح التفعيل (مثال: PRO-2026-DEMO)';
+
+  @override
+  String get activationRedeemButton => 'تفعيل';
+
+  @override
+  String get activationRedeemSuccess => 'تم تفعيل الباقة بنجاح!';
+
+  @override
+  String get activationRedeemInvalid =>
+      'مفتاح التفعيل غير صالح أو مستخدم مسبقاً.';
+
+  @override
+  String get activationUpgradeButton => 'ترقية';
+
+  @override
+  String activationQuotaExceeded(int limit) {
+    return 'لقد وصلت إلى الحد الأقصى ($limit) في باقتك الحالية. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationRefresh => 'تحديث الحالة';
+
+  @override
+  String activationMultiAccountLimit(int limit) {
+    return 'تسمح الباقة المجانية بحد أقصى $limit حسابات. قم بالترقية لإضافة المزيد.';
+  }
+
+  @override
+  String get activationDeviceCodeTitle => 'كود الجهاز';
+
+  @override
+  String get activationDeviceCodeSubtitle =>
+      'أرسل هذا الكود للحصول على رمز تفعيل خاص بهذا الجهاز فقط.';
+
+  @override
+  String get activationDeviceCodeCopy => 'نسخ';
+
+  @override
+  String get activationDeviceCodeCopied => 'تم نسخ كود الجهاز';
+
+  @override
+  String get activationAccountsQuota => 'الحسابات';
+
+  @override
+  String get activationFeatureUnlimitedBookmarks => 'إشارات مرجعية غير محدودة';
+
+  @override
+  String get activationFeatureUnlimitedCollections => 'مجموعات غير محدودة';
+
+  @override
+  String get activationFeatureDocumentExport => 'تصدير المستندات';
+
+  @override
+  String get activationFeatureCloudSync => 'المزامنة السحابية';
+
+  @override
+  String get activationFeatureMultiAccount => 'تعدد حسابات غير محدود';
+
+  @override
+  String get activationPasteButton => 'لصق';
+
+  @override
+  String get bookmarksPrintAction => 'طباعة الإشارات المرجعية';
+
+  @override
+  String get bookmarksPrintEmpty => 'لا توجد إشارات مرجعية للطباعة';
+
+  @override
+  String get barcodeQrScannerTitle => 'مسح الرمز';
+
+  @override
+  String get barcodeQrBatchScannerTitle => 'المسح المتعدد';
+
+  @override
+  String get barcodeQrScanHint =>
+      'وجّه الكاميرا نحو الباركود أو رمز QR داخل الإطار';
+
+  @override
+  String get barcodeQrInvalidData =>
+      'البيانات غير صالحة لصيغة الباركود المحددة.';
+
+  @override
+  String get barcodeQrGeneratorContentLabel => 'المحتوى';
+
+  @override
+  String get barcodeQrGeneratorFormatLabel => 'الصيغة';
+
+  @override
+  String get barcodeQrGeneratorEmptyHint => 'أدخل المحتوى لتوليد الرمز.';
+
+  @override
+  String get barcodeQrCopyAction => 'نسخ';
+
+  @override
+  String get barcodeQrSharePngAction => 'مشاركة PNG';
+
+  @override
+  String get barcodeQrShareSvgAction => 'مشاركة SVG';
+
+  @override
+  String get barcodeQrCameraPermissionTitle => 'مطلوب إذن الكاميرا';
+
+  @override
+  String get barcodeQrCameraPermissionMessage =>
+      'يرجى السماح بالوصول إلى الكاميرا لمسح الباركود ورموز QR.';
+
+  @override
+  String get barcodeQrOpenSettingsAction => 'فتح الإعدادات';
+
+  @override
+  String get barcodeQrPickGalleryAction => 'المسح من المعرض';
+
+  @override
+  String barcodeQrBatchDoneAction(int count) {
+    return 'تم ($count)';
+  }
+
+  @override
+  String get barcodeQrBatchEmptyHint =>
+      'امسح الرموز تباعًا لإضافتها إلى القائمة.';
+
+  @override
+  String get barcodeQrScanFieldTooltip => 'مسح باركود أو QR';
+
+  @override
+  String get barcodeQrShowQrTooltip => 'عرض رمز QR';
+
+  @override
+  String get navWorkspace => 'الخدمات';
+
+  @override
+  String get hubAllTab => 'الكل';
+
+  @override
+  String get hubSearchHint => 'ابحث في الخدمات...';
+
+  @override
+  String get hubHeroTitle => 'مركز الخدمات والأدوات';
+
+  @override
+  String get hubHeroSubtitle =>
+      'وصول سريع لجميع الميزات والأدوات المفعّلة في التطبيق';
+
+  @override
+  String get hubFeaturedLabel => 'أداة متكاملة';
+
+  @override
+  String get hubGridViewTooltip => 'عرض كشبكة';
+
+  @override
+  String get hubListViewTooltip => 'عرض كقائمة';
+
+  @override
+  String get hubEmptyMessage => 'لا توجد ميزات مفعّلة بعد';
+
+  @override
+  String get homeQuickDocuments => 'المستندات';
+
+  @override
+  String get homeSuggestedLabel => 'عناصر مقترحة';
+
+  @override
+  String get homeItemFallbackLabel => 'عنصر';
+
+  @override
+  String get homeCategoriesTitle => 'التصنيفات';
+
+  @override
+  String get homeActivitySummaryEyebrow => 'ملخص النشاط';
+
+  @override
+  String get homeWorkspaceOverviewTitle => 'نظرة عامة على مساحة العمل';
+
+  @override
+  String homeWorkspaceOverviewSummary(int totalCount, int recentCount) {
+    return 'إجمالي العناصر: $totalCount • العناصر الحديثة: $recentCount';
+  }
+
+  @override
+  String get homeFilterRecent => 'الحديثة';
+
+  @override
+  String get homeFilterFeatured => 'المميزة';
+
+  @override
+  String get homeNoItemsYet =>
+      'لا توجد عناصر بعد. ابدأ بإضافة محتوى من ميزاتك.';
+
+  @override
+  String get homeNoMatchingItems => 'لا توجد نتائج مطابقة.';
+
+  @override
+  String get homeRecentItemsTitle => 'أحدث العناصر';
+
+  @override
+  String get activationItemsQuota => 'العناصر';
+
+  @override
+  String get reportPrintEmpty => 'لا توجد عناصر للطباعة';
+
+  @override
+  String get barcodeQrHubTitle => 'الباركود و QR';
+
+  @override
+  String get barcodeQrHubSubtitle => 'مسح، إنشاء، تحليل، وملصقات';
+
+  @override
+  String get barcodeQrStudioTitle => 'استوديو الباركود و QR';
+
+  @override
+  String get barcodeQrTabScan => 'المسح';
+
+  @override
+  String get barcodeQrTabGenerate => 'الإنشاء';
+
+  @override
+  String get barcodeQrTabInspect => 'المحلل والملصقات';
+
+  @override
+  String get barcodeQrTabHistory => 'السجل';
+
+  @override
+  String get barcodeQrSingleScan => 'مسح رمز واحد';
+
+  @override
+  String get barcodeQrInputFieldLabel => 'حقل إدخال مع مسح فوري';
+
+  @override
+  String get barcodeQrInputFieldHint => 'أو امسح رمزاً بالكاميرا';
+
+  @override
+  String get barcodeQrRecentScansTitle => 'نتائج المسح الأخيرة';
+
+  @override
+  String get barcodeQrRecentScansEmpty =>
+      'اضغط على \"مسح رمز واحد\" أو \"مسح متعدد\" لعرض النتائج وتحليلها تلقائياً.';
+
+  @override
+  String get barcodeQrAllFormatsLabel => 'جميع الصيغ (13)';
+
+  @override
+  String get barcodeQrTemplatesLabel => 'قوالب مهيكلة';
+
+  @override
+  String get barcodeQrZatcaSampleLabel => 'فاتورة ZATCA';
+
+  @override
+  String get barcodeQrInspectorTitle => 'محلل الحمولات الذكي';
+
+  @override
+  String get barcodeQrInspectorPasteLabel => 'الصق أي نص باركود أو QR لتحليله';
+
+  @override
+  String get barcodeQrPrintableSheetTitle => 'ورقة ملصقات للطباعة (SVG)';
+
+  @override
+  String get barcodeQrCopiedSnack => 'تم النسخ';
+
+  @override
+  String get barcodeQrCopiedClipboardSnack => 'تم نسخ المحتوى';
+
+  @override
+  String get barcodeQrSearchHistoryHint => 'بحث في السجل...';
+
+  @override
+  String get barcodeQrClearHistoryTooltip => 'مسح السجل';
+
+  @override
+  String get barcodeQrHistoryEmpty => 'لا توجد عناصر في السجل';
+
+  @override
+  String get barcodeQrHistoryScanned => 'مسح';
+
+  @override
+  String get barcodeQrHistoryGenerated => 'إنشاء';
+
+  @override
+  String barcodeQrInvalidDataForFormat(String format) {
+    return 'البيانات غير صالحة لصيغة $format';
+  }
+
+  @override
+  String get barcodeQrLabelSheetSvgCopied => 'تم نسخ كود SVG لورقة الملصقات';
+
+  @override
+  String get barcodeQrColumnsLabel => 'الأعمدة';
+
+  @override
+  String get barcodeQrLabelTitleOptional => 'عنوان الملصق (اختياري)';
+
+  @override
+  String get barcodeQrLabelDataRequired => 'محتوى الملصق *';
+
+  @override
+  String get barcodeQrAddAction => 'إضافة';
+
+  @override
+  String get barcodeQrLabelSheetEmpty =>
+      'أضف ملصقاً واحداً على الأقل لتجهيز ورقة الطباعة';
+
+  @override
+  String get barcodeQrCopySvgAction => 'نسخ SVG';
+
+  @override
+  String get barcodeQrShareSvgSheetAction => 'مشاركة / تصدير SVG';
+
+  @override
+  String get barcodeQrPayloadCopiedSnack => 'تم نسخ الحمولة';
+
+  @override
+  String get barcodeQrPayloadTemplateLabel => 'نوع القالب';
+
+  @override
+  String get barcodeQrCompleteFieldsHint =>
+      'أكمل الحقول المطلوبة لمعاينة رمز QR';
+
+  @override
+  String get barcodeQrSavedHistorySnack => 'تم الحفظ في السجل';
+
+  @override
+  String get barcodeQrSaveAction => 'حفظ بالسجل';
+
+  @override
+  String get barcodeQrOpenInGenerator => 'فتح في المنشئ';
+
+  @override
+  String get barcodeQrYes => 'نعم';
+
+  @override
+  String get barcodeQrNo => 'لا';
+
+  @override
+  String get barcodeQrTemplateUrl => 'رابط ويب';
+
+  @override
+  String get barcodeQrTemplateWifi => 'واي فاي';
+
+  @override
+  String get barcodeQrTemplateVCard => 'جهة اتصال';
+
+  @override
+  String get barcodeQrTemplateZatca => 'فاتورة زكاة';
+
+  @override
+  String get barcodeQrTemplateEvent => 'حدث تقويم';
+
+  @override
+  String get barcodeQrTemplateEmail => 'بريد';
+
+  @override
+  String get barcodeQrTemplatePhone => 'هاتف';
+
+  @override
+  String get barcodeQrTemplateSms => 'رسالة SMS';
+
+  @override
+  String get barcodeQrTemplateGeo => 'موقع جغرافي';
+
+  @override
+  String get barcodeQrFieldUrlRequired => 'الرابط *';
+
+  @override
+  String get barcodeQrFieldSsidRequired => 'اسم الشبكة (SSID) *';
+
+  @override
+  String get barcodeQrFieldPassword => 'كلمة المرور';
+
+  @override
+  String get barcodeQrFieldSecurity => 'التشفير';
+
+  @override
+  String get barcodeQrSecurityNone => 'بدون تشفير';
+
+  @override
+  String get barcodeQrFieldHidden => 'شبكة مخفية';
+
+  @override
+  String get barcodeQrFieldFullNameRequired => 'الاسم الكامل *';
+
+  @override
+  String get barcodeQrFieldOrganization => 'الشركة / الجهة';
+
+  @override
+  String get barcodeQrFieldWebsite => 'الموقع الإلكتروني';
+
+  @override
+  String get barcodeQrFieldSellerNameRequired => 'اسم البائع *';
+
+  @override
+  String get barcodeQrFieldVatNumberRequired => 'الرقم الضريبي (15 رقم) *';
+
+  @override
+  String get barcodeQrFieldTimestampIso => 'التاريخ والوقت (ISO-8601)';
+
+  @override
+  String get barcodeQrFieldInvoiceTotal => 'إجمالي الفاتورة';
+
+  @override
+  String get barcodeQrFieldVatTotal => 'ضريبة القيمة المضافة';
+
+  @override
+  String get barcodeQrFieldEventSummaryRequired => 'عنوان الحدث *';
+
+  @override
+  String get barcodeQrFieldStartRequired => 'تاريخ البداية *';
+
+  @override
+  String get barcodeQrFieldEndRequired => 'تاريخ النهاية *';
+
+  @override
+  String get barcodeQrFieldLocation => 'المكان';
+
+  @override
+  String get barcodeQrFieldDescription => 'الوصف';
+
+  @override
+  String get barcodeQrFieldEmailRequired => 'البريد الإلكتروني *';
+
+  @override
+  String get barcodeQrFieldSubject => 'الموضوع';
+
+  @override
+  String get barcodeQrFieldBody => 'نص الرسالة';
+
+  @override
+  String get barcodeQrFieldPhoneRequired => 'رقم الهاتف *';
+
+  @override
+  String get barcodeQrFieldMessage => 'نص الرسالة';
+
+  @override
+  String get barcodeQrFieldLatitudeRequired => 'خط العرض (Latitude) *';
+
+  @override
+  String get barcodeQrFieldLongitudeRequired => 'خط الطول (Longitude) *';
+
+  @override
+  String get barcodeQrPayloadUrlTitle => 'رابط ويب (URL)';
+
+  @override
+  String get barcodeQrPayloadUrlField => 'الرابط';
+
+  @override
+  String get barcodeQrPayloadSchemeField => 'البروتوكول';
+
+  @override
+  String get barcodeQrPayloadWifiTitle => 'شبكة واي فاي (Wi-Fi)';
+
+  @override
+  String get barcodeQrPayloadSsidField => 'اسم الشبكة';
+
+  @override
+  String get barcodeQrPayloadVCardTitle => 'بطاقة جهة اتصال (vCard)';
+
+  @override
+  String get barcodeQrPayloadNameField => 'الاسم';
+
+  @override
+  String get barcodeQrPayloadEmailTitle => 'بريد إلكتروني (Email)';
+
+  @override
+  String get barcodeQrPayloadToField => 'إلى';
+
+  @override
+  String get barcodeQrPayloadPhoneTitle => 'رقم هاتف (Phone)';
+
+  @override
+  String get barcodeQrPayloadNumberField => 'الرقم';
+
+  @override
+  String get barcodeQrPayloadSmsTitle => 'رسالة نصية (SMS)';
+
+  @override
+  String get barcodeQrPayloadGeoTitle => 'موقع جغرافي (Geo)';
+
+  @override
+  String get barcodeQrPayloadLatitudeField => 'خط العرض';
+
+  @override
+  String get barcodeQrPayloadLongitudeField => 'خط الطول';
+
+  @override
+  String get barcodeQrPayloadZatcaTitle => 'فاتورة إلكترونية (ZATCA)';
+
+  @override
+  String get barcodeQrPayloadSellerField => 'اسم البائع';
+
+  @override
+  String get barcodeQrPayloadVatNumberField => 'الرقم الضريبي';
+
+  @override
+  String get barcodeQrPayloadTimestampField => 'التاريخ والوقت';
+
+  @override
+  String get barcodeQrPayloadTotalField => 'إجمالي الفاتورة';
+
+  @override
+  String get barcodeQrPayloadVatField => 'ضريبة القيمة المضافة';
+
+  @override
+  String get barcodeQrPayloadCalendarTitle => 'حدث تقويم (VEVENT)';
+
+  @override
+  String get barcodeQrPayloadSummaryField => 'العنوان';
+
+  @override
+  String get barcodeQrPayloadStartField => 'البداية';
+
+  @override
+  String get barcodeQrPayloadEndField => 'النهاية';
+
+  @override
+  String get barcodeQrPayloadGs1Title => 'باركود سلاسل الإمداد (GS1)';
+
+  @override
+  String get barcodeQrPayloadBatchField => 'الدفعة (10)';
+
+  @override
+  String get barcodeQrPayloadExpiryField => 'الانتهاء (17)';
+
+  @override
+  String get barcodeQrPayloadSerialField => 'التسلسلي (21)';
+
+  @override
+  String barcodeQrPayloadPaymentTitle(String scheme) {
+    return 'دفع إلكتروني ($scheme)';
+  }
+
+  @override
+  String get barcodeQrPayloadPayeeField => 'المستفيد';
+
+  @override
+  String get barcodeQrPayloadAccountField => 'الحساب / IBAN';
+
+  @override
+  String get barcodeQrPayloadAmountField => 'المبلغ';
+
+  @override
+  String get barcodeQrPayloadReferenceField => 'المرجع';
+
+  @override
+  String get barcodeQrPayloadPlainTextTitle => 'نص عادي';
+
+  @override
+  String barcodeQrPayloadCharCount(int count) {
+    return '$count حرف';
+  }
+
+  @override
+  String get productsUiSearchHint => 'ابحث بالاسم أو SKU أو الباركود...';
+
+  @override
+  String get productsUiEmptyTitle => 'لا توجد منتجات';
+
+  @override
+  String get productsUiEmptySubtitle => 'جرّب تعديل نص البحث أو الفلاتر.';
+
+  @override
+  String get productsUiInStock => 'متوفر';
+
+  @override
+  String get productsUiLowStock => 'مخزون منخفض';
+
+  @override
+  String get productsUiOutOfStock => 'نفد المخزون';
+
+  @override
+  String get productsUiServiceLabel => 'خدمة';
+
+  @override
+  String get productsUiArchivedLabel => 'مؤرشف';
+
+  @override
+  String productsUiSkuLabel(String sku) {
+    return 'SKU: $sku';
+  }
+
+  @override
+  String productsUiVariantsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count متغير',
+      many: '$count متغيراً',
+      few: '$count متغيرات',
+      two: 'متغيران',
+      one: 'متغير واحد',
+      zero: 'بدون متغيرات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productsUiSelectProductTitle => 'اختر منتجاً';
+
+  @override
+  String get inventoryTitle => 'جرد المخزون';
+
+  @override
+  String get inventoryNewSession => 'عملية جرد جديدة';
+
+  @override
+  String get inventoryWarehouseName => 'اسم المخزن';
+
+  @override
+  String get inventoryStocktakeNumber => 'رقم الجرد';
+
+  @override
+  String get inventoryCreateAction => 'إنشاء الجرد';
+
+  @override
+  String get inventoryNoSessionsTitle => 'لا توجد عمليات جرد بعد';
+
+  @override
+  String get inventoryNoSessionsSubtitle => 'أنشئ جلسة جرد مخزني جديدة للبدء.';
+
+  @override
+  String get inventoryImportFile => 'استيراد ملف';
+
+  @override
+  String get inventoryAddCount => 'إضافة عدّ';
+
+  @override
+  String get inventoryApprovePost => 'اعتماد وترحيل';
+
+  @override
+  String get inventoryPrintReport => 'طباعة التقرير';
+
+  @override
+  String get inventoryMainQty => 'الكمية الرئيسية';
+
+  @override
+  String get inventorySubQty => 'الكمية الفرعية';
+
+  @override
+  String get inventoryAnalyticalQty => 'الكمية التحليلية';
+
+  @override
+  String get inventorySubPerMain => 'الفرعية لكل رئيسية';
+
+  @override
+  String get inventoryAnalyticalPerSub => 'التحليلية لكل فرعية';
+
+  @override
+  String get inventoryCounterName => 'اسم الجارد';
+
+  @override
+  String inventoryVarianceLabel(int variance) {
+    return 'الفرق: $variance';
+  }
+
+  @override
+  String get inventoryApprovedSuccess =>
+      'تم اعتماد الجرد وترحيل الفروقات للمخزون.';
+
+  @override
+  String get inventoryItemNumber => 'رقم الصنف';
+
+  @override
+  String get inventoryItemName => 'اسم الصنف';
+
+  @override
+  String get inventoryTotalLabel => 'الإجمالي';
+
+  @override
+  String get inventoryExpectedLabel => 'المتوقع';
+
+  @override
+  String get inventoryVarianceColumn => 'الفرق';
+
+  @override
+  String get inventoryResolveConflict => 'حل التضارب';
+
+  @override
+  String get inventoryHubSubtitle => 'جرد المخازن وتجميع قراءات الجاردين';
+
+  @override
+  String get inventoryScanBarcode => 'مسح باركود';
+
+  @override
+  String inventoryBarcodeNotFound(String barcode) {
+    return 'لا يوجد منتج مطابق للباركود: $barcode';
+  }
+
+  @override
+  String get inventorySearchHint => 'بحث برقم الصنف أو الاسم...';
+
+  @override
+  String get inventoryFilterAll => 'الكل';
+
+  @override
+  String get inventoryFilterMatched => 'متطابق';
+
+  @override
+  String get inventoryFilterVariance => 'به فارق';
+
+  @override
+  String get inventoryFilterConflict => 'متعارض';
+
+  @override
+  String get inventoryFilterUnlinked => 'غير مربوط';
+
+  @override
+  String get inventoryFilterNotCounted => 'لم يتم جرده';
+
+  @override
+  String get inventoryStatusNotCounted => 'لم يتم جرده';
+
+  @override
+  String get inventoryStatusMatched => 'مطابق';
+
+  @override
+  String get inventoryStatusOverage => 'زيادة';
+
+  @override
+  String get inventoryStatusShortage => 'عجز';
+
+  @override
+  String get inventoryStatusConflict => 'تضارب';
+
+  @override
+  String get inventoryStatusUnlinked => 'غير مربوط';
+
+  @override
+  String get inventoryRecount => 'إعادة جرد';
+
+  @override
+  String inventoryStockMovedDuringCount(int expected, int current) {
+    return 'تغير رصيد النظام أثناء الجرد ($expected -> $current)';
+  }
+
+  @override
+  String get inventoryCloseCounting => 'إغلاق العدّ للمراجعة';
+
+  @override
+  String get inventoryCancelSession => 'إلغاء الجلسة';
+
+  @override
+  String get stockCountTitle => 'الجرد المخزني';
+
+  @override
+  String get stockCountSubtitle => 'العدّ الفعلي ومطابقة الفروقات';
+
+  @override
+  String get stockCountEmptySessions => 'لا توجد جلسات جرد بعد';
+
+  @override
+  String get stockCountEmptySessionsHint =>
+      'أنشئ جلسة جديدة أو استورد الأرصدة الدفترية لبدء الجرد.';
+
+  @override
+  String get stockCountNewSession => 'جلسة جديدة';
+
+  @override
+  String get stockCountSessionTitle => 'عنوان الجلسة';
+
+  @override
+  String get stockCountSessionTitleHint =>
+      'مثال: جرد المستودع الرئيسي - الربع الرابع';
+
+  @override
+  String get stockCountWarehouse => 'المستودع / الموقع';
+
+  @override
+  String get stockCountWarehouseHint => 'مثال: المستودع الرئيسي أ';
+
+  @override
+  String get stockCountCreateAction => 'إنشاء الجلسة';
+
+  @override
+  String get stockCountStatusDraft => 'مسودة';
+
+  @override
+  String get stockCountStatusInProgress => 'قيد الجرد';
+
+  @override
+  String get stockCountStatusCompleted => 'مكتملة';
+
+  @override
+  String get stockCountScanSingle => 'مسح باركود';
+
+  @override
+  String get stockCountScanBatch => 'مسح جماعي';
+
+  @override
+  String get stockCountImportItems => 'استيراد أصناف';
+
+  @override
+  String get stockCountExportPdf => 'تصدير PDF';
+
+  @override
+  String get stockCountExportExcel => 'تصدير Excel';
+
+  @override
+  String get stockCountExportCsv => 'تصدير CSV';
+
+  @override
+  String get stockCountPrintReceipt => 'طباعة إيصال حراري';
+
+  @override
+  String get stockCountFinalize => 'اعتماد الجرد';
+
+  @override
+  String get stockCountFinalizeConfirm =>
+      'هل تريد اعتماد جلسة الجرد؟ سيتم إقفال التعديلات.';
+
+  @override
+  String get stockCountAddItem => 'إضافة صنف';
+
+  @override
+  String get stockCountItemName => 'اسم الصنف';
+
+  @override
+  String get stockCountItemSku => 'رمز الصنف (SKU)';
+
+  @override
+  String get stockCountItemBarcode => 'الباركود';
+
+  @override
+  String get stockCountExpectedQty => 'الرصيد الدفتري';
+
+  @override
+  String get stockCountCountedQty => 'العد الفعلي';
+
+  @override
+  String get stockCountVariance => 'الفرق';
+
+  @override
+  String get stockCountMatchedLabel => 'متطابق';
+
+  @override
+  String get stockCountDiscrepancyLabel => 'فروقات';
+
+  @override
+  String get stockCountTotalItemsLabel => 'الأصناف';
+
+  @override
+  String get stockCountFilterAll => 'الكل';
+
+  @override
+  String get stockCountFilterMatched => 'متطابق';
+
+  @override
+  String get stockCountFilterVariance => 'به فارق';
+
+  @override
+  String get stockCountFilterUncounted => 'غير مجرود';
+
+  @override
+  String get stockCountSearchHint => 'بحث بالاسم أو رمز الصنف أو الباركود...';
+
+  @override
+  String stockCountBarcodeUnknown(String barcode) {
+    return 'الباركود \"$barcode\" غير موجود في الجلسة. هل تريد إضافته؟';
+  }
+
+  @override
+  String stockCountBatchApplied(int count) {
+    return 'تم تطبيق $count قراءات من المسح الجماعي';
+  }
+
+  @override
+  String get stockCountEmptyItems => 'لا توجد أصناف في هذه الجلسة';
+
+  @override
+  String get stockCountSessionTitleRequired => 'عنوان الجلسة مطلوب';
+
+  @override
+  String get stockCountWarehouseRequired => 'اسم المستودع مطلوب';
+
+  @override
+  String stockCountExportedMessage(String format) {
+    return 'تم تجهيز التقرير ($format)';
+  }
+
+  @override
+  String stockCountImportedMessage(int count) {
+    return 'تم استيراد $count صنف بنجاح';
+  }
+
+  @override
+  String get stockCountMainQty => 'الكمية الرئيسية';
+
+  @override
+  String get stockCountSubQty => 'الكمية الفرعية';
+
+  @override
+  String get stockCountAnalyticalQty => 'الكمية التحليلية';
+
+  @override
+  String get stockCountSubFactor => 'العبوة الفرعية';
+
+  @override
+  String get stockCountAnalyticalFactor => 'العبوة التحليلية';
+
+  @override
+  String stockCountNormalizedPreview(int main, int sub, int analytical) {
+    return 'بعد التحويل: $main رئيسية · $sub فرعية · $analytical تحليلية';
+  }
+
+  @override
+  String get stockCountQuickScanHint =>
+      'امسح أو اكتب الباركود / رقم الصنف + Enter';
+
+  @override
+  String get stockCountActiveUnit => 'وحدة العدّ';
+
+  @override
+  String get stockCountMatchExpected => 'مطابقة الدفتري';
+
+  @override
+  String get stockCountResetZero => 'تصفير';
+
+  @override
+  String get stockCountInlineScanner => 'كاميرا سريعة';
+
+  @override
+  String get stockCountProgressLabel => 'الإنجاز';
+
+  @override
+  String get stockCountActiveSessions => 'نشطة';
+
+  @override
+  String get stockCountCompletedSessions => 'مكتملة';
+
+  @override
+  String get stockCountDeleteSessionConfirm =>
+      'هل تريد حذف جلسة الجرد وجميع أصنافها؟';
+
+  @override
+  String get stockCountQuickMode => 'الجرد السريع';
+
+  @override
+  String get stockCountLastScanned => 'آخر صنف';
+
+  @override
+  String get stockCountTapToCountHint => 'اضغط للعدّ +1 · مطوّلاً للتعديل';
+
+  @override
+  String get stockCountMergeSessions => 'دمج الجلسات';
+
+  @override
+  String get stockCountCompareSessions => 'مقارنة (A vs B)';
+
+  @override
+  String get stockCountSelectTwoSessions =>
+      'اختر جلستين للمقارنة أو جلستين فأكثر للدمج';
+
+  @override
+  String get stockCountMergeTitleHint => 'عنوان الجلسة المدمجة';
+
+  @override
+  String stockCountMergedSuccess(int count, int overlap) {
+    return 'تم دمج $count جلسات ($overlap صنف مشترك)';
+  }
+
+  @override
+  String get stockCountComparisonTitle => 'مقارنة الجرد';
+
+  @override
+  String get stockCountCounterA => 'الجارد 1';
+
+  @override
+  String get stockCountCounterB => 'الجارد 2';
+
+  @override
+  String get stockCountConflictsOnly => 'الاختلافات';
+
+  @override
+  String get stockCountOnlyInOne => 'أحادي';
+
+  @override
+  String get stockCountDiffLabel => 'الفارق';
+
+  @override
+  String get commonUndo => 'تراجع';
+
+  @override
+  String get stockCountFilterCompleted => 'مكتملة';
+
+  @override
+  String get stockCountSyncing => 'جاري المزامنة...';
+
+  @override
+  String get stockCountSyncError => 'خطأ في المزامنة';
+
+  @override
+  String get stockCountSyncedLabel => 'متزامن';
+
+  @override
+  String stockCountSelectedCount(int count) {
+    return '$count محدد';
+  }
+
+  @override
+  String get stockCountSwipeMatch => 'مطابقة';
+
+  @override
+  String get stockCountSwipeReset => 'تصفير';
+
+  @override
+  String stockCountUndoMatch(String name) {
+    return 'تم تحديث $name';
+  }
+
+  @override
+  String stockCountUndoDelete(String title) {
+    return 'تم حذف $title';
+  }
+
+  @override
+  String get stockCountJumpUncounted => 'التالي غير المجرود';
+
+  @override
+  String get stockCountNotesHint => 'أضف ملاحظة للعدّ (اختياري)';
+
+  @override
+  String get stockCountUnknownBarcodeTitle => 'باركود غير معروف';
+
+  @override
+  String get stockCountUnknownQuickAdd => 'إضافة صنف جديد سريعاً';
+
+  @override
+  String get stockCountUnknownSearchLink => 'بحث وربط بصنف حالي';
+
+  @override
+  String get stockCountUnknownSkip => 'تخطي';
+
+  @override
+  String stockCountBarcodeLinked(String name) {
+    return 'تم ربط الباركود بالصنف $name';
+  }
+
+  @override
+  String get stockCountResolveAcceptA => 'اعتماد الجارد 1';
+
+  @override
+  String get stockCountResolveAcceptB => 'اعتماد الجارد 2';
+
+  @override
+  String get stockCountResolveCustom => 'تحديد كمية';
+
+  @override
+  String get stockCountConflictResolved => 'تمت تسوية الاختلاف';
+
+  @override
+  String get stockCountSessionLockedHint => 'الجلسة معتمدة (للقراءة فقط)';
+
+  @override
+  String get stockCountSortBy => 'ترتيب حسب';
+
+  @override
+  String get stockCountSortNameAsc => 'الاسم (أ–ي)';
+
+  @override
+  String get stockCountSortRecent => 'الأحدث تعديلاً';
+
+  @override
+  String get stockCountSortUncountedFirst => 'غير المجرود أولاً';
+
+  @override
+  String get stockCountSortVarianceDesc => 'أكبر فارق';
+
+  @override
+  String get stockCountSortProgressDesc => 'الأعلى إنجازاً';
+
+  @override
+  String get stockCountSortConflictsFirst => 'الاختلافات أولاً';
+
+  @override
+  String get stockCountResetFilters => 'إعادة ضبط الفلاتر';
+
+  @override
+  String get stockCountNoMatchingResults => 'لا توجد نتائج مطابقة';
+
+  @override
+  String get stockCountNoMatchingHint =>
+      'جرّب تعديل كلمات البحث أو معايير التصفية.';
+
+  @override
+  String stockCountResultsCount(int count) {
+    return '$count نتيجة';
+  }
+
+  @override
+  String get stockCountSyncNow => 'مزامنة الآن';
+
+  @override
+  String get stockCountItemRequiredFields =>
+      'اسم الصنف ورمز الصنف أو الباركود مطلوبان';
+
+  @override
+  String get stockCountIncrementLabel => 'زيادة الكمية';
+
+  @override
+  String get stockCountDecrementLabel => 'إنقاص الكمية';
+
+  @override
+  String get stockCountEditCountLabel => 'تعديل الكمية';
+
+  @override
+  String get stockCountBackspaceLabel => 'حذف رقم';
+
+  @override
+  String get coreSettingsTitle => 'الإعدادات الأساسية';
+
+  @override
+  String get coreSettingsSubtitle => 'الشركات والعملات وإعدادات الحزم';
+
+  @override
+  String get coreSettingsCompaniesSection => 'الشركات والعملات';
+
+  @override
+  String get coreSettingsCompaniesDesc =>
+      'إنشاء الشركات وتحديد الشركة النشطة وإدارة العملات';
+
+  @override
+  String get coreSettingsDocumentPrintSection => 'إعدادات طباعة PDF';
+
+  @override
+  String get coreSettingsDocumentPrintDesc =>
+      'أعمدة الترويسة والتذييل المخصص ونوع خط الطباعة';
+
+  @override
+  String get coreSettingsCreateCompany => 'إنشاء شركة';
+
+  @override
+  String get coreSettingsCompanyName => 'اسم الشركة';
+
+  @override
+  String get coreSettingsCompanyCode => 'رمز الشركة (اختياري)';
+
+  @override
+  String get coreSettingsActiveBadge => 'نشطة';
+
+  @override
+  String get coreSettingsSetActive => 'تعيين كنشطة';
+
+  @override
+  String get coreSettingsNoCompanies => 'لا توجد شركات مسجلة بعد';
+
+  @override
+  String get coreSettingsAddCurrency => 'إضافة عملة';
+
+  @override
+  String get coreSettingsCurrencyCode => 'رمز العملة (مثل SAR)';
+
+  @override
+  String get coreSettingsCurrencyName => 'اسم العملة';
+
+  @override
+  String get coreSettingsCurrencySymbol => 'الرمز';
+
+  @override
+  String get coreSettingsExchangeRate => 'سعر الصرف';
+
+  @override
+  String get coreSettingsDefaultBadge => 'افتراضية';
+
+  @override
+  String get coreSettingsSetDefault => 'تعيين كافتراضية';
+
+  @override
+  String get coreSettingsHeaderRight => 'العمود الأيمن للترويسة';
+
+  @override
+  String get coreSettingsHeaderCenter => 'العمود الأوسط للترويسة';
+
+  @override
+  String get coreSettingsHeaderLeft => 'العمود الأيسر للترويسة';
+
+  @override
+  String get coreSettingsFooterText => 'نص التذييل';
+
+  @override
+  String get coreSettingsFontFamily => 'نوع خط الطباعة';
+
+  @override
+  String get coreSettingsSave => 'حفظ الإعدادات';
+
+  @override
+  String get coreSettingsReset => 'استعادة الافتراضي';
+
+  @override
+  String get coreSettingsSavedMessage => 'تم حفظ الإعدادات';
+
+  @override
+  String get walletStatementsTitle => 'كشوفات المحفظة';
+
+  @override
+  String get walletStatementsClearAll => 'مسح الكل';
+
+  @override
+  String get walletStatementsImportExcel => 'استيراد Excel';
+
+  @override
+  String get walletStatementsImportTooltip => 'استيراد ملفات Excel';
+
+  @override
+  String get walletStatementsEmptyTitle =>
+      'استيراد كشوفات المحفظة (.xlsx / .xls)';
+
+  @override
+  String get walletStatementsEmptyMessage =>
+      'يمكنك اختيار ملف واحد أو عدة ملفات متداخلة، وسيتم دمجها ومنع التكرار واستخراج كشف حساب مستقل لكل جهة.';
+
+  @override
+  String get walletStatementsChooseFiles => 'اختيار ملفات الإكسل';
+
+  @override
+  String get walletStatementsErrorTitle => 'تعذر قراءة الملف';
+
+  @override
+  String get walletStatementsErrorFallback =>
+      'حدث خطأ غير متوقع أثناء قراءة الملف.';
+
+  @override
+  String get walletStatementsRetry => 'إعادة المحاولة';
+
+  @override
+  String get walletStatementsSearchHint => 'بحث بالاسم أو الرقم...';
+
+  @override
+  String get walletStatementsNoMatches => 'لا توجد حسابات مطابقة للبحث.';
+
+  @override
+  String get walletStatementsFilesLabel => 'الملفات';
+
+  @override
+  String get walletStatementsTransactionsLabel => 'الحركات';
+
+  @override
+  String get walletStatementsDuplicatesLabel => 'مكرر محذوف';
+
+  @override
+  String get walletStatementsAccountsLabel => 'الحسابات';
+
+  @override
+  String get walletStatementsGapsLabel => 'فجوات رصيد';
+
+  @override
+  String get walletStatementsAllKinds => 'كل الأنواع';
+
+  @override
+  String get walletStatementsCurrencyLabel => 'العملة';
+
+  @override
+  String get walletStatementsAllCurrencies => 'كل العملات';
+
+  @override
+  String get walletStatementsKindSubscriber => 'مشترك';
+
+  @override
+  String get walletStatementsKindMerchantPoint => 'نقطة بيع';
+
+  @override
+  String get walletStatementsKindExternalWallet => 'محفظة خارجية';
+
+  @override
+  String get walletStatementsKindCashAgent => 'صرافة/وكيل';
+
+  @override
+  String get walletStatementsKindDepositor => 'مودع';
+
+  @override
+  String get walletStatementsKindRemittanceSender => 'مرسل حوالة';
+
+  @override
+  String get walletStatementsKindBillSubscriber => 'خدمة/سداد';
+
+  @override
+  String get walletStatementsKindBillService => 'فئة خدمة';
+
+  @override
+  String get walletStatementsKindInternalFx => 'مصارفة داخلية';
+
+  @override
+  String get walletStatementsKindUnclassified => 'أخرى';
+
+  @override
+  String get walletStatementsTotalDebit => 'إجمالي المدين';
+
+  @override
+  String get walletStatementsTotalCredit => 'إجمالي الدائن';
+
+  @override
+  String walletStatementsNetBalance(String currency) {
+    return 'الصافي ($currency)';
+  }
+
+  @override
+  String get walletStatementsExportPdf => 'تصدير PDF';
+
+  @override
+  String get walletStatementsExportExcel => 'تصدير Excel';
+
+  @override
+  String walletStatementsRunningBalance(String balance) {
+    return 'الرصيد: $balance';
+  }
+
+  @override
+  String walletStatementsReference(String reference) {
+    return 'مرجع: $reference';
+  }
+
+  @override
+  String walletStatementsMovementsCount(int count) {
+    return '$count حركة';
+  }
+
+  @override
+  String walletStatementsImportSummary(int added, int skipped) {
+    return 'تم استيراد $added حركة جديدة (استبعاد $skipped مكررة)';
+  }
+
+  @override
+  String get walletStatementsClearConfirmTitle => 'مسح السجل المحفوظ؟';
+
+  @override
+  String get walletStatementsClearConfirmMessage =>
+      'سيتم حذف جميع الحسابات والحركات المحفوظة من قاعدة البيانات المحلية.';
+
+  @override
+  String get walletStatementsSortHighestVolume => 'الأعلى تعاملاً';
+
+  @override
+  String get walletStatementsSortRecent => 'الأحدث نشاطاً';
+
+  @override
+  String get walletStatementsSortNameAsc => 'الاسم (أ-ي)';
+
+  @override
+  String get walletStatementsSortMostTransactions => 'الأكثر حركات';
+
+  @override
+  String get walletStatementsKindPoint => 'نقطة';
+
+  @override
+  String get walletStatementsKindOther => 'أخرى / حوالات';
+
+  @override
+  String get walletStatementsAddTxTitle => 'إضافة عملية';
+
+  @override
+  String get walletStatementsAddTxTooltip => 'إضافة عملية يدوية';
+
+  @override
+  String get walletStatementsAccountTypeLabel => 'نوع الحساب';
+
+  @override
+  String get walletStatementsPointNumberLabel => 'رقم النقطة';
+
+  @override
+  String get walletStatementsPhoneNumberLabel => 'رقم الهاتف';
+
+  @override
+  String get walletStatementsAccountNameOptionalLabel => 'اسم الحساب (اختياري)';
+
+  @override
+  String get walletStatementsTxDirectionLabel => 'نوع الحركة';
+
+  @override
+  String get walletStatementsTxDebit => 'مدين (خصم / عليه)';
+
+  @override
+  String get walletStatementsTxCredit => 'دائن (إضافة / له)';
+
+  @override
+  String get walletStatementsAmountLabel => 'المبلغ';
+
+  @override
+  String get walletStatementsOperationLabel => 'بيان العملية';
+
+  @override
+  String get walletStatementsNoteOptionalLabel => 'ملاحظة (اختيارية)';
+
+  @override
+  String get walletStatementsSaveTxAction => 'حفظ العملية';
+
+  @override
+  String get walletStatementsValidationNumberRequired => 'يرجى إدخال رقم صحيح';
+
+  @override
+  String get walletStatementsValidationAmountRequired =>
+      'يرجى إدخال مبلغ أكبر من صفر';
+
+  @override
+  String get walletStatementsValidationOperationRequired =>
+      'يرجى إدخال بيان العملية';
+
+  @override
+  String get walletStatementsReassignTitle => 'نقل العملية إلى حساب آخر';
+
+  @override
+  String get walletStatementsReassignTooltip => 'نقل إلى حساب آخر';
+
+  @override
+  String walletStatementsReassignFromLabel(String account) {
+    return 'الحساب الحالي: $account';
+  }
+
+  @override
+  String get walletStatementsReassignExistingTab => 'حساب موجود';
+
+  @override
+  String get walletStatementsReassignNewTab => 'حساب جديد';
+
+  @override
+  String get walletStatementsSearchAccountHint => 'ابحث بالاسم أو الرقم...';
+
+  @override
+  String get walletStatementsNoMatchingAccounts => 'لا توجد حسابات مطابقة';
+
+  @override
+  String get walletStatementsReassignAction => 'نقل العملية';
+
+  @override
+  String get walletStatementsManualTxSavedMessage => 'تم حفظ العملية بنجاح';
+
+  @override
+  String get walletStatementsTxReassignedMessage =>
+      'تم نقل العملية إلى الحساب المستهدف';
+
+  @override
+  String get walletStatementsSelectMultipleTooltip => 'تحديد حركات';
+
+  @override
+  String get walletStatementsSelectAllTooltip => 'تحديد الكل';
+
+  @override
+  String walletStatementsSelectedCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String walletStatementsMoveSelectedAction(int count) {
+    return 'نقل ($count) إلى حساب آخر';
+  }
+
+  @override
+  String walletStatementsReassignBatchSummary(int count, String currency) {
+    return '$count حركات محددة • $currency';
+  }
+
+  @override
+  String walletStatementsCurrenciesCount(int count) {
+    return '$count عملات';
+  }
+
+  @override
+  String get walletStatementsImportPhaseReading => 'جاري قراءة الملفات...';
+
+  @override
+  String walletStatementsImportPhaseParsing(int current, int total) {
+    return 'جاري تحليل الملف $current من $total...';
+  }
+
+  @override
+  String get walletStatementsImportPhaseCommitting => 'جاري حفظ الحركات...';
+
+  @override
+  String get walletStatementsImportCancelledMessage => 'تم إلغاء الاستيراد';
+
+  @override
+  String walletStatementsImportFailedFiles(int count) {
+    return 'تعذر استيراد $count ملفات';
+  }
+
+  @override
+  String get walletStatementsImportScreenTitle => 'استيراد كشوفات المحافظ';
+
+  @override
+  String get walletStatementsSelectFilesAction =>
+      'اختيار ملفات إكسل (.xlsx / .xls)';
+
+  @override
+  String walletStatementsSelectedFilesTitle(int count) {
+    return 'الملفات المحددة ($count)';
+  }
+
+  @override
+  String get walletStatementsStartImportAction => 'بدء الاستيراد';
+
+  @override
+  String get walletStatementsRunInBackgroundNote =>
+      'يمكنك مغادرة هذه الشاشة وسيستمر الاستيراد في الخلفية.';
+
+  @override
+  String get walletStatementsImportResultTitle => 'ملخص الاستيراد';
+
+  @override
+  String get walletStatementsNewMovementsLabel => 'حركات جديدة';
+
+  @override
+  String get walletStatementsDuplicatesSkippedLabel => 'مكرر تم تخطيه';
+
+  @override
+  String get walletStatementsAccountsAffectedLabel => 'حسابات محدّثة';
+
+  @override
+  String get walletStatementsFailedFilesTitle => 'ملفات تعذر استيرادها';
+
+  @override
+  String get walletStatementsDoneAction => 'تم';
+
+  @override
+  String get walletStatementsCurrencyYer => 'ريال يمني';
+
+  @override
+  String get walletStatementsCurrencySar => 'ريال سعودي';
+
+  @override
+  String get walletStatementsCurrencyUsd => 'دولار أمريكي';
+
+  @override
+  String get walletStatementsLedgerCoverageTitle =>
+      'نطاق السجل المحاسبي المحفوظ';
+
+  @override
+  String get walletStatementsFirstTxDateLabel => 'أول تاريخ حركة';
+
+  @override
+  String get walletStatementsLastTxDateLabel => 'آخر تاريخ حركة';
+
+  @override
+  String get walletStatementsLastImportAtLabel => 'تاريخ آخر استيراد';
+
+  @override
+  String walletStatementsCoverageSequenceHint(Object lastDate) {
+    return 'للحفاظ على التسلسل المحاسبي، يُنصح بأن يبدأ الكشف الجديد من تاريخ $lastDate أو قبله.';
+  }
+
+  @override
+  String get walletStatementsGapWarningTitle => 'تنبيه التسلسل المحاسبي';
+
+  @override
+  String walletStatementsGapWarningDetail(
+    Object days,
+    Object fileName,
+    Object incomingDate,
+    Object previousDate,
+  ) {
+    return 'الملف $fileName يبدأ من $incomingDate بينما آخر حركة محفوظة بتاريخ $previousDate (فجوة $days يوم).';
+  }
+
+  @override
+  String walletStatementsCoveragePeriodShort(Object fromDate, Object toDate) {
+    return 'الفترة: $fromDate ← $toDate';
+  }
+
+  @override
+  String walletStatementsLastImportShort(Object dateTime) {
+    return 'آخر استيراد: $dateTime';
+  }
+
+  @override
+  String get stockCountOperationReading => 'جاري قراءة أصناف الجلسات...';
+
+  @override
+  String get stockCountOperationMerging => 'جاري دمج ومعالجة الأصناف...';
+
+  @override
+  String get stockCountOperationComparing => 'جاري مطابقة وفرز الأصناف...';
+
+  @override
+  String get stockCountOperationSaving => 'جاري حفظ الجلسة المدمجة...';
+
+  @override
+  String stockCountOperationItemsProgress(int processed, int total) {
+    return '$processed من $total صنف';
+  }
+
+  @override
+  String stockCountBackgroundMergeRunning(String title) {
+    return 'دمج بالخلفية: $title';
+  }
+
+  @override
+  String stockCountBackgroundMergeDone(int count) {
+    return 'اكتمل الدمج ($count صنف)';
+  }
+
+  @override
+  String stockCountBackgroundMergeFailed(String title) {
+    return 'تعذر الدمج: $title';
+  }
+
+  @override
+  String get stockCountBackgroundCompareRunning => 'مقارنة بالخلفية';
+
+  @override
+  String stockCountBackgroundCompareDone(int count) {
+    return 'اكتملت المقارنة ($count صنف)';
+  }
+
+  @override
+  String get stockCountBackgroundCompareFailed => 'تعذرت المقارنة';
+
+  @override
+  String get stockCountBackgroundOpenSession => 'فتح الجلسة';
+
+  @override
+  String get stockCountBackgroundViewProgress => 'متابعة';
+
+  @override
+  String get stockCountBackgroundViewResult => 'عرض النتيجة';
+
+  @override
+  String get stockCountCreateSessionFromComparison => 'اعتماد وحفظ كجلسة';
+
+  @override
+  String stockCountSessionCreatedFromComparison(String title) {
+    return 'تم إنشاء الجلسة \"$title\" من المقارنة';
+  }
 }

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import '../export/export_adapter.dart';
 import '../export/export_definition.dart';
@@ -39,10 +41,68 @@ class JsonExportAdapter implements ExportAdapter {
 
     final targetColumns = _resolveColumns(dataset, definition);
     final totalRows = dataset.length;
-    final records = <Map<String, dynamic>>[];
+    const isWeb = bool.fromEnvironment('dart.library.js_interop');
+
+    if (!isWeb && totalRows >= 1000 && onProgress == null) {
+      final bytes = await Isolate.run(
+        () => _encodeStreamingJson(
+          dataset,
+          targetColumns,
+          options,
+        ),
+      );
+      cancellationToken?.throwIfCancelled();
+      return bytes;
+    }
+
+    return _encodeStreamingJson(
+      dataset,
+      targetColumns,
+      options,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+    );
+  }
+
+  static Uint8List _encodeStreamingJson(
+    DocumentDataset dataset,
+    List<DocumentColumn> targetColumns,
+    JsonExportOptions options, {
+    CancellationToken? cancellationToken,
+    DocumentProgressCallback? onProgress,
+  }) {
+    final totalRows = dataset.length;
+    final usePretty = options.prettyPrint && totalRows <= 5000;
+    final utf8Encoder = usePretty
+        ? JsonUtf8Encoder(options.indent)
+        : JsonUtf8Encoder();
+    final out = BytesBuilder(copy: false);
+
+    if (options.includeMetadata) {
+      final meta = <String, dynamic>{
+        'title': dataset.definition.title,
+        'id': dataset.definition.id,
+        'totalRows': totalRows,
+        if (dataset.definition.metadata.author != null)
+          'author': dataset.definition.metadata.author,
+        if (dataset.definition.metadata.customAttributes.isNotEmpty)
+          'attributes': dataset.definition.metadata.customAttributes,
+      };
+      out.add(utf8.encode(usePretty ? '{\n  "metadata": ' : '{"metadata":'));
+      out.add(utf8Encoder.convert(meta));
+      out.add(utf8.encode(usePretty ? ',\n  "rows": [' : ',"rows":['));
+    } else {
+      out.add(const [0x5B]); // '['
+    }
+
+    final keys = [
+      for (final col in targetColumns)
+        options.useColumnLabelsAsKeys ? col.label : col.id,
+    ];
+    final reusableRecord = <String, dynamic>{};
 
     for (var i = 0; i < totalRows; i++) {
-      if (i % 100 == 0) {
+      if (i % 1000 == 0) {
         cancellationToken?.throwIfCancelled();
         onProgress?.call(
           DocumentProgress(
@@ -54,44 +114,60 @@ class JsonExportAdapter implements ExportAdapter {
         );
       }
 
-      final row = dataset[i];
-      final record = <String, dynamic>{};
-
-      for (final col in targetColumns) {
-        final key = options.useColumnLabelsAsKeys ? col.label : col.id;
-        final docVal = row[col.id];
-        record[key] = _serializeValue(docVal, col.type);
+      if (i > 0) {
+        out.add(const [0x2C]); // ','
       }
-
-      records.add(record);
+      final row = dataset[i];
+      for (var c = 0; c < targetColumns.length; c++) {
+        final col = targetColumns[c];
+        reusableRecord[keys[c]] = _serializeValueStatic(row[col.id], col.type);
+      }
+      out.add(utf8Encoder.convert(reusableRecord));
     }
 
     cancellationToken?.throwIfCancelled();
-
-    final Object? payload;
     if (options.includeMetadata) {
-      payload = <String, dynamic>{
-        'metadata': <String, dynamic>{
-          'title': dataset.definition.title,
-          'id': dataset.definition.id,
-          'totalRows': totalRows,
-          if (dataset.definition.metadata.author != null)
-            'author': dataset.definition.metadata.author,
-          if (dataset.definition.metadata.customAttributes.isNotEmpty)
-            'attributes': dataset.definition.metadata.customAttributes,
-        },
-        'rows': records,
-      };
+      out.add(utf8.encode(usePretty ? ']\n}' : ']}'));
     } else {
-      payload = records;
+      out.add(const [0x5D]); // ']'
     }
+    return out.takeBytes();
+  }
 
-    final encoder = options.prettyPrint
-        ? JsonEncoder.withIndent(options.indent)
-        : const JsonEncoder();
-
-    final jsonString = encoder.convert(payload);
-    return utf8.encode(jsonString);
+  static dynamic _serializeValueStatic(
+    DocumentValue val,
+    ColumnType columnType,
+  ) {
+    if (val.isNull) return null;
+    switch (val) {
+      case TextDocumentValue(:final value):
+        return value;
+      case IntDocumentValue(:final value):
+        return value;
+      case DecimalDocumentValue(:final value):
+        final d = value.toDouble();
+        if (DecimalNumber.parse(d.toString()) == value) {
+          return d;
+        }
+        return value.toString();
+      case BoolDocumentValue(:final value):
+        return value;
+      case DateDocumentValue(:final value):
+        final y = value.year.toString().padLeft(4, '0');
+        final m = value.month.toString().padLeft(2, '0');
+        final d = value.day.toString().padLeft(2, '0');
+        return '$y-$m-$d';
+      case DateTimeDocumentValue(:final value):
+        if (columnType == ColumnType.date) {
+          final y = value.year.toString().padLeft(4, '0');
+          final m = value.month.toString().padLeft(2, '0');
+          final d = value.day.toString().padLeft(2, '0');
+          return '$y-$m-$d';
+        }
+        return value.toIso8601String();
+      case NullDocumentValue():
+        return null;
+    }
   }
 
   List<DocumentColumn> _resolveColumns(
@@ -109,44 +185,5 @@ class JsonExportAdapter implements ExportAdapter {
       }
     }
     return result;
-  }
-
-  dynamic _serializeValue(DocumentValue val, ColumnType columnType) {
-    if (val.isNull) return null;
-
-    switch (val) {
-      case TextDocumentValue(:final value):
-        return value;
-
-      case IntDocumentValue(:final value):
-        return value;
-
-      case DecimalDocumentValue(:final value):
-        final doubleValue = value.toDouble();
-        return DecimalNumber.fromDouble(doubleValue) == value
-            ? doubleValue
-            : value.toString();
-
-      case DateDocumentValue(:final value):
-        final y = value.year.toString().padLeft(4, '0');
-        final m = value.month.toString().padLeft(2, '0');
-        final d = value.day.toString().padLeft(2, '0');
-        return '$y-$m-$d';
-
-      case DateTimeDocumentValue(:final value):
-        if (columnType == ColumnType.date) {
-          final y = value.year.toString().padLeft(4, '0');
-          final m = value.month.toString().padLeft(2, '0');
-          final d = value.day.toString().padLeft(2, '0');
-          return '$y-$m-$d';
-        }
-        return value.toIso8601String();
-
-      case BoolDocumentValue(:final value):
-        return value;
-
-      case NullDocumentValue():
-        return null;
-    }
   }
 }

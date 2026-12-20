@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../failure/document_failure.dart';
 import '../model/document_row.dart';
 import '../model/document_value.dart';
 import '../progress/cancellation_token.dart';
@@ -24,14 +25,22 @@ class TableImportProcessor {
     cancellationToken?.throwIfCancelled();
 
     final targetDef = definition.targetDefinition;
-    final totalToProcess =
-        definition.maxRows != null && definition.maxRows! < rawRows.length
-        ? definition.maxRows!
-        : rawRows.length;
+    final maxRows = definition.maxRows;
+    if (maxRows != null && rawRows.length > maxRows) {
+      throw DocumentValidationFailure(
+        'Document contains more than $maxRows rows.',
+      );
+    }
+    final totalToProcess = rawRows.length;
 
     final validRows = <DocumentRow>[];
     final invalidRows = <RowValidationResult>[];
     final allWarnings = <CellValidationIssue>[];
+    final unmappedColumns = <String>{};
+    final uniqueValues = <String, Set<Object?>>{
+      for (final column in targetDef.columns)
+        if (column.isImportable && column.isUnique) column.id: <Object?>{},
+    };
 
     // Pre-build a map from source header to resolved target column id.
     final headerCache = <String, String?>{};
@@ -50,9 +59,17 @@ class TableImportProcessor {
       }
 
       final rawMap = rawRows[i];
+      definition.validateRecordSize(
+        rawMap.entries.fold<int>(
+          0,
+          (size, entry) =>
+              size + entry.key.length + (entry.value?.toString().length ?? 0),
+        ),
+      );
       final rowNumber = i + 1 + definition.skipHeaderRows;
       final issues = <CellValidationIssue>[];
       final parsedCells = <String, DocumentValue>{};
+      final rowUniqueValues = <String, Object?>{};
 
       // Map raw entries to target columns
       final resolvedRaw = <String, Object?>{};
@@ -63,13 +80,35 @@ class TableImportProcessor {
           () => definition.resolveTargetColumnId(srcHeader),
         );
         if (targetColId != null) {
-          resolvedRaw[targetColId] = entry.value;
+          if (resolvedRaw.containsKey(targetColId)) {
+            issues.add(
+              CellValidationIssue(
+                rowNumber: rowNumber,
+                columnId: targetColId,
+                sourceHeader: srcHeader,
+                severity: ValidationSeverity.error,
+                code: ValidationErrorCode.mappingConflict,
+                message: 'Multiple source columns map to the same field.',
+                rawValue: entry.value,
+              ),
+            );
+          } else {
+            resolvedRaw[targetColId] = entry.value;
+          }
+        } else {
+          unmappedColumns.add(srcHeader);
         }
       }
 
       // Validate each target column in schema
       for (final col in targetDef.columns) {
-        final rawVal = resolvedRaw[col.id];
+        // Computed and internal fields are never accepted from an external
+        // document, even when a source header or explicit mapping names them.
+        if (!col.isImportable) continue;
+        var rawVal = resolvedRaw[col.id];
+        if (rawVal == null || rawVal is String && rawVal.trim().isEmpty) {
+          rawVal = col.defaultValue;
+        }
 
         // Check required
         if (col.isRequired) {
@@ -94,7 +133,7 @@ class TableImportProcessor {
         // Parse and validate type
         if (rawVal != null) {
           try {
-            final docVal = col.parseValue(rawVal);
+            final docVal = definition.parseValue(col, rawVal);
             if (col.isRequired && docVal.isNull) {
               issues.add(
                 CellValidationIssue(
@@ -126,6 +165,30 @@ class TableImportProcessor {
                 );
                 continue;
               }
+            }
+
+            final seenValues = uniqueValues[col.id];
+            final canonicalValue = docVal.raw is String
+                ? (docVal.raw! as String).trim()
+                : docVal.raw;
+            if (!docVal.isNull &&
+                seenValues != null &&
+                seenValues.contains(canonicalValue)) {
+              issues.add(
+                CellValidationIssue(
+                  rowNumber: rowNumber,
+                  columnId: col.id,
+                  severity: ValidationSeverity.error,
+                  code: ValidationErrorCode.duplicateValue,
+                  message:
+                      'Field "${col.label}" must be unique within the import.',
+                  rawValue: rawVal,
+                ),
+              );
+              continue;
+            }
+            if (!docVal.isNull && seenValues != null) {
+              rowUniqueValues[col.id] = canonicalValue;
             }
 
             parsedCells[col.id] = docVal;
@@ -168,6 +231,9 @@ class TableImportProcessor {
           ),
         );
       } else {
+        for (final entry in rowUniqueValues.entries) {
+          uniqueValues[entry.key]!.add(entry.value);
+        }
         final row = DocumentRow(
           index: validRows.length,
           cells: parsedCells,
@@ -192,6 +258,7 @@ class TableImportProcessor {
       invalidRows: List.unmodifiable(invalidRows),
       warnings: List.unmodifiable(allWarnings),
       canCommit: canCommit,
+      unmappedColumns: List.unmodifiable(unmappedColumns),
     );
   }
 }

@@ -53,7 +53,9 @@ class CollectionsListBloc
     CollectionsListLoadRequested event,
     Emitter<CollectionsListState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, failure: null));
+    if (state.items.isEmpty) {
+      emit(state.copyWith(isLoading: true, failure: null));
+    }
     final result = await _list();
     switch (result) {
       case Ok(value: final items):
@@ -67,12 +69,19 @@ class CollectionsListBloc
     CollectionsListDeleteRequested event,
     Emitter<CollectionsListState> emit,
   ) async {
+    final previous = state.items;
+    emit(
+      state.copyWith(
+        items: previous.where((c) => c.id != event.id).toList(growable: false),
+      ),
+    );
     final result = await _delete(event.id);
     switch (result) {
       case Ok():
-        add(const _CollectionsReloadSilentlyRequested());
+        break;
       case Err(:final failure):
-        emit(state.copyWith(failure: failure));
+        emit(state.copyWith(items: previous, failure: failure));
+        add(const _CollectionsReloadSilentlyRequested());
     }
   }
 

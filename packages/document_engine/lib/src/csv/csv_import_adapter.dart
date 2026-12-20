@@ -97,12 +97,84 @@ class CsvImportAdapter implements ImportAdapter {
       return plan;
     }
 
+    if (bytes.length >= isolateThresholdBytes) {
+      final rawRowMaps = await Isolate.run(
+        () => _extractRawRowMapsSync(
+          bytes,
+          trimValues: options.trimValues,
+          skipHeaderRows: definition.skipHeaderRows,
+          maxRows: definition.maxRows,
+        ),
+      );
+      cancellationToken?.throwIfCancelled();
+
+      if (rawRowMaps.isEmpty) {
+        return const ImportPlan(
+          totalInspected: 0,
+          validRows: [],
+          invalidRows: [],
+          warnings: [],
+          canCommit: false,
+        );
+      }
+
+      return processor.processRows(
+        rawRows: rawRowMaps,
+        definition: definition,
+        cancellationToken: cancellationToken,
+        onProgress: onProgress,
+      );
+    }
+
     return _preparePlanSync(
       bytes,
       definition,
       cancellationToken: cancellationToken,
       onProgress: onProgress,
     );
+  }
+
+  List<Map<String, Object?>> _extractRawRowMapsSync(
+    List<int> bytes, {
+    required bool trimValues,
+    required int skipHeaderRows,
+    required int? maxRows,
+  }) {
+    final text = _decodeUtf8(bytes);
+    final rows = _parseCsv(text);
+    if (rows.isEmpty) return const [];
+
+    final headers = rows.first
+        .map((cell) => cell?.toString().trim() ?? '')
+        .toList(growable: false);
+    _validateHeaders(headers);
+
+    final skip = skipHeaderRows > 0 ? skipHeaderRows : 1;
+    final dataRows = rows.length > skip
+        ? rows.sublist(skip)
+        : <List<dynamic>>[];
+    _validateRowCount(dataRows.length, maxRows);
+
+    final rawRowMaps = <Map<String, Object?>>[];
+    for (var i = 0; i < dataRows.length; i++) {
+      final row = dataRows[i];
+      final map = <String, Object?>{};
+      for (var colIdx = 0; colIdx < headers.length; colIdx++) {
+        final header = headers[colIdx];
+        if (colIdx < row.length) {
+          final cellValue = row[colIdx];
+          if (trimValues && cellValue is String) {
+            map[header] = cellValue.trim();
+          } else {
+            map[header] = cellValue;
+          }
+        } else {
+          map[header] = null;
+        }
+      }
+      rawRowMaps.add(map);
+    }
+    return rawRowMaps;
   }
 
   ImportPlan _preparePlanSync(

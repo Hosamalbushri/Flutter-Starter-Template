@@ -101,14 +101,16 @@ class _BookmarkVideoAttachmentPreviewState
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.xs),
-                    decoration: const BoxDecoration(
-                      color: Colors.black54,
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.mediaBackdrop.withValues(
+                        alpha: 0.54,
+                      ),
                       shape: BoxShape.circle,
                     ),
-                    child: const FaIcon(
+                    child: FaIcon(
                       FontAwesomeIcons.xmark,
                       size: AppIconSize.md,
-                      color: Colors.white,
+                      color: context.semanticColors.onMediaBackdrop,
                     ),
                   ),
                 ),

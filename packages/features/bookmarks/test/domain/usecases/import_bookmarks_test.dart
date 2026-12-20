@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:architecture/architecture.dart';
 import 'package:document_engine/document_engine.dart';
 import 'package:feature_bookmarks/feature_bookmarks.dart';
 import 'package:feature_bookmarks/src/domain/repositories/bookmarks_repository.dart';
 import 'package:feature_bookmarks/src/domain/usecases/import_bookmarks.dart';
 import 'package:feature_collections/feature_collections.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 
 import '../../atomic.dart';
 
@@ -639,4 +643,157 @@ Second,https://example.com/second,Atomic collection
       },
     );
   });
+
+  group('Streaming import quota enforcement', () {
+    test('fails fast when bookmark quota is already exhausted', () async {
+      final dir = await Directory.systemTemp.createTemp('bookmarks_quota_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/import.csv');
+      await file.writeAsString('title,url\nOne,https://example.com/1\n');
+
+      final entitlements = _FakeEntitlementsReader(
+        const QuotaStatus(limit: 2, used: 2),
+      );
+      final gatedUseCase = ImportBookmarksUseCase(delegate, entitlements);
+
+      final result = await gatedUseCase(
+        ImportBookmarksParams(filePath: file.path, format: 'csv'),
+      );
+
+      expect(result, isA<Err<ImportResultReport>>());
+      expect((result as Err).failure, isA<QuotaExceededFailure>());
+      expect(bookmarksRepo.items, isEmpty);
+    });
+
+    test(
+      'rolls back and returns QuotaExceededFailure when CSV exceeds remaining quota',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('bookmarks_quota_');
+        addTearDown(() => dir.delete(recursive: true));
+        final file = File('${dir.path}/import.csv');
+        await file.writeAsString(
+          'title,url\n'
+          'One,https://example.com/1\n'
+          'Two,https://example.com/2\n',
+        );
+
+        final entitlements = _FakeEntitlementsReader(
+          const QuotaStatus(limit: 2, used: 1),
+        );
+        final gatedUseCase = ImportBookmarksUseCase(delegate, entitlements);
+
+        final result = await gatedUseCase(
+          ImportBookmarksParams(filePath: file.path, format: 'csv'),
+        );
+
+        expect(result, isA<Err<ImportResultReport>>());
+        expect((result as Err).failure, isA<QuotaExceededFailure>());
+        expect(bookmarksRepo.items, isEmpty);
+        expect(entitlements.quotaFor(QuotaKey.bookmarks).used, 1);
+      },
+    );
+
+    test(
+      'imports within remaining quota and increments local usage',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('bookmarks_quota_');
+        addTearDown(() => dir.delete(recursive: true));
+        final file = File('${dir.path}/import.csv');
+        await file.writeAsString(
+          'title,url\n'
+          'One,https://example.com/1\n'
+          'Two,https://example.com/2\n',
+        );
+
+        final entitlements = _FakeEntitlementsReader(
+          const QuotaStatus(limit: 3, used: 1),
+        );
+        final gatedUseCase = ImportBookmarksUseCase(delegate, entitlements);
+
+        final result = await gatedUseCase(
+          ImportBookmarksParams(filePath: file.path, format: 'csv'),
+        );
+
+        expect(result, isA<Ok<ImportResultReport>>());
+        expect(bookmarksRepo.items, hasLength(2));
+        expect(entitlements.quotaFor(QuotaKey.bookmarks).used, 3);
+      },
+    );
+  });
+}
+
+class _FakeEntitlementsReader extends ChangeNotifier
+    implements EntitlementsReader {
+  _FakeEntitlementsReader(this._bookmarksQuota);
+
+  QuotaStatus _bookmarksQuota;
+
+  @override
+  SubscriptionPlan get currentPlan => SubscriptionPlan.free;
+
+  @override
+  DateTime? get expiresAt => null;
+
+  @override
+  bool get isOfflineGraceActive => false;
+
+  @override
+  bool hasFeature(PaidFeature feature) => false;
+
+  @override
+  bool hasFeatureId(String featureId) => false;
+
+  @override
+  QuotaStatus quotaFor(QuotaKey key) => key == QuotaKey.bookmarks
+      ? _bookmarksQuota
+      : const QuotaStatus(limit: QuotaStatus.unlimited, used: 0);
+
+  @override
+  QuotaStatus quotaForKey(String key) => key == QuotaKey.bookmarks.id
+      ? _bookmarksQuota
+      : const QuotaStatus(limit: QuotaStatus.unlimited, used: 0);
+
+  @override
+  bool canConsume(QuotaKey key, {int amount = 1}) =>
+      quotaFor(key).canConsume(amount);
+
+  @override
+  bool canConsumeKey(String key, {int amount = 1}) =>
+      quotaForKey(key).canConsume(amount);
+
+  @override
+  void syncLocalUsage(QuotaKey key, int used) {
+    if (key == QuotaKey.bookmarks) {
+      _bookmarksQuota = _bookmarksQuota.copyWith(used: used);
+      notifyListeners();
+    }
+  }
+
+  @override
+  void syncLocalUsageKey(String key, int used) {
+    if (key == QuotaKey.bookmarks.id) {
+      _bookmarksQuota = _bookmarksQuota.copyWith(used: used);
+      notifyListeners();
+    }
+  }
+
+  @override
+  void adjustLocalUsage(QuotaKey key, int delta) {
+    if (key == QuotaKey.bookmarks) {
+      syncLocalUsage(key, _bookmarksQuota.used + delta);
+    }
+  }
+
+  @override
+  void adjustLocalUsageKey(String key, int delta) {
+    if (key == QuotaKey.bookmarks.id) {
+      syncLocalUsageKey(key, _bookmarksQuota.used + delta);
+    }
+  }
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<void> clearAccountCache(String userId) async {}
 }

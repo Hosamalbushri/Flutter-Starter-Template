@@ -10,14 +10,20 @@ import 'package:feature_notifications/src/data/datasources/notifications_remote_
     as _i929;
 import 'package:feature_notifications/src/data/datasources/notifications_remote_module.dart'
     as _i189;
+import 'package:feature_notifications/src/data/datasources/push_remote_data_source.dart'
+    as _i977;
 import 'package:feature_notifications/src/data/local/notifications_local_data_source.dart'
     as _i1001;
 import 'package:feature_notifications/src/data/repositories/notifications_repository_impl.dart'
     as _i899;
+import 'package:feature_notifications/src/data/repositories/push_repository_impl.dart'
+    as _i57;
 import 'package:feature_notifications/src/data/sync/notifications_sync_service.dart'
     as _i33;
 import 'package:feature_notifications/src/domain/repositories/notifications_repository.dart'
     as _i705;
+import 'package:feature_notifications/src/domain/repositories/push_repository.dart'
+    as _i748;
 import 'package:feature_notifications/src/domain/services/notifications_sync_controller.dart'
     as _i309;
 import 'package:feature_notifications/src/domain/usecases/get_notifications_feed.dart'
@@ -45,6 +51,14 @@ class FeatureNotificationsPackageModule extends _i526.MicroPackageModule {
       () => notificationsRemoteModule.provideNotificationsRemoteDataSource(
         gh<_i372.Dio>(),
       ),
+    );
+    gh.lazySingleton<_i977.PushRemoteDataSource>(
+      () => notificationsRemoteModule.providePushRemoteDataSource(
+        gh<_i372.Dio>(),
+      ),
+    );
+    gh.lazySingleton<_i748.PushRepository>(
+      () => _i57.PushRepositoryImpl(gh<_i977.PushRemoteDataSource>()),
     );
     gh.lazySingleton<_i309.NotificationsSyncController>(
       () => _i33.NotificationsSyncService(

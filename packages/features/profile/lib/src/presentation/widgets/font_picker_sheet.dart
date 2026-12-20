@@ -115,7 +115,7 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
           child: BlocBuilder<FontCatalogCubit, FontCatalogState>(
             builder: (context, state) {
               if (state.isInitialLoading) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppLoading();
               }
               if (state.error != null && state.items.isEmpty) {
                 return _FontLoadError(

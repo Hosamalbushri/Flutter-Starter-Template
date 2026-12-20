@@ -81,6 +81,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>$(APP_DISPLAY_NAME) uses Face ID or Touch ID to unlock the app.</string>
 	<!-- fst:feature:bookmarks:start -->
 	<!-- Media-capture permissions for the bookmarks feature. The fst CLI strips
 	     this block when bookmarks is removed (see test/architecture/

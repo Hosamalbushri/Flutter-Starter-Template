@@ -8,6 +8,8 @@ import 'package:storage/storage.dart';
 import 'app/app.dart';
 import 'app/bootstrap_error_app.dart';
 import 'app/di/injection.dart';
+import 'app/feature_module.dart';
+import 'app/features.dart';
 import 'app/firebase.dart';
 import 'core/platform/firebase/firebase_service.dart';
 
@@ -22,10 +24,15 @@ Future<void> main() async {
       await FirebaseService.initializeCore();
     }
     await configureDependencies();
+    await initializeFeatureModules(enabledFeatures);
 
     // Drop any Keychain data that survived a previous install (iOS keeps it
     // across uninstalls) before session restore reads secure storage.
     await getIt<KeychainResetOnReinstall>().run();
+
+    // Load App Lock state before rendering so cold-start lock engages
+    // immediately when enabled.
+    await getIt<AppLockStore>().load();
 
     // Local notifications are not a Firebase service — always initialise.
     await getIt<NotificationsService>().init();

@@ -109,20 +109,15 @@ void main() {
     });
     // fst:auth:end
 
-    final bookmarkStats = MockBookmarkStatsReader();
+    final dashboardReader = MockDashboardDataReader();
     when(
-      bookmarkStats.call,
-    ).thenAnswer((_) async => const Ok(BookmarkStats()));
-
-    final collectionsReader = MockCollectionsReader();
-    when(
-      collectionsReader.call,
-    ).thenAnswer((_) async => const Ok<List<CollectionSummary>>([]));
+      dashboardReader.call,
+    ).thenAnswer((_) async => const Ok(DashboardStats()));
 
     themeBloc = ThemeBloc(await SharedPreferences.getInstance(), analytics);
 
     getIt.registerFactory<HomeBloc>(() {
-      final bloc = HomeBloc(bookmarkStats, collectionsReader);
+      final bloc = HomeBloc(dashboardReader);
       homeBloc = bloc;
       return bloc;
     });

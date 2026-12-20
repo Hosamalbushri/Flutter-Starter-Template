@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:architecture/architecture.dart';
 import 'package:clock/clock.dart';
 import 'package:database/database.dart';
@@ -17,7 +19,10 @@ import '../local/bookmarks_local_data_source.dart';
 /// sync. The UI gets immediate confirmation regardless of network state.
 @LazySingleton(as: BookmarksRepository)
 class BookmarksRepositoryImpl
-    implements BookmarksRepository, BookmarksImportBatchRepository {
+    implements
+        BookmarksRepository,
+        BookmarksImportBatchRepository,
+        BookmarksImportDirtyMarker {
   BookmarksRepositoryImpl(
     this._local,
     this._sync,
@@ -44,17 +49,19 @@ class BookmarksRepositoryImpl
 
   @override
   Future<Result<List<Bookmark>>> listLocal() async {
-    return _atomic.run(() async {
-      final rows = await _local.listVisible();
-      final repair = await _collections.repairDanglingBookmarks(
-        rows.map((row) => row.uuid).toSet(),
+    final rows = await _local.listVisible();
+    if (!_didInitialRepair) {
+      _didInitialRepair = true;
+      unawaited(
+        _collections.repairDanglingBookmarks(
+          rows.map((row) => row.uuid).toSet(),
+        ),
       );
-      if (repair case Err(:final failure)) {
-        return Err(failure);
-      }
-      return Ok(rows.map((e) => e.toDomain()).toList(growable: false));
-    });
+    }
+    return Ok(rows.map((e) => e.toDomain()).toList(growable: false));
   }
+
+  bool _didInitialRepair = false;
 
   @override
   Future<Result<Bookmark>> get(String id) async {
@@ -144,6 +151,9 @@ class BookmarksRepositoryImpl
     _importBatchDirty = false;
     if (shouldSync) _sync.sync().fire();
   }
+
+  @override
+  void markImportDirty() => _importBatchDirty = true;
 
   void _requestSync() {
     if (_atomic.isActive) {

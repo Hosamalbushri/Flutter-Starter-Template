@@ -21,3 +21,10 @@ abstract interface class BookmarksImportBatchRepository {
   void beginImportBatch();
   void endImportBatch({required bool successful});
 }
+
+/// Optional signal used when an atomic importer writes directly through the
+/// ObjectBox store and therefore bypasses repository mutation methods.
+// ignore: one_member_abstracts
+abstract interface class BookmarksImportDirtyMarker {
+  void markImportDirty();
+}

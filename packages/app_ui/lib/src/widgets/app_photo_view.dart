@@ -160,7 +160,9 @@ class AppPhotoView extends StatefulWidget {
       PageRouteBuilder(
         opaque: false,
         barrierDismissible: true,
-        barrierColor: Colors.black.withValues(alpha: 0.9),
+        barrierColor: Theme.of(
+          context,
+        ).colorScheme.scrim.withValues(alpha: 0.9),
         pageBuilder: (context, _, _) => AppPhotoViewFullScreenPage(
           imageProvider: imageProvider,
           heroTag: heroTag,
@@ -256,8 +258,7 @@ class _AppPhotoViewState extends State<AppPhotoView> {
               ? PhotoViewComputedScale.covered
               : PhotoViewComputedScale.contained),
       backgroundDecoration:
-          widget.backgroundDecoration ??
-          const BoxDecoration(color: Colors.transparent),
+          widget.backgroundDecoration ?? const BoxDecoration(),
       enableRotation: widget.enableRotation,
       loadingBuilder:
           widget.loadingBuilder ??

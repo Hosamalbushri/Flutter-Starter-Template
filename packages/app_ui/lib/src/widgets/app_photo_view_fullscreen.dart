@@ -101,8 +101,10 @@ class _AppPhotoViewFullScreenPageState
     final dragProgress = (_dragOffset.abs() / 300.0).clamp(0.0, 1.0);
     final bgOpacity = (0.95 - (dragProgress * 0.4)).clamp(0.0, 0.95);
 
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: Colors.black.withValues(alpha: bgOpacity),
+      backgroundColor: colorScheme.scrim.withValues(alpha: bgOpacity),
       body: Stack(
         children: [
           Positioned.fill(
@@ -165,9 +167,8 @@ class _FullscreenSinglePhoto extends StatelessWidget {
       minScale: PhotoViewComputedScale.contained,
       maxScale: PhotoViewComputedScale.contained * 4.0,
       initialScale: PhotoViewComputedScale.contained,
-      backgroundDecoration: const BoxDecoration(color: Colors.transparent),
-      loadingBuilder: (context, event) =>
-          const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      backgroundDecoration: const BoxDecoration(),
+      loadingBuilder: (context, event) => const AppLoading(),
     );
 
     final tag = heroTag;
@@ -211,10 +212,9 @@ class _FullscreenGallery extends StatelessWidget {
       },
       pageController: pageController,
       onPageChanged: onPageChanged,
-      loadingBuilder: (context, event) =>
-          const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      loadingBuilder: (context, event) => const AppLoading(),
       scrollPhysics: const BouncingScrollPhysics(),
-      backgroundDecoration: const BoxDecoration(color: Colors.transparent),
+      backgroundDecoration: const BoxDecoration(),
     );
   }
 }
@@ -234,6 +234,10 @@ class _FullscreenTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final semanticColors =
+        Theme.of(context).extension<SemanticColors>() ?? SemanticColors.light;
+
     return Positioned(
       top: 0,
       left: 0,
@@ -253,8 +257,8 @@ class _FullscreenTopBar extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Colors.black.withValues(alpha: 0.85),
-                  Colors.transparent,
+                  colorScheme.scrim.withValues(alpha: 0.85),
+                  colorScheme.scrim.withValues(alpha: 0),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -263,9 +267,9 @@ class _FullscreenTopBar extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const FaIcon(
+                  icon: FaIcon(
                     FontAwesomeIcons.xmark,
-                    color: Colors.white,
+                    color: semanticColors.onMediaBackdrop,
                     size: AppIconSize.xl,
                   ),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -275,8 +279,8 @@ class _FullscreenTopBar extends StatelessWidget {
                   const SizedBox(width: AppSpacing.md),
                   Text(
                     '${currentIndex + 1} / $totalImages',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: semanticColors.onMediaBackdrop,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),

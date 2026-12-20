@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('feature presentation code does not define raw color constants', () {
-    final roots = [
-      Directory(
-        'packages/features/bookmarks/lib/src/presentation/widgets/detail',
+    final roots = <Directory>[
+      Directory('packages/shared_ui/lib/src'),
+      Directory('packages/app_ui/lib/src/widgets'),
+      ...Directory('packages/features').listSync().whereType<Directory>().map(
+        (d) => Directory('${d.path}/lib/src/presentation'),
       ),
-      Directory('packages/features/document_center/lib/src/presentation'),
     ];
+    final rawColor = RegExp(r'Color\(0x|\bColors\.');
     final violations = <String>[];
     for (final root in roots) {
       if (!root.existsSync()) continue;
@@ -18,10 +20,14 @@ void main() {
               .listSync(recursive: true)
               .whereType<File>()
               .where((file) => file.path.endsWith('.dart'))) {
-        final source = file.readAsStringSync();
-        if (source.contains('Color(0x') ||
-            RegExp(r'\bColors\.').hasMatch(source)) {
-          violations.add(file.path);
+        final lines = file.readAsLinesSync();
+        for (final line in lines) {
+          final trimmed = line.trimLeft();
+          if (trimmed.startsWith('//')) continue;
+          if (rawColor.hasMatch(line)) {
+            violations.add('${file.path}: $trimmed');
+            break;
+          }
         }
       }
     }

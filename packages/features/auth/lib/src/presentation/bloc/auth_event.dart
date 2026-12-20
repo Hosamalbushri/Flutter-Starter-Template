@@ -8,8 +8,31 @@ final class AuthSessionRestoreRequested extends AuthEvent {
   const AuthSessionRestoreRequested();
 }
 
+@immutable
 final class AuthSessionCleared extends AuthEvent {
-  const AuthSessionCleared();
+  const AuthSessionCleared({this.accountId});
+
+  final String? accountId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AuthSessionCleared && other.accountId == accountId;
+
+  @override
+  int get hashCode => accountId.hashCode;
+}
+
+@immutable
+final class AuthErrorCleared extends AuthEvent {
+  const AuthErrorCleared();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AuthErrorCleared;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
 }
 
 final class AuthSignInRequested extends AuthEvent {
@@ -34,4 +57,16 @@ final class AuthRegisterRequested extends AuthEvent {
 
 final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
+}
+
+final class AuthSwitchAccountRequested extends AuthEvent {
+  const AuthSwitchAccountRequested(this.userId);
+
+  final String userId;
+}
+
+final class AuthSignOutAccountRequested extends AuthEvent {
+  const AuthSignOutAccountRequested(this.userId);
+
+  final String userId;
 }

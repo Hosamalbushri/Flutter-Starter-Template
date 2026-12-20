@@ -71,7 +71,7 @@ class BookmarksListMaster extends StatelessWidget {
                   message: bookmarkFailureMessage(context, state.failure!),
                   retryLabel: context.l10n.commonRetry,
                   onRetry: () => context.read<BookmarksListBloc>().add(
-                    const BookmarksListLoadRequested(),
+                    const BookmarksListLoadRequested(force: true),
                   ),
                 );
               }

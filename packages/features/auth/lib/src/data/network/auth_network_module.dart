@@ -8,4 +8,10 @@ abstract class AuthNetworkModule {
   @lazySingleton
   AuthRemoteDataSource provideAuthRemoteDataSource(Dio dio) =>
       AuthRemoteDataSource(dio);
+
+  @lazySingleton
+  @Named('plain')
+  AuthRemoteDataSource providePlainAuthRemoteDataSource(
+    @Named('plain') Dio dio,
+  ) => AuthRemoteDataSource(dio);
 }

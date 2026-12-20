@@ -9,8 +9,9 @@ void main() {
         .map((route) => route.path)
         .toList();
 
-    test("contributes the feature's non-shell paths", () {
+    test("contributes the feature's routes", () {
       expect(paths, [
+        BookmarksRoutes.list,
         BookmarksRoutes.create,
         BookmarksRoutes.detailPattern,
         BookmarksRoutes.editPattern,

@@ -50,7 +50,7 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
         .order(NotificationEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return query.find();
+      return await query.findAsync();
     } finally {
       query.close();
     }
@@ -63,7 +63,7 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
         .order(ActivityEntity_.createdAt, flags: Order.descending)
         .build();
     try {
-      return query.find();
+      return await query.findAsync();
     } finally {
       query.close();
     }
@@ -75,7 +75,7 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
         .query(NotificationEntity_.pendingRead.equals(true))
         .build();
     try {
-      return query.find();
+      return await query.findAsync();
     } finally {
       query.close();
     }
@@ -87,7 +87,7 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
         .query(NotificationEntity_.uuid.equals(uuid))
         .build();
     try {
-      return query.findFirst();
+      return await query.findFirstAsync();
     } finally {
       query.close();
     }
@@ -95,12 +95,12 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
 
   @override
   Future<void> putNotification(NotificationEntity entity) async {
-    _notifications.put(entity);
+    await _notifications.putAsync(entity);
   }
 
   @override
   Future<void> putActivity(ActivityEntity entity) async {
-    _activities.put(entity);
+    await _activities.putAsync(entity);
   }
 
   @override
@@ -110,16 +110,16 @@ class ObjectBoxNotificationsDataSource implements NotificationsLocalDataSource {
     row
       ..isRead = true
       ..pendingRead = true;
-    _notifications.put(row);
+    await _notifications.putAsync(row);
   }
 
   @override
   Future<void> removeNotification(int pk) async {
-    _notifications.remove(pk);
+    await _notifications.removeAsync(pk);
   }
 
   @override
   Future<void> removeActivity(int pk) async {
-    _activities.remove(pk);
+    await _activities.removeAsync(pk);
   }
 }

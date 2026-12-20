@@ -60,15 +60,26 @@ class _CollectionDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CollectionDetailCubit, CollectionDetailState>(
+      listenWhen: (previous, current) =>
+          previous.deleted != current.deleted ||
+          previous.failure != current.failure ||
+          (previous.collection != null &&
+              previous.collection != current.collection),
       listener: (context, state) {
-        if (state.deleted) Navigator.of(context).pop();
+        if (state.deleted ||
+            state.collection != null && state.failure == null) {
+          getIt<ActivityNotifier>().notifyActivityOccurred();
+        }
+        if (state.deleted) context.pop(true);
         if (state.failure != null) {
           final message = state.failure!.message.isNotEmpty
               ? state.failure!.message
               : context.l10n.errorUnknown;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(message)));
+          AppSnackbar.show(
+            context,
+            message: message,
+            variant: AppSnackbarVariant.error,
+          );
         }
       },
       builder: (context, state) {
@@ -84,8 +95,14 @@ class _CollectionDetailView extends StatelessWidget {
                     icon: const FaIcon(FontAwesomeIcons.penToSquare),
                     iconSize: AppIconSize.sm,
                     tooltip: context.l10n.collectionsEditTitle,
-                    onPressed: () =>
-                        context.push<void>(CollectionsRoutes.edit(id)),
+                    onPressed: () async {
+                      final changed = await context.push<bool>(
+                        CollectionsRoutes.edit(id),
+                      );
+                      if (changed == true && context.mounted) {
+                        await context.read<CollectionDetailCubit>().load(id);
+                      }
+                    },
                   ),
                   IconButton(
                     icon: const FaIcon(FontAwesomeIcons.trash),
@@ -149,14 +166,14 @@ class _MembersList extends StatelessWidget {
               children: [
                 FaIcon(
                   collectionIconFor(icon),
-                  color: Colors.white,
+                  color: context.semanticColors.onMediaBackdrop,
                   size: AppIconSize.lg,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Text(
                   context.l10n.collectionItemsCount(itemCount),
                   style: context.textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
+                    color: context.semanticColors.onMediaBackdrop,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

@@ -6,6 +6,7 @@ import 'package:feature_auth/feature_auth.dart';
 // fst:auth:end
 // fst:feature:notifications:start
 import 'package:feature_notifications/feature_notifications.dart';
+import 'package:shared_contracts/shared_contracts.dart';
 // fst:feature:notifications:end
 // fst:auth:start
 import 'package:test_utils/test_utils.dart';
@@ -16,7 +17,10 @@ import 'package:test_utils/test_utils.dart';
 /// mocks live in each feature package's own `test/support.dart`; shared doubles
 /// (`FakeSession`, readers) and fixtures come from `package:test_utils`.
 
-class MockAuthBloc extends Mock implements AuthBloc {}
+class MockAuthBloc extends Mock implements AuthBloc {
+  @override
+  List<AuthUser> get accounts => const [];
+}
 // fst:auth:end
 
 // fst:feature:notifications:start

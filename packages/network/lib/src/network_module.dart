@@ -9,6 +9,7 @@ import 'auth_interceptor.dart';
 import 'performance_interceptor.dart';
 import 'performance_tracker.dart';
 import 'retry_interceptor.dart';
+import 'session_request_canceller.dart';
 import 'token_refresher.dart';
 
 BaseOptions apiBaseOptions(
@@ -77,8 +78,10 @@ abstract class NetworkModule {
     TokenRefresher refresher,
     EnvConfig env,
     PerformanceTracker performance,
+    SessionRequestCanceller canceller,
   ) {
     final dio = Dio(apiBaseOptions(env.apiBaseUrl, timeout: env.apiTimeout));
+    dio.interceptors.add(sessionCancelInterceptor(canceller));
     if (!env.isDev) {
       dio.interceptors.add(PerformanceInterceptor(performance));
     }

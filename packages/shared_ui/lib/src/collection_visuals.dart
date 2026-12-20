@@ -21,38 +21,38 @@ class CollectionVisualOption {
 }
 
 /// The fixed set of icon/color presets offered when creating a collection.
-const List<CollectionVisualOption> collectionPalette = [
+final List<CollectionVisualOption> collectionPalette = [
   CollectionVisualOption(
     icon: FontAwesomeIcons.layerGroup,
-    color: Color(0xFF6366F1),
+    color: AppColorPalette.collectionPresets[0],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.palette,
-    color: Color(0xFFEC4899),
+    color: AppColorPalette.collectionPresets[1],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.bookOpen,
-    color: Color(0xFF0EA5E9),
+    color: AppColorPalette.collectionPresets[2],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.screwdriverWrench,
-    color: Color(0xFF10B981),
+    color: AppColorPalette.collectionPresets[3],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.lightbulb,
-    color: Color(0xFFF59E0B),
+    color: AppColorPalette.collectionPresets[4],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.heart,
-    color: Color(0xFFEF4444),
+    color: AppColorPalette.collectionPresets[5],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.briefcase,
-    color: Color(0xFF8B5CF6),
+    color: AppColorPalette.collectionPresets[6],
   ),
   CollectionVisualOption(
     icon: FontAwesomeIcons.graduationCap,
-    color: Color(0xFF14B8A6),
+    color: AppColorPalette.collectionPresets[7],
   ),
 ];
 
@@ -68,7 +68,7 @@ FaIconData collectionIconFor(String token) =>
 /// Builds the two-stop gradient for a collection card from its seed [color].
 List<Color> collectionGradientFor(int color) {
   final seed = Color(color);
-  final darker = Color.lerp(seed, Colors.black, 0.28) ?? seed;
+  final darker = AppColorPalette.darken(seed);
   return [seed, darker];
 }
 
@@ -92,10 +92,11 @@ class CollectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final effectiveHeight = height * (1 + (textScale - 1) * 0.45);
+    final foregroundColor = context.semanticColors.onMediaBackdrop;
 
     return Material(
       clipBehavior: Clip.antiAlias,
-      color: Colors.transparent,
+      type: MaterialType.transparency,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
@@ -123,13 +124,13 @@ class CollectionCard extends StatelessWidget {
                   children: [
                     FaIcon(
                       collectionIconFor(collection.icon),
-                      color: Colors.white,
+                      color: foregroundColor,
                       size: AppIconSize.md,
                     ),
                     Text(
                       '${collection.itemCount}',
                       style: context.textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
+                        color: foregroundColor,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -142,7 +143,7 @@ class CollectionCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.labelMedium?.copyWith(
-                      color: Colors.white,
+                      color: foregroundColor,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
